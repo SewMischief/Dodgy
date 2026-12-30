@@ -448,3 +448,26 @@ test('calls in different steps all count, and one call heard by two scouts count
   assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 22], TOP, TOP] }), ['snake2', 'snake2']);
   assert.deepEqual(tops({ 1: [{ top: true, phase: 1 }] }, { 1: [['can'], ['snake2', 22], TOP] }), ['snake2'], 'one never saw where');
 });
+
+test('a point nobody can tell is one or two is asked about, and the answer counts on any device', () => {
+  const pts = (starts: number[], winners: string) => starts.map((at, i) => point({}, { at, winner: winners[i] as 'A' | 'B' }));
+  const [x, y] = [copy('Al', pts([0, 200, 600, 800], 'ABAA')), copy('Bo', pts([0, 200, 400, 800], 'ABAA'))];
+  const c = combine([x, y], field);
+  assert.equal(c.match.points.length, 5, 'both count until someone says');
+  const [ask] = c.conflicts;
+  assert.deepEqual([ask.what, ask.pointIndex, ask.settled, ask.options.map((q) => q.text), ask.options[0].names.sort()], ['same', 3, false, ['One point', 'Two points'], ['Al', 'Bo']]);
+  const pick = (id: string) => combine([{ ...x, picks: { [ask.id]: id } }, y], field);
+  assert.deepEqual([pick('one').match.points.length, pick('two').match.points.length], [4, 5]);
+  assert.deepEqual([pick('one').conflicts.map((k) => [k.what, k.settled])], [[['same', true]]]);
+  // On Bo's device, where the answer came with Al's log.
+  assert.equal(combine([y, { ...x, imported: true, picks: { [ask.id]: 'one' } }], field).match.points.length, 4);
+});
+
+test('a point tapped in late counts once, and its late times don’t split what both saw', () => {
+  const log: Log = { 1: [['snake1'], ['snake2', 40]] };
+  const x = copy('Al', [0, 200, 400, 600].map((at) => point(log, { at })));
+  const y = copy('Bo', [0, 200, 530, 600].map((at) => point(log, { at })));
+  const c = combine([x, y], field);
+  assert.deepEqual([c.match.points.length, c.conflicts.length], [4, 0]);
+  assert.deepEqual(went(c.match.points[2]), ['snake1', 'snake2']);
+});

@@ -352,7 +352,7 @@ html.tablet .match-menu-btn { zoom: 1.4; }
 
 /* Voice calls: the waiting pill and the check sheet (src/track/VoiceCheck.tsx). */
 .btn.talk-pill { white-space: nowrap; }
-.btn.talk-pill.ready { background: #facc15; border-color: #facc15; color: #111; font-weight: 700; }
+.btn.talk-pill.to-check { background: #facc15; border-color: #facc15; color: #111; font-weight: 700; }
 .btn.talk.retell { min-height: 52px; font-weight: 700; }
 .vc { display: flex; flex-direction: column; gap: 10px; }
 .vc-audio { width: 100%; height: 40px; }
@@ -451,6 +451,7 @@ html.phone:not(.tablet) .bk:not(.fixed) .bk-men, html:not(.phone) .bk-name, html
 .bk-said { position: absolute; top: 8px; left: 50%; max-width: 94%; transform: translateX(-50%); padding: 7px 14px; border-radius: 10px; background: #111; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; }
 .bk-said.on { opacity: 1; }
 .bk-said.edit { background: #f97316; color: #111; }
+.bk-said.bad { background: #b91c1c; }
 .btn.bk-fit { position: absolute; top: 8px; right: 8px; z-index: 2; min-height: 44px; }
 .bk-note { align-self: center; }
 .bk-acts .btn { flex: 1 1 auto; padding: 0 4px; white-space: nowrap; font-size: 14px; min-height: 44px; }
@@ -506,6 +507,9 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 .stats-page .filters.open select { min-width: 0; max-width: none; width: 100%; }
 
 .life-over { display: block; white-space: nowrap; }
+/* Who won the point that's still going, asked at Game over. */
+.over-won { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.over-won .btn { flex: 1 1 auto; }
 /* On a small iPhone the rest scrolls under it. */
 .sheet-actions.stay { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: var(--panel); }
 .out-when { display: flex; flex-wrap: wrap; gap: 8px 14px; }
@@ -574,6 +578,13 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
   #scout.slim .match-body { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) repeat(3, auto); grid-template-areas: 'field field field field field field' 'lt lt lt rt rt rt' 'bar bar bar bar bar bar' 'undo undo shoot shoot next next'; }
   #scout.slim .match-body.pre { grid-template-areas: 'field field field field field field' 'lt lt lt rt rt rt' 'bar bar bar bar bar bar' 'undo undo next next next next'; }
   html.phone:not(.tablet) #scout.slim .where-pill { flex: 1; padding: 0; }
+  /* With calls to check there's less room, so the point and the Check button each take two short lines. */
+  html.phone:not(.tablet) #scout.slim .match-top:has(.talk-pill) .where-pill { flex: none; display: block; font-size: 13px; line-height: 1.25; }
+  html.phone:not(.tablet) #scout.slim .match-top:has(.talk-pill) .where-pill .wp-part { display: block; }
+  html.phone:not(.tablet) #scout.slim .match-top:has(.talk-pill) .where-pill .wp-dot { display: none; }
+  html.phone:not(.tablet) .match-top:has(.talk-pill) .point-select { flex: none; padding: 0 2px; }
+  html.phone:not(.tablet) .match-top:has(.clock-strip) .talk-pill { display: grid; place-items: center; align-content: center; margin-left: auto; padding: 0 5px; font-size: 13px; line-height: 1.2; }
+  html.phone:not(.tablet) .talk-pill span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #scout .own-steps { grid-area: field; align-self: end; justify-self: center; }
   .slim-row { height: 82px; padding: 8px 8px 10px 12px; }
   .slim-row .won-them { margin-left: 6px; }

@@ -48,7 +48,7 @@ export function NxlLayouts({ onPickBuiltIn, onPickPic, library }: { onPickBuiltI
       )}
       <div className="map-pick">
         {mine.map((p) => (
-          <Card key={p.id} img={urls[p.id]} title={p.name} sub="Added on this iPad" onPick={onPickPic && (() => onPickPic(p))}
+          <Card key={p.id} img={urls[p.id]} title={p.name} sub="Added on this device" onPick={onPickPic && (() => onPickPic(p))}
             extra={library ? <button className="btn danger" onClick={() => void deletePic(p.id).then(refresh)}>Delete</button> : undefined} />
         ))}
         {NXL_2026.map((m) => (

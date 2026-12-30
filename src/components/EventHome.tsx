@@ -38,8 +38,8 @@ export interface EventHomeProps {
   onTeam: (key: string) => void;
   onBuild: () => void;
   onNew: () => void;
-  /** Whether the event showing is over. */
-  onOver: (over: boolean) => void;
+  /** What the page is about: the event that's next up, a finished one, or with neither, just events. */
+  onTitle: (title: string) => void;
   onEvent: (id: string) => void;
   onStats: (tourId?: string, tab?: 'schedule' | 'teams') => void;
   onSandbox: (open?: { id: string; mode: 'make' | 'walk' | 'plan' } | 'shelf') => void;
@@ -66,7 +66,7 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onOver, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters, onTrip }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onTitle, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters, onTrip }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [toast, say] = useToast();
   const [showClosed, setShowClosed] = useState(false);
@@ -93,7 +93,8 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   };
   useEffect(() => void load(), []);
   const over = !!cur && isOver(cur);
-  useEffect(() => onOver(over), [over]);
+  const title = !cur ? 'Events' : over ? 'Finished' : 'Next up';
+  useEffect(() => onTitle(title), [title]);
 
   // The team's trips that aren't events here yet, for whoever sends them. Only a device that uses the team's app asks. It
   // also brings what the default button below needs.

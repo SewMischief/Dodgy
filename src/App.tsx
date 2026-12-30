@@ -6,11 +6,13 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { fromTeam } from './lib/teamMe';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { setLook, themePick } from './lib/look';
+import { showDrawn } from './lib/marks';
 import { ThemeContext, useFontPick } from './components/PageTools';
 import { isTeamCopy } from './lib/teamCopy';
 import { loadLayout, loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
+import { couldNotRead, maySave, unreadWords } from './lib/unread';
 import { holdUpdates } from './lib/update';
 import { used, type Section } from './lib/usage';
 import Home from './components/Home';
@@ -70,8 +72,11 @@ export default function App() {
   const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
   /** Goes up when a note opens another field from inside Fields, so the screen starts on it. */
   const [fieldTurn, setFieldTurn] = useState(0);
-  /** Startup steps that didn't finish this launch (they try again next launch). */
-  const [failed, setFailed] = useState<string[]>([]);
+  /** What didn't work as Dodgy opened (it tries again next launch), in the short message's words and what Home's notice adds. */
+  const [trouble, setTrouble] = useState<{ said: string; more?: string } | null>(null);
+  /** Startup is done, and the page it opens on is up. */
+  const [opened, setOpened] = useState(false);
+  const [startNote, showStartNote] = useToast();
   /** Live's outdoor look (high contrast for bright sun), shared with Track's switch. */
   const outdoor = useOutdoor();
 
@@ -83,8 +88,10 @@ export default function App() {
       } catch (e) {
         // Storage can't be read: open with the built-in bunkers and skip the one-time steps, so nothing is redone.
         console.warn('Saved settings could not be read', e);
-        setFailed(['Reading your saved settings']);
+        couldNotRead();
+        setTrouble({ said: unreadWords('Dodgy') });
         setLibrary(DEFAULT_LIBRARY);
+        setOpened(true);
         return;
       }
       const [library0, settings0] = saved;
@@ -92,7 +99,7 @@ export default function App() {
       const done = await runStartup(STARTUP_STEPS, { settings: settings0, library: library0 }, { settings: saveSettings, library: saveLibrary });
       const s = done.settings;
       const lib = done.library;
-      setFailed(done.failed);
+      if (done.failed.length) setTrouble({ said: `Dodgy couldn’t finish: ${done.failed.join(', ')}.`, more: ' Everything else works, and it will try again next time Dodgy opens.' });
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
@@ -109,11 +116,17 @@ export default function App() {
         const main = live.layoutIds[0];
         if (to === 'event') setScreen({ name: 'event', id: live.id });
         else if (to === 'track-next') setScreen({ name: 'track', start: live.tournamentId ? { name: 'tour', id: live.tournamentId } : { name: 'home' }, title: 'Scout' });
-        else if (to === 'walk3d' && main) void openField(main, 'walk');
+        else if (to === 'walk3d' && main) await openField(main, 'walk').catch(() => {});
         else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
       }
+      setOpened(true);
     })();
   }, []);
+
+  // Home has a notice for it. Anywhere else, it's said for a few seconds, and the notice waits on Home.
+  useEffect(() => {
+    if (opened && trouble && placeOf(screen, !!live) !== 'start') showStartNote(trouble.said);
+  }, [opened]);
 
   useEffect(saveDraft, []);
 
@@ -167,16 +180,17 @@ export default function App() {
   }, [awake]);
 
   const updateSettings = (patch: Partial<Settings>) => {
+    const keep = maySave('Dodgy', showStartNote);
     setSettings((prev) => {
       const next = { ...prev, ...patch };
-      void saveSettings(next);
+      if (keep) void saveSettings(next);
       return next;
     });
   };
 
   const updateLibrary = (lib: BunkerType[]) => {
     setLibrary(lib);
-    void saveLibrary(lib);
+    if (maySave('Dodgy', showStartNote)) void saveLibrary(lib);
   };
 
   // Bunker colors: the body and the tops/ends can be changed, but each stays in its place.
@@ -207,11 +221,13 @@ export default function App() {
           <DodgyMenu />
           <VersionTag />
           {note}
+          <div className="startup-said" role="status">{!(trouble && place === 'start') && startNote}</div>
           <div className="app-main">
-            {failed.length > 0 && (
+            {/* Only on Home, so it never covers a field, a game, or their buttons. */}
+            {trouble && place === 'start' && (
               <p className="startup-failed" role="status">
-                Dodgy couldn’t finish: {failed.join(', ')}. Everything else works, and it will try again next time Dodgy opens.
-                <button className="btn" onClick={() => setFailed([])} aria-label="Close this message"><Ic n="cross" /></button>
+                {trouble.said}{trouble.more}
+                <button className="btn" onClick={() => setTrouble(null)} aria-label="Close this message"><Ic n="cross" /></button>
               </p>
             )}
             <div className={'app-page' + (mode === 'live' && outdoor ? ' outdoor' : '')}>
@@ -257,9 +273,7 @@ export default function App() {
   async function openPlan(id: string, change: boolean) {
     if (isTeamCopy(id)) {
       const l = await loadLayout(id);
-      const layers = { ...settings.layers };
-      for (const m of l?.marks ?? []) layers[m.layer] = true;
-      updateSettings({ layers, ...(l?.zones.length && { show: { ...settings.show, zones: true } }) });
+      if (l) updateSettings(showDrawn(l, settings));
     }
     await openField(id, change ? 'plan' : 'walk');
   }

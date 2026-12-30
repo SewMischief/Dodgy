@@ -133,7 +133,7 @@ export async function exportTournament(t: Tournament): Promise<string> {
 }
 
 /** Bring in a file from another staff member. Returns a short description of what was added. */
-export async function importAny(text: string, myStaffId?: string): Promise<string> {
+export async function importAny(text: string): Promise<string> {
   let data: AnyFile;
   try {
     data = JSON.parse(text);
@@ -188,20 +188,21 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
       const m = inTour(sent, (await mergeTournament(t, it, events)).ids);
       // Also with a game that's already here: notes this device doesn't have are added, and none is changed.
       await restoreNotes(cleanNotes(it.notes).filter((n) => n.note.matchId === m.id).map((n) => ({ ...n, note: { ...n.note, packed: undefined } })));
-      if (m.staff && m.staff === myStaffId) {
-        // My own match coming back: keep whichever is newer.
-        const mine = await loadMatch(m.id);
-        if (mine && mine.updatedAt >= m.updatedAt) {
-          skipped++;
-          continue;
-        }
-      }
-      const existing = await loadMatch(m.id);
-      if (existing && !existing.imported) {
+      const here = await loadMatch(m.id);
+      // An older copy never takes the place of a newer one. My own changes only for one with everything mine has.
+      const older = !!here && here.updatedAt > m.updatedAt;
+      const loses = !!here && !here.imported && !older && hasMore(here, m);
+      if (here && (older || loses || (!here.imported && here.updatedAt === m.updatedAt))) {
+        // What was settled in it still comes along.
+        const { picks, same, fixes } = keepAnswers(here, m);
+        if (here.imported) await saveMatch({ ...here, ...(picks && { picks }), ...(same && { same }), ...(fixes && { fixes }) });
+        if (older) news.add('The one here is newer, so it stayed');
+        if (loses) news.add('Yours has things that aren’t in the file, so yours stayed');
         skipped++;
         continue;
       }
-      await saveMatch({ ...(existing ? keepAnswers(existing, m) : m), imported: true });
+      // Game over, once tapped on my own, stays tapped.
+      await saveMatch({ ...(here ? keepAnswers(here, m) : m), ...(here && !here.imported && { endedAt: m.endedAt ?? here.endedAt }), imported: here ? here.imported : true });
       matches++;
     }
   }
@@ -215,7 +216,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
   return [...(parts.length ? ['Added ' + parts.join(', ')] : []), ...news].join('. ');
 }
 
-type Ids = Map<string, string>;
+export type Ids = Map<string, string>;
 /** `was`: mine before, if I had it. `said`, `old`: see lastShared. */
 interface Merged {
   ids: Ids;
@@ -242,6 +243,8 @@ const PLAYER: Same<Player>[] = [
   // One that either of us has no name for.
   (a, b) => eq(a.number, b.number) && !(called(a) && called(b)),
 ];
+/** Between two events, numbers change: only their name, or who they are in the Library, says it's them. */
+export const NAMED = PLAYER.slice(0, 4);
 /** Which team in my Library this is: the one it's linked to, else the only one of that name. */
 const inLibrary = (t: Team, library: Library) => {
   if (library.some((l) => l.id === t.lib)) return t.lib;
@@ -280,9 +283,9 @@ function pairs<T>(theirs: T[], mine: T[], ways: Same<T>[]): Array<[T, T]> {
 }
 
 /** The ids my copy of a tournament has for what's in theirs. */
-function idsHere(theirs: Tournament, mine: Tournament, library: Library): Ids {
+export function idsHere(theirs: Tournament, mine: Tournament, library: Library, players = PLAYER): Ids {
   const teams = pairs(theirs.teams, mine.teams, teamIs(library));
-  const same = [[theirs, mine], ...teams, ...teams.flatMap(([a, b]) => pairs(a.players, b.players, PLAYER))];
+  const same = [[theirs, mine], ...teams, ...teams.flatMap(([a, b]) => pairs(a.players, b.players, players))];
   const ids: Ids = new Map(same.filter(([a, b]) => a.id !== b.id).map(([a, b]) => [a.id, b.id]));
   // A new team whose id is another team's here gets its own, the same one each time it comes.
   for (const t of theirs.teams) {
@@ -291,8 +294,23 @@ function idsHere(theirs: Tournament, mine: Tournament, library: Library): Ids {
   return ids;
 }
 
+/** Whether my log has anything scouted that the other version of it lacks: a point, its result, a call in it, or a timeout. */
+function hasMore(mine: Match, other: Match): boolean {
+  const points = new Map(other.points.map((p) => [p.id, p]));
+  return (
+    mine.timeoutsA > other.timeoutsA ||
+    mine.timeoutsB > other.timeoutsB ||
+    mine.points.some((p) => {
+      const q = points.get(p.id);
+      if (!q) return p.done || p.events.length > 0;
+      const calls = new Set(q.events.map((e) => e.id));
+      return (p.done && !q.done) || (p.winner && !q.winner) || p.events.some((e) => !calls.has(e.id));
+    })
+  );
+}
+
 /** Ids are also inside longer keys ("A:player"), so every one in the text is changed. */
-const withIds = <T,>(v: T, ids: Ids): T => (ids.size ? JSON.parse(JSON.stringify(v).replace(/[\w-]+/g, (w) => ids.get(w) ?? w)) : v);
+export const withIds = <T,>(v: T, ids: Ids): T => (ids.size ? JSON.parse(JSON.stringify(v).replace(/[\w-]+/g, (w) => ids.get(w) ?? w)) : v);
 
 /** A game from their copy of a tournament, in mine: with my ids, it has the same key as my own log of it. */
 function inTour(m: Match, ids: Ids): Match {

@@ -40,7 +40,7 @@ export default function NameControls({
       <div className="name-ins">
         <label>
           <span className="muted small">Side 1</span>
-          <input className="text-input slim" placeholder={hint ?? 'Name it (e.g. Viper)'} value={item.name ?? ''} autoFocus={autoFocus} onChange={(e) => onChange({ name: e.target.value })} />
+          <input className="text-input slim" placeholder={hint ?? 'Name it'} value={item.name ?? ''} autoFocus={autoFocus} onChange={(e) => onChange({ name: e.target.value })} />
         </label>
         <label>
           <span className="muted small">Side 2</span>

@@ -4,6 +4,7 @@ import { Circle, Line, Arrow } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout, newId } from '../lib/store';
+import { useKeep } from '../lib/update';
 import { Sheet, TextPrompt, Toast } from '../components/Sheet';
 import { MenuDrop } from '../components/DodgyMenu';
 import FieldView, { useFit } from './FieldView';
@@ -13,11 +14,12 @@ import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } f
 import { PRACTICE_ID } from './liveGame';
 import BroadcastFields from './BroadcastFields';
 import HoldToTalk from './HoldToTalk';
-import type { GameNote } from './gameNotes';
+import { toCheck, type GameNote } from './gameNotes';
 import { TeamLogo } from './badges';
 import NoteSheet from './NoteSheet';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
-import { lastChange } from './undoLabel';
+import { lastChange, same, unchanged } from './undoLabel';
+import { pull, wasOut } from './penalty';
 import { clockKey, clockMs, everyoneWatched, gameWatched, momentAt, ord, runClock, setClockMs, setGameWatched, shiftForInsert, slotsIn, toggleWatch, watched, type GameClock } from './watch';
 import ClockStrip from './ClockStrip';
 import { apart } from './spread';
@@ -36,13 +38,12 @@ import { classify, centroid, crossing, thin } from './gestures';
 import { bunkerAt, markTarget, runSpot, twoFingers, type PlacedOutline, type Spot } from './select';
 import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
-import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
+import { hintWords, splitCalls, type Ctx, type VoicePlayer } from './voice';
 import BunkerNames from './BunkerNames';
 import { loadMine, saveMine, tagsOf, type Mine } from './myNames';
 import { numbered, spokenPlaces, withMine } from './voicePlaces';
-import { planCalls } from './voicePlan';
+import { planTalk, withTalk, type PlanRow } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
-import type { PlanRow } from './voicePlan';
 import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
@@ -98,6 +99,7 @@ interface RecentStroke {
 
 export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }: Props) {
   useGuidePage('match');
+  useKeep('scouting');
   const [match, setMatch] = useState<Match | null>(null);
   const [tour, setTour] = useState<Tournament | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -218,7 +220,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const commit = useCallback((fn: (m: Match) => Match) => {
     const m = matchRef.current;
     if (!m) return;
-    const next = { ...fn(m), updatedAt: Date.now() };
+    const to = fn(m);
+    if (unchanged(m, to)) return;
+    const next = { ...to, updatedAt: Date.now() };
     setPast((p) => [...p.slice(-80), m]);
     setFuture([]);
     setMatch(next);
@@ -267,6 +271,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setMatch(nxt);
     matchRef.current = nxt;
     void saveMatch({ ...nxt, updatedAt: Date.now() });
+    // A point's end again: on to the next point, as the first time.
+    if (nxt.points.length > match.points.length) {
+      setPointSheet(false);
+      setPi(nxt.points.length - 1);
+      setCur({ phase: 0, beat: 1 });
+    }
   };
 
   const point = match?.points[pi];
@@ -291,7 +301,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const p = matchRef.current?.points[pi];
     return isOwn(p) ? nowIn(p, w, since()) : { phase: cur.phase, beat: cur.beat };
   };
-  const setPoint = (fn: (p: Point) => Point) => commit((m) => ({ ...m, points: m.points.map((p, i) => (i === pi ? afterStop(p, fn(p)) : p)) }));
+  const setPoint = (fn: (p: Point) => Point) =>
+    commit((m) => {
+      const [p, q] = [m.points[pi], fn(m.points[pi])];
+      return same(p, q) ? m : { ...m, points: m.points.map((x, i) => (i === pi ? afterStop(p, q) : x)) };
+    });
   /** The big game clock's time now, once it has been started (E3: moments are timed only by the game clock). */
   const clockNow = () => (matchRef.current?.gameClock ? clockMs(matchRef.current.gameClock, Date.now()) : undefined);
   /** The clock is saved with the game but kept out of undo: undo is for what was logged. */
@@ -343,7 +357,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const pname = (k: TeamKey, pid: string) => {
     if (isUnknown(pid)) return 'Unknown player';
     const p = playerOf(k, pid);
-    return p ? `#${p.number} ${p.name}`.trim() : 'Unknown';
+    return p ? `${p.number ? `#${p.number} ` : ''}${p.name}` : 'Unknown';
   };
   const pshort = (k: TeamKey, pid: string) => {
     const p = playerOf(k, pid);
@@ -371,7 +385,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   // A new point starts with nobody selected.
   useEffect(() => select(null), [pi]); // eslint-disable-line react-hooks/exhaustive-deps
-  const states = useMemo(() => (point ? (isOwn(point) ? stateAt(point, 2, 9999) : stateAt(point, cur.phase, cur.beat)) : new Map<string, PlayerState>()), [point, cur]);
+  /** The moment on screen: where players have steps of their own, everything so far. */
+  const moment = isOwn(point) ? { phase: 2 as Phase, beat: 9999 } : cur;
+  const states = useMemo(() => (point ? stateAt(point, moment.phase, moment.beat) : new Map<string, PlayerState>()), [point, cur]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Before Start, everyone in their start box, as far apart as they're drawn once it starts. */
   const lined = useMemo(() => new Map([...states].map(([k, s]) => [k, s.x < 4 || s.x > FIELD_LENGTH - 4 ? { ...s, y: apart(s.y) } : s])), [states]);
   const before = useMemo(() => (point ? stateAt(point, cur.phase, cur.beat, true) : new Map<string, PlayerState>()), [point, cur]);
@@ -838,14 +854,14 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   };
 
   /** `next`: who's on for the next point. A team that isn't in it gets picked there. */
-  const endPoint = (winner: Point['winner'], cause?: string, next: Next | 'same' = 'same') => {
+  const endPoint = (winner: Point['winner'], cause?: string, next: Next | 'same' = 'same', i = pi) => {
     commit((m) => {
       // The point's end is stamped once (a changed result later keeps the real end).
-      const p = m.points[pi];
-      let m2 = setResult(m, pi, { ...endAtTime(endClock(p, clockNow()), Date.now()), winner, cause, done: true });
+      const p = m.points[i];
+      let m2 = setResult(m, i, { ...endAtTime(endClock(p, clockNow()), Date.now()), winner, cause, done: true });
       const pts = m2.points;
-      if (pi === m.points.length - 1) {
-        const prev = pts[pi];
+      if (i === m.points.length - 1) {
+        const prev = pts[i];
         const np = newPoint(m2, next === 'same' ? prev : { lineupA: next.A ?? [], lineupB: next.B ?? [] });
         // Penalties that carry over: start short.
         np.shortA = startsShort(prev, 'A') || undefined;
@@ -856,8 +872,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       }
       return m2;
     });
-    if (match && pi === match.points.length - 1) {
-      setPi(pi + 1);
+    if (match && i === match.points.length - 1) {
+      setPi(i + 1);
       setCur({ phase: 0, beat: 1 });
     }
     setEnding(null);
@@ -881,37 +897,26 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const pts = matchRef.current?.points ?? [];
     return t.general === 'match' ? [...pts].reverse().find((p) => p.started) ?? pts[pts.length - 1] : pts.find((p) => p.id === t.note.pointId);
   };
-  /** What the lines would do, point by point (game notes can fix any point they name: "point 3, ..."). */
-  const talkPlan = (t: Talk, lines: string[]) => {
-    const pts = matchRef.current?.points ?? [];
-    const opts = { staff, pname, teamName: (k: TeamKey) => teamOf(k)?.name ?? k, general: !!t.general || t.mode === 'retell', placeName: placeNameAt };
-    // A retelling starts at the break; live calls land on the moment they were made.
-    // With no team moments, a part of the point that's named means all of it.
-    const forPlan = (p: Point): Point => (isOwn(p) ? { ...p, beats: [900, 900, 900] } : p);
-    const startOf = (p: Point) => (t.mode === 'retell' ? { phase: 0 as Phase, beat: 1 } : isOwn(p) ? { phase: (p.beats[2] ? 2 : 1) as Phase, beat: 900 } : { phase: t.note.phase as Phase, beat: t.note.beat });
-    if (t.general !== 'match') {
-      const p = talkPoint(t) ?? (point as Point);
-      const ctx = voiceCtx(p, t.selKey);
-      const plan = planCalls(forPlan(p), lines.map((l) => parseVoice(l, ctx)), startOf(p), opts);
-      return { rows: plan.rows, parts: [{ pid: p.id, plan }] };
-    }
-    // Every line about the same point is planned together, in the order said, so each one is saved and "shot by" finds its out.
-    const rows: PlanRow[] = [];
-    const parts: Array<{ pid: string; plan: ReturnType<typeof planCalls> }> = [];
-    const about = new Map<number, number[]>();
-    lines.forEach((line, i) => {
-      const n = Number(line.match(/\bpoint (?:number )?(\d{1,2})\b/i)?.[1] ?? 0);
-      if (pts[n - 1]) about.set(n, [...(about.get(n) ?? []), i]);
-      else rows[i] = n ? { status: 'skip', label: line, why: `There’s no point ${n}` } : { status: 'note', label: 'Note' };
-    });
-    for (const [n, at] of about) {
-      const p = pts[n - 1];
-      const plan = planCalls(forPlan(p), at.map((i) => parseVoice(lines[i], voiceCtx(p))), startOf(p), opts);
-      plan.rows.forEach((r, k) => (rows[at[k]] = { ...r, label: r.status === 'note' ? r.label : `Point ${n} · ${r.label}`, ...(r.needs !== undefined && { needs: at[r.needs] }) }));
-      parts.push({ pid: p.id, plan });
-    }
-    return { rows, parts };
+  const linesOf = (t: Talk, words?: string) => (words ? splitCalls(words, voiceCtx(talkPoint(t) ?? (point as Point), t.selKey)) : []);
+  /** What a line without a point's number becomes, where that isn't plain. */
+  const talkTip = (t: Talk) => {
+    const n = match?.points.findIndex((p) => p.id === t.note.pointId) ?? -1;
+    if (t.general !== 'match' && match?.points[n]?.started) return undefined;
+    return `${t.general === 'match' ? '' : `Point ${n + 1} hasn’t started, so these stay notes. `}Say “point 3, …” to fix something in a point.`;
   };
+  /** What the lines would do, point by point. `ticked`: the ones the person left on. */
+  const talkPlan = (t: Talk, lines: string[], ticked?: boolean) =>
+    planTalk(lines, matchRef.current?.points ?? [], {
+      staff,
+      pname,
+      teamName: (k) => teamOf(k)?.name ?? k,
+      general: !!t.general || t.mode === 'retell',
+      placeName: placeNameAt,
+      ticked,
+      about: t.general === 'match' ? undefined : t.note.pointId,
+      at: t.mode === 'live' ? { phase: t.note.phase as Phase, beat: t.note.beat } : undefined,
+      ctx: (p, own) => voiceCtx(p, own ? t.selKey : undefined),
+    });
   /** A bunker's spoken name at a spot, for "not the snake" in a fix label. */
   const placeNameAt = (x: number, y: number) => {
     let best: { name: string; d: number } | undefined;
@@ -927,19 +932,17 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const listenTo = async (t: Talk) => {
     const blob = sounds.current.get(t.note.id);
     if (!blob) return patchTalk(t.note.id, { state: 'failed', error: 'recording missing' });
-    const v = await import('./listen');
-    if (!(await v.voiceOnPhone())) {
-      setVoiceMb(await v.voiceSizeMb());
-      return patchTalk(t.note.id, { state: 'need-model' });
-    }
-    patchTalk(t.note.id, { state: 'listening' });
     try {
+      const v = await import('./listen');
+      if (!(await v.voiceOnPhone())) {
+        setVoiceMb(await v.voiceSizeMb());
+        return patchTalk(t.note.id, { state: 'need-model' });
+      }
+      patchTalk(t.note.id, { state: 'listening' });
       const p = talkPoint(t);
       const heard = await v.hear(blob, p ? hintWords(voiceCtx(p)) : []);
       if (!sounds.current.has(t.note.id)) return; // closed while listening: the clip stays as a note
-      const ctx = p ? voiceCtx(p, t.selKey) : undefined;
-      const lines = heard.text && ctx ? splitCalls(heard.text, ctx) : [];
-      patchTalk(t.note.id, { state: 'heard', lines, secs: heard.ms / 1000 });
+      patchTalk(t.note.id, { state: 'heard', lines: linesOf(t, heard.text), secs: heard.ms / 1000 });
       const { patchNote } = await import('./gameNotesStore');
       await patchNote(t.note.id, { heard: heard.text || undefined, text: heard.text || undefined });
     } catch (e) {
@@ -962,62 +965,55 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setTalkOpen(talks.length > 1);
     const text = lines.map((l) => l.trim()).filter(Boolean).join('\n');
     const { patchNote } = await import('./gameNotesStore');
-    await patchNote(t.note.id, { text: text || undefined });
+    await patchNote(t.note.id, { text: text || undefined, check: undefined });
   };
   /**
    * Saves the ticked lines in one step (one Undo takes them all back). Calls only add; a fix to something already
    * saved happens only when the person ticked that line.
    */
   const addTalk = (t: Talk, lines: string[], picked: string[]) => {
-    const { rows, parts } = talkPlan(t, picked);
-    let askWinner: Point['winner'] | undefined;
-    commit((m) => ({
-      ...m,
-      points: m.points.map((p) => {
-        const part = parts.find((x) => x.pid === p.id);
-        if (!part) return p;
-        const { plan } = part;
-        let winner = p.winner;
-        if (plan.winner) {
-          // A finished point's result changes here; a point still going asks how it ended, as a tap would.
-          if (p.done) winner = plan.winner;
-          else if (p.id === point?.id) askWinner = plan.winner;
-        }
-        if (isOwn(p)) {
-          let q: Own = { ...p, winner, events: p.events.filter((e) => !plan.removes.includes(e.id)) };
-          for (const x of plan.patches) {
-            if (x.patch.x !== undefined && x.patch.y !== undefined) q = endAt(q, x.id, [x.patch.x, x.patch.y], newId);
-            else q = { ...q, events: q.events.map((e) => (e.id === x.id ? { ...e, ...x.patch } : e)) };
-          }
-          // What was said happened by the time they were talking. After the clock was touched, that isn't known.
-          const c = m.gameClock;
-          const at = p.id === point?.id && c?.at !== undefined && c.at <= t.note.at ? since(t.note.at) : undefined;
-          if (t.mode === 'live' && plan.end.phase === 2) q.beats = [q.beats[0], q.beats[1], 1];
-          return fromTalk(q, plan.events, t.mode === 'live', at);
-        }
-        let events = p.events.filter((e) => !plan.removes.includes(e.id)).map((e) => {
-          const fix = plan.patches.find((x) => x.id === e.id);
-          return fix ? { ...e, ...fix.patch } : e;
-        });
-        events = [...events, ...plan.events];
-        return { ...p, events, beats: plan.beats, winner };
-      }),
-    }));
+    const { rows, parts } = talkPlan(t, picked, true);
+    // What was said happened by the time they were talking. After the clock was touched, that isn't known.
+    const c = matchRef.current?.gameClock;
+    const live = t.mode === 'live' ? t.note.pointId : undefined;
+    const at = live === point?.id && c?.at !== undefined && c.at <= t.note.at ? since(t.note.at) : undefined;
+    commit((m) => withTalk(m, parts, { live, t: at }));
     const here0 = parts.find((x) => x.pid === point?.id);
     if (here0 && t.mode === 'live' && !own) setCur(here0.plan.end);
-    if (askWinner) setEnding({ winner: askWinner });
+    // A point still going asks how it ended, as a tap would.
+    if (here0?.plan.winner && !point?.done) setEnding({ winner: here0.plan.winner });
     const n = (s: PlanRow['status']) => rows.filter((r) => r.status === s).length;
     flash(`${[n('add') && `Added ${n('add')}`, n('fix') && `changed ${n('fix')}`].filter(Boolean).join(', ') || 'Notes saved'}`);
     void endTalk(t, lines);
   };
+  /** A note as a talk to check. Its calls wait for that, also when the game is left first. */
+  const talkOf = (n: GameNote): Talk => {
+    const t: Talk = { note: n, mode: n.general ? 'retell' : 'live', general: n.general, state: 'listening', selKey: n.check?.sel };
+    const words = n.text ?? n.heard;
+    return words ? { ...t, state: 'heard', lines: linesOf(t, words) } : t;
+  };
   /** A typed general note goes through the same check, so fixes in it are offered too. */
   const typedNote = (n: GameNote) => {
     if (!n.general || !n.text) return flash('Saved');
-    const p = n.general === 'match' ? undefined : matchRef.current?.points.find((x) => x.id === n.pointId);
-    const ctx = voiceCtx(p ?? (point as Point));
-    setTalks((ts) => [...ts, { note: n, mode: 'retell', general: n.general, state: 'heard', lines: splitCalls(n.text!, ctx) }]);
+    void import('./gameNotesStore').then((s) => s.patchNote(n.id, { check: {} }));
+    setTalks((ts) => [...ts, talkOf(n)]);
     setTalkOpen(true);
   };
+  // Calls nobody checked before leaving the game wait again.
+  const opened = !!match;
+  useEffect(() => {
+    if (!opened) return;
+    void import('./gameNotesStore').then(async (s) => {
+      const back = toCheck(await s.listNotes(), id).map(talkOf);
+      setTalks((ts) => [...back.filter((t) => !ts.some((x) => x.note.id === t.note.id)), ...ts]);
+      for (const t of back.filter((x) => x.state === 'listening')) {
+        // A recording that can't be read is left out here, and says so on the Check list.
+        const sound = await s.clipAudio(t.note.id).then(async (audio) => audio && (await fetch(audio)).blob()).catch(() => undefined);
+        if (sound) sounds.current.set(t.note.id, sound);
+        void listenTo(t);
+      }
+    });
+  }, [opened]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // When every player on one side is out, ask who won the point (once per point, so a dismissed ask stays away).
   const askedEnd = useRef<string | null>(null);
@@ -1038,6 +1034,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   const s = score(match, pi);
   const final = score(match);
+  /** The point that was started and never got its result, if any. */
+  const going = match.points.findIndex((p) => p.started && !p.done);
   const tA = teamOf('A');
   const tB = teamOf('B');
   const bl = beatList(point);
@@ -1099,8 +1097,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const m = mode ?? (point?.started && !point.done ? 'live' : 'retell');
     // Telling about a point after it (or at its end) is that point's general notes.
     const g = general ?? (m === 'retell' ? 'point' : undefined);
-    if (g) void import('./gameNotesStore').then((s) => s.patchNote(n.id, { general: g }));
-    const t: Talk = { note: { ...n, general: g }, mode: m, general: g, state: 'listening', selKey: sel ?? undefined };
+    const more = { general: g, check: { sel: sel ?? undefined } };
+    void import('./gameNotesStore').then((s) => s.patchNote(n.id, more));
+    const t = talkOf({ ...n, ...more });
     setTalks((ts) => [...ts, t]);
     if (t.mode === 'retell') setTalkOpen(true);
     void listenTo(t);
@@ -1143,7 +1142,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               key={o.label}
               className={'btn seg small-btn' + (selState.split === o.v ? ' on' : '')}
               onTap={() => {
-                setCover(selState, o.v);
+                if (selState.split !== o.v) setCover(selState, o.v);
                 setCoversOpen(false);
               }}
             >
@@ -1245,7 +1244,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <>
           <span className="sel-name">
             <span className="team-dot" style={{ background: colors[selState.team] }} />
-            <span>{pname(selState.team, selState.player).replace(/^#\s+/, '')}</span>
+            <span>{pname(selState.team, selState.player)}</span>
           </span>
           {outAndPenalty}
           <QuickButton className="btn slim-more" onTap={() => setPop({ kind: 'more', key: pkey(selState.team, selState.player) })} aria-label="More">
@@ -1304,8 +1303,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </select>
         )}
         {talks.length > 0 && (
-          <button className={'btn talk-pill' + (talks.some((t) => t.state === 'heard' || t.state === 'need-model') ? ' ready' : '')} onClick={() => setTalkOpen(true)}>
-            <Ic n="mic" /> {talks[0].state === 'listening' ? 'Listening…' : talks[0].state === 'getting' ? 'Getting voice…' : `Check${talks.length > 1 ? ' ' + talks.length : ''}`}
+          <button className={'btn talk-pill' + (talks.some((t) => t.state === 'heard' || t.state === 'need-model') ? ' to-check' : '')} onClick={() => setTalkOpen(true)}>
+            <Ic n="mic" /> <span>{talks[0].state === 'listening' ? 'Listening…' : talks[0].state === 'getting' ? 'Getting voice…' : `Check${talks.length > 1 ? ' ' + talks.length : ''}`}</span>
           </button>
         )}
         <HoldToTalk where={talkWhere} onSaved={talkSaved()} onError={flash} label={point.started && !point.done ? 'Hold to talk' : 'Hold: tell what happened'} />
@@ -1584,6 +1583,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           talk={talks[0]}
           sizeMb={voiceMb}
           pointLabel={`point ${(match.points.findIndex((p) => p.id === talks[0].note.pointId) + 1) || pi + 1}`}
+          tip={talkTip(talks[0])}
           plan={(lines) => talkPlan(talks[0], lines)}
           onGetModel={() => void getVoiceModel(talks[0])}
           onAdd={(lines, picked) => addTalk(talks[0], lines, picked)}
@@ -1661,19 +1661,16 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           teammates={[...states.values()].filter((x) => x.team === popEvent.team && x.player !== popEvent.player && x.alive)}
           pname={pname}
           onPatch={(p) => patchEvent(popEvent.id, p)}
-          onPull={(ids, level) => {
-            const evs: TrackEvent[] = [popEvent.player, ...ids].map((pid) => {
-              const st = states.get(pkey(popEvent.team, pid));
-              return { id: newId(), ...tapped({ team: popEvent.team, player: pid }), kind: 'out' as const, team: popEvent.team, player: pid, x: st?.x ?? popEvent.x, y: st?.y ?? popEvent.y, cause: 'Pulled on penalty', staff };
-            });
-            setPoint((p) => ({
-              ...p,
-              events: [...p.events.filter((x) => !(x.kind === 'out' && (own ? [popEvent.player, ...(popEvent.pulled ?? [])].includes(x.player) : x.phase === cur.phase && x.beat === cur.beat) && x.cause === 'Pulled on penalty' && x.team === popEvent.team)), ...evs].map((x) =>
-                x.id === popEvent.id ? { ...x, pulled: ids, level } : x,
-              ),
-            }));
+          already={wasOut(point, popEvent, moment)}
+          onPull={(ids, level, n) => {
+            setPoint((p) =>
+              pull(p, popEvent.id, ids, level, moment, (player) => {
+                const st = states.get(pkey(popEvent.team, player));
+                return { id: newId(), ...tapped({ team: popEvent.team, player }), kind: 'out', team: popEvent.team, player, x: st?.x ?? popEvent.x, y: st?.y ?? popEvent.y, cause: 'Pulled on penalty', staff };
+              }),
+            );
             setPop(null);
-            flash(`${PENALTY_LABEL[level]} penalty: ${ids.length + 1} pulled`);
+            flash(`${PENALTY_LABEL[level]} penalty: ${n} pulled`);
           }}
           onClose={() => setPop(null)}
         />
@@ -1718,7 +1715,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         />
       )}
 
-      {ending && (
+      {/* Its notes being checked open in its place, not under it. */}
+      {ending && !(talkOpen && talks[0]) && (
         <Sheet title={ending.winner === 'none' ? 'No point' : `Point to ${ending.winner === 'A' ? tA?.name : tB?.name}`} onClose={() => setEnding(null)}>
           <p className="muted small">How did it end? (optional)</p>
           <div className="chips">
@@ -1832,6 +1830,16 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       {/* Its notes, typed or being checked, open in its place in the menu, not under it. */}
       {overOpen && generalNote !== 'match' && !(talkOpen && talks[0]) && (
         <Sheet title="Game over" onClose={() => setOverOpen(false)}>
+          {going >= 0 && (
+            <>
+              <p><b>Point {going + 1} is still going.</b> Who won it? Without a result, it won’t count in Stats.</p>
+              <div className="over-won">
+                {[leftK, other(leftK), 'none' as const].map((k) => (
+                  <button key={k} className="btn" onClick={() => endPoint(k, undefined, 'same', going)}>{k === 'none' ? 'No point' : `${shortTeam(teamOf(k)?.name ?? k)} won`}</button>
+                ))}
+              </div>
+            </>
+          )}
           <p className="muted small">Notes on the whole game? Talk or type them. Say “point 3, …” to fix something in a point; fixes are shown to check.</p>
           <div className="row gap-s">
             <HoldToTalk where={() => ({ ...here(), pointId: '', phase: 0, beat: 0, who: undefined })} onSaved={talkSaved('retell', 'match')} onError={flash} label="Hold: game notes" className="retell" />
@@ -1843,7 +1851,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               // Notes still being listened to or checked would be lost on leaving: check them first.
               <button className="btn primary" onClick={() => (setOverOpen(false), setTalkOpen(true))}>Check your notes first</button>
             ) : (
-              <button className="btn primary" onClick={() => (setOverOpen(false), void gameOver())}>Save and review it</button>
+              <button className={'btn' + (going < 0 ? ' primary' : '')} onClick={() => (setOverOpen(false), void gameOver())}>{going < 0 ? 'Save and review it' : 'Save without a result'}</button>
             )}
           </div>
         </Sheet>
@@ -2053,6 +2061,7 @@ function OutSheet({
 
 function PenaltySheet({
   e,
+  already,
   teammates,
   pname,
   onPatch,
@@ -2060,15 +2069,19 @@ function PenaltySheet({
   onClose,
 }: {
   e: TrackEvent;
+  /** They were out before it, so only teammates are pulled. */
+  already: boolean;
   teammates: PlayerState[];
   pname: (k: TeamKey, id: string) => string;
   onPatch: (p: Partial<TrackEvent>) => void;
-  onPull: (ids: string[], level: PenaltyLevel) => void;
+  /** `n`: how many go out for it. */
+  onPull: (ids: string[], level: PenaltyLevel, n: number) => void;
   onClose: () => void;
 }) {
   const level = e.level ?? 'minor';
   const need = PENALTY_PULLED[level];
   const [picked, setPicked] = useState<string[]>(e.pulled ?? []);
+  const n = picked.length + (already ? 0 : 1);
   const next: Record<PenaltyLevel, PenaltyLevel> = { minor: 'major', major: 'gross', gross: 'minor' };
   return (
     <Sheet title={`Penalty on ${pname(e.team, e.player)}`} onClose={onClose}>
@@ -2076,7 +2089,7 @@ function PenaltySheet({
         {PENALTY_LABEL[level]} <span className="small">(tap to raise)</span>
       </button>
       <p className="muted small">
-        Pick {need} teammate{need > 1 ? 's' : ''} pulled with them ({picked.length}/{need}).
+        {already ? 'They were already out. ' : ''}Pick {need} teammate{need > 1 ? 's' : ''} pulled {already ? 'for it' : 'with them'} ({picked.length}/{need}).
       </p>
       <div className="chips">
         {teammates.map((s) => {
@@ -2095,8 +2108,8 @@ function PenaltySheet({
       </label>
       <div className="sheet-actions">
         <button className="btn" onClick={onClose}>Just log the flag</button>
-        <button className="btn primary" onClick={() => onPull(picked, level)}>
-          Pull {picked.length + 1} player{picked.length ? 's' : ''}
+        <button className="btn primary" disabled={!n} onClick={() => onPull(picked, level, n)}>
+          Pull {n} player{n === 1 ? '' : 's'}
         </button>
       </div>
     </Sheet>

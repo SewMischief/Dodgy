@@ -1,16 +1,19 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { privateIn } from './src/field/private.ts';
 import { DECK_CACHE, DECK_DATA_CACHE } from './src/lib/offlineCaches.ts';
 import { RELEASE } from './src/lib/version.ts';
 
 // The app is served from https://sewmischief.github.io/Dodgy/ (the repo name, capital D).
 // Relative paths keep it working whatever the folder name is.
-// The build time, as the app version every saved copy carries (src/lib/version.ts). UTC, so it sorts.
-const built = new Date().toISOString();
+// When this code was committed, as the app version every saved copy carries (src/lib/version.ts). UTC, so it sorts. Not
+// the time it's built: then building the same code again would be a new version for everyone.
+const built = new Date(execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim()).toISOString();
 const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 16).replace(':', '')}`;
 
 /**
@@ -29,9 +32,24 @@ function fieldFiles(): Plugin {
     generateBundle() {
       for (const f of FIELD_FILES) this.emitFile({ type: 'asset', fileName: f, source: readFileSync(new URL('./public/' + f, import.meta.url)) });
     },
-    // field.html is the program's front page.
-    closeBundle() {
+    // field.html is the program's front page. A build that stopped has none, and says why itself.
+    writeBundle() {
       renameSync(new URL('./dist-field/field.html', import.meta.url), new URL('./dist-field/index.html', import.meta.url));
+    },
+  };
+}
+
+/** Stops Field Day's build when anything private is in its files (src/field/private.ts). */
+function nothingPrivate(): Plugin {
+  return {
+    name: 'dodgy-nothing-private',
+    generateBundle: {
+      // Last, so the pages themselves are in there.
+      order: 'post',
+      handler(_options, files) {
+        const found = Object.values(files).flatMap((f) => privateIn(f.type === 'chunk' ? f.code : Buffer.from(f.source).toString('latin1')).map((w) => `${w} (${f.fileName})`));
+        if (found.length) this.error(`Anyone can read Field Day's files, and these are in them: ${found.join(', ')}`);
+      },
     },
   };
 }
@@ -70,6 +88,7 @@ const field = defineConfig({
     react(),
     fieldFiles(),
     releaseFile(),
+    nothingPrivate(),
     VitePWA({
       registerType: 'prompt',
       manifest: {
@@ -90,6 +109,7 @@ const field = defineConfig({
       },
       workbox: {
         cacheId: 'fieldday',
+        clientsClaim: true, // as in Dodgy, below
         // Online sync is parked, so its code is never fetched. Play's files are stored too, so Play works offline
         // without being opened first, as in Dodgy (Goldy, Dec 24); they load into memory only when Play opens.
         globIgnores: ['**/firebase-*.js'],
@@ -142,6 +162,9 @@ const dodgy = defineConfig({
         ],
       },
       workbox: {
+        // The first visit uses the offline copy too, as soon as it's in. Without this, a part not opened yet came from the
+        // web until the next visit, so with no signal, or the old files gone after an update, it couldn't open (Dec 29).
+        clientsClaim: true,
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/*.glb', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'logos/*.webp', 'teams/*.webp'],
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.

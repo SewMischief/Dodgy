@@ -52,3 +52,23 @@ export async function combineSaved(matches: Match[], tours: Tournament[]): Promi
   const fields = new Map(layouts.flatMap((l, i) => (l ? [[ids[i], fieldOn(l, library)] as const] : [])));
   return combineAll(games, (m) => fields.get(layoutOf(m) ?? ''));
 }
+
+interface Played {
+  match: Match;
+  tour?: Tournament;
+}
+let last: { of: string; games: Promise<Played[]> } | undefined;
+
+/** Every real game played on a layout, for the bunker cards. Worked out again only once a game or tournament has changed. */
+export async function gamesOn(layoutId: string): Promise<Played[]> {
+  const [tours, list] = await Promise.all([loadTournaments(), listMatches()]);
+  const of = JSON.stringify([layoutId, tours.map((t) => [t.id, t.updatedAt]), list.map((m) => [m.id, m.updatedAt])]);
+  if (last?.of !== of) {
+    const load = async () =>
+      (await combineSaved(await loadMatches(list.map((m) => m.id)), tours))
+        .map(({ match }) => ({ match, tour: tours.find((t) => t.id === match.tournamentId) }))
+        .filter(({ match, tour }) => (match.layoutId ?? tour?.layoutId) === layoutId);
+    last = { of, games: load() };
+  }
+  return last.games;
+}

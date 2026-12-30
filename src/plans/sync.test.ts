@@ -630,3 +630,59 @@ test('a plan that can’t be opened doesn’t keep the Dodgy red, until there’
   assert.equal(await again.update(), 1);
   assert.deepEqual(b.lines(teamCopyId(p.id)), ['fixed']);
 });
+
+test('a changed copy never blocks sending from your own field again (AC’s T1, Dec 29)', async () => {
+  const s = standIn();
+  const a = device(s, player);
+  const b = device(s, player);
+  a.add('wc');
+  await a.plans.send('wc', 'own', 'Mine');
+  const [p] = s.plans.values();
+  const copy = teamCopyId(p.id);
+  await b.plans.check();
+  await b.plans.open(p.id);
+  b.draw(copy, 'from the iPhone');
+  await b.plans.send(copy, 'own', 'Mine');
+  await a.plans.update();
+  a.draw(copy, 'drawn on the copy');
+  a.draw('wc', 'lane 2');
+  await a.plans.send('wc', 'own', 'Mine');
+  assert.equal((await a.plans.state()).waiting.length, 0, 'it landed, so it isn’t waiting any more');
+  assert.equal(a.lines(copy), undefined);
+  assert.ok([...a.layouts.values()].some((l) => l.content.lines.includes('drawn on the copy')), 'what was drawn on the copy is kept');
+  await a.plans.check();
+  assert.deepEqual((s.plans.get(p.id)!.data as Content).lines, ['lane 2']);
+});
+
+test('a removed plan’s changed copy goes, and the changes are kept (AC’s T1, Dec 29)', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, coach2);
+  a.add('wc');
+  await a.plans.send('wc', 'game', 'Game plan');
+  await b.plans.update();
+  const [p] = (await b.plans.state()).list!.plans;
+  const copy = teamCopyId(p.id);
+  b.draw(copy, 'mine');
+  await b.plans.remove(p);
+  assert.equal(s.plans.size, 0);
+  assert.equal(b.lines(copy), undefined);
+  assert.equal((await b.plans.state()).links.length, 0);
+  assert.ok([...b.layouts.values()].some((l) => l.content.lines.includes('mine')));
+});
+
+test('taking down your plan never deletes the layout it was sent from, even a teammate’s copy (found by the check of PR 350)', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, coach2);
+  a.add('wc');
+  await a.plans.send('wc', 'own', 'Break one');
+  await b.plans.update();
+  const [theirs] = s.plans.keys();
+  const copy = teamCopyId(theirs);
+  await b.plans.send(copy, 'own', 'Mine');
+  b.draw(copy, 'drawn after sending');
+  const mine = (await b.plans.state()).list!.plans.find((p) => p.byId === coach2.id)!;
+  await b.plans.remove(mine);
+  assert.ok(b.lines(copy)?.includes('drawn after sending'));
+});

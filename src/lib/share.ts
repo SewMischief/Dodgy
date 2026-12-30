@@ -1,37 +1,54 @@
 import type { Layout, LayoutNote, Mark } from './types';
 import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
+import type { Breakout } from '../track/types';
 import { newId } from './store';
 import { checkMade, made } from './version';
 import { creditMarks } from './layerShare';
+import { breakoutToShare, toShare } from '../notes/about';
 
-// Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
-// bunkers, zones, field walk layers and the tournament details.
+// Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything anyone else may have:
+// bunkers, zones, field walk layers, our saved breakouts, the team's notes, and the tournament's name, place, and dates.
 const PREFIX = 'DODGY1:';
 
-function payload(l: Layout) {
-  return { v: 1, made: made(), name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes: (l.notes ?? []).filter((n) => n.team) };
+/** Dodgy's saved breakouts. Field Day has none. */
+const SOLO = import.meta.env?.MODE === 'field';
+const breakoutFile = SOLO ? null : () => import('../track/breakoutFile');
+
+function payload(l: Layout, breakouts: Breakout[] = []) {
+  const { event, notes } = toShare(l);
+  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
 }
 
-export function layoutToCode(l: Layout): string {
-  const json = JSON.stringify(payload(l));
+/** `breakouts` are our saved ones on this layout (src/track/ours.ts). */
+export function layoutToCode(l: Layout, breakouts?: Breakout[]): string {
+  const json = JSON.stringify(payload(l, breakouts));
   const bytes = new TextEncoder().encode(json);
   let bin = '';
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
   return PREFIX + btoa(bin);
 }
 
-export function codeToLayout(text: string): Layout {
+function read(text: string): Partial<ReturnType<typeof payload>> {
   const t = text.trim();
-  let data: Partial<ReturnType<typeof payload>>;
-  if (t.startsWith(PREFIX)) {
-    const bin = atob(t.slice(PREFIX.length).replace(/\s+/g, ''));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    data = JSON.parse(new TextDecoder().decode(bytes));
-  } else {
-    data = JSON.parse(t);
+  let data: Partial<ReturnType<typeof payload>> | undefined;
+  try {
+    data = JSON.parse(t.startsWith(PREFIX) ? new TextDecoder().decode(Uint8Array.from(atob(t.slice(PREFIX.length).replace(/\s+/g, '')), (c) => c.charCodeAt(0))) : t);
+  } catch {
+    /* said below, in plain words */
   }
-  if (!data || typeof data !== 'object' || !Array.isArray(data.bunkers)) throw new Error('That does not look like a Dodgy layout.');
+  if (!data || !Array.isArray(data.bunkers)) throw new Error('That doesn’t look like a layout.');
   checkMade(data);
+  return data;
+}
+
+/** Adds the breakouts in a layout file or code to the field it was opened as. */
+export async function addSentBreakouts(id: string, text: string): Promise<void> {
+  const { breakouts } = read(text);
+  if (breakouts && breakoutFile) await (await breakoutFile()).addBreakouts(id, breakouts);
+}
+
+export function codeToLayout(text: string): Layout {
+  const data = read(text);
   const now = Date.now();
   // Everything from the file is checked first (src/lib/importCheck.ts), so a broken file can't crash a screen.
   return {
@@ -49,8 +66,8 @@ export function codeToLayout(text: string): Layout {
 
 export const safeFileName = (s: string) => (s || 'layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'layout';
 
-export function layoutFile(l: Layout): File {
-  return new File([JSON.stringify(payload(l), null, 2)], safeFileName(l.name) + '.dodgy.json', { type: 'application/json' });
+export function layoutFile(l: Layout, breakouts?: Breakout[]): File {
+  return new File([JSON.stringify(payload(l, breakouts), null, 2)], safeFileName(l.name) + '.dodgy.json', { type: 'application/json' });
 }
 
 /** Shares files with the iPad share sheet (Save to Files, AirDrop, Messages…), or downloads them. */
@@ -78,8 +95,9 @@ export async function shareFiles(files: File[], title: string): Promise<'shared'
   return 'downloaded';
 }
 
-export async function shareLayoutFile(l: Layout): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  return shareFiles([layoutFile(l)], l.name);
+export async function shareLayoutFile(l: Layout, breakouts?: Breakout[]): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const ours = breakouts ?? (SOLO ? [] : await (await import('../track/ours')).loadOurs(l.id));
+  return shareFiles([layoutFile(l, ours)], l.name);
 }
 
 export async function dataUrlToFile(url: string, name: string): Promise<File> {

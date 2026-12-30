@@ -46,6 +46,11 @@ npm run build
 Checks on simulated devices (Chromium, from the machine's Playwright), run after `npm run build`:
 
 ```
+node scripts/e2e/planonend.mjs                        # Plan's 2D field on end on an upright iPhone: bigger, clear of the tools, and fingers land right
+node scripts/e2e/namecards.mjs                        # every button on a bunker's or zone's name card can be tapped, in Dodgy and Field Day (build:field first)
+node scripts/e2e/covered.mjs                          # Plan's cards and the "couldn't finish" notice cover no button, on iPads and sideways iPhones
+node scripts/e2e/openfail.mjs                         # a step that fails as Dodgy opens anywhere but Home says so, and unread settings are never saved over
+node scripts/e2e/finished.mjs                         # a finished event leaves Now and Next up, unless it's picked again or reopened
 node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and download size
 node scripts/e2e/usage.mjs                            # what Goldy's Dodgy use page is told: once a day, waits without signal
 node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works
@@ -54,7 +59,10 @@ node scripts/e2e/screens.mjs                          # every section opens on i
 node scripts/e2e/homescreen.mjs                       # the Home Screen app: top buttons clear of iOS's blur, and nothing moves in Safari
 node scripts/e2e/bubbles.mjs                          # the buttons beside the logo never sit on a page's tabs or header, on 19 pages
 node scripts/e2e/fieldscroll.mjs                      # Fields scrolls to its end by finger, in Field Day (build:field first) and Dodgy
+node scripts/e2e/friendsplan.mjs                      # a plan someone sends opens with everything on it, in Field Day (build:field first) and Dodgy; slides and pictures from Build
+node scripts/e2e/newversion.mjs                       # a new version waits for a match, a scouted game, or slides not sent yet, and a first visit opens everything
 node scripts/e2e/gameover.mjs                         # Game over saves, opens Review, and Back to Live is one tap
+node scripts/e2e/lines.mjs                            # whole lines: a team's earlier fives for the next point, and nobody on without a tap
 node scripts/e2e/profile.mjs                          # Import, storage meter, and Ready check
 node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
 node scripts/e2e/voice.mjs                            # hold to talk (fake mic), typed and attached notes, backups with or without clips
@@ -68,6 +76,7 @@ node scripts/e2e/review.mjs                           # step 7: Review › Games
 node scripts/e2e/watch.mjs                            # step 8: per-game QR and link, the watcher page, Send (file or QR codes), Import, Scan, From watchers, Leave out, team inbox
 node scripts/e2e/walkstick.mjs                        # 3D walk: the Move stick walks you and stops, a minimap tap puts you there
 node scripts/e2e/playgame.mjs [--field]               # Play opens on your field, closes back to the same spot, and changes nothing saved (--field: Field Day)
+node scripts/e2e/comeback.mjs                         # a device that takes the 3D away gives it back lit, in Walk and Play, in both apps (build:field first), and nothing keeps drawing
 node scripts/e2e/play/run.cjs [name]                  # what happens inside the game, no build needed; one check by name, or all of them
 node scripts/e2e/play/saved-fields.cjs                # the game on fields of your own: colors, sizes, added bunkers, empty, a blocked start
 node scripts/e2e/play/buttons-fit.cjs                 # the game's buttons fit on 12 iPhone and iPad sizes (real-touch-*.cjs there use real taps)

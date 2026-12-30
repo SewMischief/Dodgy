@@ -12,6 +12,7 @@ import type { Breakout, Match, Tournament } from '../track/types';
 import { cleanNotes, type PackedNote } from '../track/gameNotes';
 import { markPacked, markUnpacked, packNotes, restoreNotes } from '../track/gameNotesStore';
 import { loadAllEvents, loadEvent, saveEvent } from '../events/store';
+import { pickEvent } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 
 const K_INDEX = 'archive:index';
@@ -77,10 +78,10 @@ export async function loadPack(id: string): Promise<ArchivePack | undefined> {
 /** A pack's own text, just as it's kept. */
 const packText = async (id: string) => (await get(packKey(id))) as string | undefined;
 
-/** A pack as a file to send: its layouts leave without the notes that are just for you. */
+/** A pack as a file to send. What's only for this device stays: the event's notes, to-dos, and trip, notes that are just for you, and the games' notes and recordings. */
 export async function packToShare(id: string): Promise<string | undefined> {
   const p = await loadPack(id);
-  return p && JSON.stringify({ ...p, layouts: p.layouts.map(toShare) });
+  return p && JSON.stringify({ ...p, event: { ...p.event, notes: undefined, trip: undefined, checklist: [] }, layouts: p.layouts.map(toShare), notes: undefined });
 }
 
 function recordOf(t?: Tournament): string {
@@ -160,7 +161,9 @@ async function restoreLayout(l: Layout): Promise<void> {
   const notes = both(live.notes, l.notes).sort((a, b) => a.at - b.at);
   const [kept, other, from] = live.updatedAt > l.updatedAt ? [live, l, 'from the Archive'] : [l, live, 'from a file'];
   if (drawing(live) !== drawing(l)) await saveLayout({ ...other, id: newId(), name: `${other.name} (${from})`, eventId: undefined, notes: [] });
-  await saveLayout(notes.length ? { ...kept, notes } : kept);
+  // What's written here about its event stays too: a copy from someone else comes without any.
+  const about = kept.event?.notes ?? other.event?.notes;
+  await saveLayout({ ...kept, ...(about && { event: { ...kept.event, notes: about } }), ...(notes.length && { notes }) });
 }
 
 /** Puts a pack's layouts and breakouts in Fields (never overwriting newer copies). */
@@ -225,13 +228,14 @@ async function unpack(id: string): Promise<ArchivePack | undefined> {
   return p;
 }
 
-/** Reopen: everything comes back, and the event goes back to setting up. */
+/** Reopen: everything comes back, and the event goes back to setting up. It counts as picking it, so Scout and Prep open on it. */
 export async function reopen(id: string): Promise<DodgyEvent | undefined> {
   const p = await unpack(id);
   if (!p) return undefined;
   const cur = (await loadEvent(id)) ?? p.event;
   const next: DodgyEvent = { ...cur, status: 'setup', closedAt: undefined, updatedAt: Date.now() };
   await saveEvent(next);
+  pickEvent(next);
   return next;
 }
 
@@ -247,6 +251,8 @@ export async function statusChanged(id: string, before: DodgyEvent['status'] | u
   } else if (before === 'closed' && after !== 'closed') {
     try {
       await unpack(id);
+      const e = await loadEvent(id);
+      if (e) pickEvent(e);
     } catch (err) {
       // Its layouts are still in the Archive, so it stays closed and can be reopened from there.
       const e = await loadEvent(id);

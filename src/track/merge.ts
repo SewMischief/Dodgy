@@ -1,6 +1,6 @@
 import type { LogFix, Match, Point, PointWinner, TeamKey, TrackEvent } from './types';
 import { flipSide, lineup, other, otherEnds } from './logic';
-import { lineUp } from './pointMatch';
+import { type LinedUp, lineUp } from './pointMatch';
 import { OPEN, samePlace, type Split, blend } from './blend';
 import { type Five, mixFive } from './fives';
 import { type ScoutLog, compareLogs, swapped } from './scoutLogs';
@@ -35,8 +35,8 @@ export interface Conflict {
   team?: TeamKey;
   /** Only when it's about one player. */
   player?: string;
-  /** `log` = an older point, where one scout's whole log counts for this player. `won` = who won it. `five` = who played. */
-  what: Split['what'] | 'log' | 'won' | 'five';
+  /** `log` = an older point, where one scout's whole log counts for this player. `won` = who won it. `five` = who played. `same` = whether two scouts' points are one. */
+  what: Split['what'] | 'log' | 'won' | 'five' | 'same';
   options: ConflictOption[];
   /** What counts now: a copy, two joined by BOTH, OPEN, or empty until someone picks. */
   chosen: string;
@@ -153,9 +153,16 @@ function sameFive(row: Row, T: TeamKey, field: Field | undefined, pick?: string)
   return { row: new Map([...row].map(([id, p]) => [id, renamed(p, T, five, id)])), five };
 }
 
+/** Answers to whether two scouts' points are one. */
+const [ONE, TWO] = ['one', 'two'];
+const sameId = (copies: Match[], ...of: Array<[number, number]>) => `${of.map(([c, i]) => copies[c].points[i].id).sort().join('+')}:same`;
+
 /** The game's points in order, each with every copy's own version of it, all from the same ends. */
-function lined(copies: Match[]): { rows: Array<Map<string, Point>>; off: Array<number | undefined> } {
-  const { slots, off } = lineUp(copies);
+function lined(copies: Match[], picks: Record<string, string>): { rows: Array<Map<string, Point>> } & Pick<LinedUp, 'off' | 'late' | 'doubts'> {
+  const { slots, ...rest } = lineUp(copies, (a, b) => {
+    const said = picks[sameId(copies, a, b)];
+    return said === ONE || said === TWO ? said === ONE : undefined;
+  });
   const rows = slots.map((slot) => {
     const row = new Map(copies.flatMap((c, k) => (slot[k] < 0 ? [] : [[c.id, c.points[slot[k]]] as const])));
     // A scout with the wrong start side drew everyone from the wrong end: turned round, it's the same thing.
@@ -163,7 +170,7 @@ function lined(copies: Match[]): { rows: Array<Map<string, Point>>; off: Array<n
     for (const [id, p] of row) if (p.sideA !== sideA) row.set(id, otherEnds(p));
     return row;
   });
-  return { rows, off };
+  return { rows, ...rest };
 }
 
 /** A scout sent their log again: what was settled here on the copy it replaces still counts. */
@@ -198,9 +205,9 @@ export function combine(copies: Match[], field?: Field): Combined {
   });
   const on = read.filter((c) => !fixes[c.id]?.off);
   const all = on.length ? on : read;
-  const { rows, off } = lined(all);
   const picks = { ...(base.picks ?? {}) };
   for (const c of all) Object.assign(picks, c.picks ?? {}, base.picks ?? {});
+  const { rows, off, late, doubts } = lined(all, picks);
   const where = (x: number, y: number) => field && bunkerFor(x, y, field.spots);
   const conflicts: Conflict[] = [];
   const unplaced: Combined['unplaced'] = [];
@@ -234,6 +241,10 @@ export function combine(copies: Match[], field?: Field): Combined {
     const names = (ids: string[]) => ids.map((id) => have.find((c) => c.id === id)!.staffName || 'Someone');
     const spot = { pointIndex: points.length };
     const answer = (what: string) => pointIds.map((p) => picks[`${p}:${what}`]).find(Boolean) ?? '';
+    for (const d of doubts.filter((x) => x.slot === i)) {
+      const id = sameId(all, d.a, d.b);
+      conflicts.push({ ...spot, id, what: 'same', options: [ONE, TWO].map((x) => ({ copyIds: [x], names: [d.a, d.b].map(([k]) => all[k].staffName || 'Someone'), text: x === ONE ? 'One point' : 'Two points' })), chosen: picks[id] ?? '', settled: !!picks[id] });
+    }
     const sides = [...new Set(done.map((c) => pt(c).winner))].filter((w) => w !== undefined).map((w) => done.filter((c) => pt(c).winner === w)).sort((a, b) => b.length - a.length);
     const sure = sides.length < 2 || sides[0].length * 2 > sides.flat().length;
     const said = sure ? '' : answer('won');
@@ -267,7 +278,7 @@ export function combine(copies: Match[], field?: Field): Combined {
       ? have.map((c) => {
           const p = pt(c) as Own;
           const o = off[all.indexOf(c)];
-          return { id: c.id, p, ...(o !== undefined && p.began !== undefined && !p.film && !p.cut && { shift: p.began + o }) };
+          return { id: c.id, p, ...(o !== undefined && !late.has(`${i}:${all.indexOf(c)}`) && p.began !== undefined && !p.film && !p.cut && { shift: p.began + o }) };
         })
       : [];
     (['A', 'B'] as TeamKey[]).forEach((T) => {
@@ -327,7 +338,7 @@ export function combine(copies: Match[], field?: Field): Combined {
     match: { ...base, points, picks, fixes, timeoutsA: Math.max(...all.map((c) => c.timeoutsA)), timeoutsB: Math.max(...all.map((c) => c.timeoutsB)) },
     copies: sorted,
     conflicts,
-    logs: compareLogs(read, on.length === read.length ? known : lined(read).rows.map((r) => five(five(r, 'A').row, 'B').row), field?.spots, fixes),
+    logs: compareLogs(read, on.length === read.length ? known : lined(read, picks).rows.map((r) => five(five(r, 'A').row, 'B').row), field?.spots, fixes),
     unplaced,
   };
 }

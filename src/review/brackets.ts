@@ -3,7 +3,7 @@
 import type { Game, Tournament } from '../track/types';
 import type { GameRow } from './games';
 import { gameLabel } from '../track/liveGame.ts';
-import { SUNDAY_ROUNDS, standings, whenKey, type Standing } from '../track/keys.ts';
+import { SUNDAY_ROUNDS, standings, byWhen, type Standing } from '../track/keys.ts';
 
 /** One game on the page. Tracked ones have their row, and open in Replay. */
 export interface GameLine {
@@ -55,7 +55,7 @@ function gameOf(row: GameRow, games: Game[]): Game | undefined {
 }
 
 export function bracketView(tour: Tournament, rows: GameRow[]): BracketView {
-  const games = [...(tour.games ?? [])].sort((x, y) => whenKey(x) - whenKey(y));
+  const games = [...(tour.games ?? [])].sort(byWhen(tour.games ?? []));
   const us = tour.teams.find((t) => t.ours)?.id;
   const tracked = new Map<Game, GameRow[]>();
   const other: GameLine[] = [];

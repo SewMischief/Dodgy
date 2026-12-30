@@ -6,8 +6,8 @@
 html.tablet .nt-btn { zoom: 1.4; }
 body:has(.sheet-backdrop) :is(.nt-btn, .nt-box), body.tour-page :is(.nt-btn, .nt-box) { visibility: hidden; }
 /* Titles start after the button. A match has its own top row, with Talk, and no Note button. */
-html[data-notes]:not([data-focus]) .pg-head { padding-left: calc(env(safe-area-inset-left) + 136px); }
-html.tablet[data-notes]:not([data-focus]) .pg-head { padding-left: calc(env(safe-area-inset-left) + 192px); }
+html[data-notes]:not([data-focus]) { --top-left: 136px; }
+html.tablet[data-notes]:not([data-focus]) { --top-left: 192px; }
 
 /* Not a pop-up: the page around it stays in use, so a tap on the field says what the note is about. */
 .nt-box { position: fixed; z-index: 131; top: calc(var(--safe-top) + 72px); left: calc(env(safe-area-inset-left) + 8px); width: min(400px, calc(100vw - 16px)); box-sizing: border-box; display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); box-shadow: 0 8px 24px #0004; font-family: var(--font); }
@@ -43,6 +43,7 @@ body:has(.nt-box) .mark-card { visibility: hidden; }
 @media (max-width: 980px) { html.tablet .mark-card:not(.low) { top: calc(var(--safe-top) + 76px); } }
 
 .nt-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.nt-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .nt-open { flex: 1; min-width: 0; min-height: 44px; display: grid; gap: 2px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .nt-open small { color: var(--muted); }
 .nt-open .note-tag { margin-left: 6px; }

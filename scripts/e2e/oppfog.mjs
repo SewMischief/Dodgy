@@ -1,7 +1,7 @@
 // Opps' fog and lit safe ground in the 3D walk (Goldy, Dec 29), on the built apps (run after `npm run build` and `npm run build:field`):
 //   node scripts/e2e/oppfog.mjs [folder for screenshots]
-// In Dodgy on an iPad and Field Day on an iPhone: picks each look from the Opps card, crouches, looks from above, reloads, and
-// checks that nothing draws while you hold still.
+// In Dodgy on an iPad and Field Day on an iPhone: adds an opp where you stand, picks each look from the Opps card, crouches,
+// looks from above, reloads, and checks that nothing draws while you hold still.
 import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
 
 const shots = process.argv[2];
@@ -66,6 +66,16 @@ async function run(app, dir, device) {
   await card();
   const on = () => page.locator('[aria-label="Look on the field"] button.on').innerText();
   check((await on()) === 'Colors', `${app}: Opps still starts on Colors`);
+  // A new opp goes where you stand, and its post covered the whole view (Dec 29). One flat color makes a tiny picture.
+  const { width } = page.viewportSize();
+  const seen = async () => (await page.screenshot({ clip: { x: width - 90, y: 80, width: 90, height: 380 } })).length;
+  const before = await seen();
+  await page.getByRole('button', { name: /^\+ Opp here/ }).click();
+  await page.waitForTimeout(900);
+  const after = await seen();
+  check(after > before / 2, `${app}: a new opp where you stand doesn’t cover the view (${after} bytes of picture, ${before} before)`);
+  await shot('opp-here');
+  await page.getByRole('button', { name: 'Remove opp' }).last().click();
   for (const [name, key] of [['Lit', 'lit'], ['Fog', 'fog']]) {
     const b = page.locator('[aria-label="Look on the field"] button', { hasText: name });
     await b.click();

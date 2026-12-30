@@ -9,7 +9,7 @@ test('copies from this version and from before stamps existed read fine', () => 
 });
 
 test('a copy from a newer data version is refused in plain words', () => {
-  assert.throws(() => checkMade({ made: { app: '2027.01.02.0300', data: DATA_VERSION + 1 } }), /newer Dodgy \(version 2027\.01\.02\.0300\)\. Update this device first/);
+  assert.throws(() => checkMade({ made: { app: '2027.01.02.0300', data: DATA_VERSION + 1 } }), /newer version \(2027\.01\.02\.0300\)\. Update this device first/);
 });
 
 test('a copy from an older data version still reads', () => {
