@@ -1,6 +1,6 @@
 import { uiFont } from '../lib/font';
 import qrcode from 'qrcode-generator';
-import { BODY, EDGE, HEAD, SLIDE_H, SLIDE_W, containRect, coverCrop, miniRect } from './layout';
+import { BODY, EDGE, HEAD, SIDE, SLIDE_H, SLIDE_W, WHOLE, containRect, coverCrop, miniRect, wrapWords } from './layout';
 
 export interface SlideKey {
   color: string;
@@ -10,11 +10,11 @@ export interface SlideKey {
 export interface SlideInfo {
   title: string;
   sub: string;
-  /** The layers showing (Lanes, Breakouts...), drawn as a small key bottom left. */
+  /** The layers showing (Lanes, Breakouts...), drawn as a small key: bottom left, or beside a whole field. */
   keys: SlideKey[];
   /** 'fill' for the 3D view (cut to fit), 'whole' for the 2D layout (every bunker kept). */
   fit: 'fill' | 'whole';
-  /** Slide-A: a card bottom right with a QR code that opens the app on the spot the slide was taken from. */
+  /** Slide-A: a card bottom right, beside a whole field, with a QR code that opens the app on the spot the slide was taken from. */
   spot?: { link: string; words: string; app: string };
 }
 
@@ -28,7 +28,7 @@ const loadImage = (src: string) =>
     i.src = src;
   });
 
-/** One 16:9 slide: a title bar, the field picture, the minimap bottom right, and a layers key bottom left. */
+/** One 16:9 slide: a title bar, the field picture, the minimap, a layers key, and the QR card. */
 export async function drawSlide(picture: string, mini: HTMLCanvasElement | null, info: SlideInfo): Promise<Blob> {
   const img = await loadImage(picture);
   if (!img) throw new Error('No picture');
@@ -39,12 +39,13 @@ export async function drawSlide(picture: string, mini: HTMLCanvasElement | null,
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
-  if (info.fit === 'fill') {
+  const whole = info.fit === 'whole';
+  if (whole) {
+    const r = containRect(img.width, img.height, WHOLE);
+    ctx.drawImage(img, r.x, r.y, r.w, r.h);
+  } else {
     const s = coverCrop(img.width, img.height, BODY.w, BODY.h);
     ctx.drawImage(img, s.x, s.y, s.w, s.h, BODY.x, BODY.y, BODY.w, BODY.h);
-  } else {
-    const r = containRect(img.width, img.height, { x: EDGE, y: HEAD + EDGE / 2, w: SLIDE_W - EDGE * 2, h: SLIDE_H - HEAD - EDGE });
-    ctx.drawImage(img, r.x, r.y, r.w, r.h);
   }
 
   // Title bar.
@@ -84,12 +85,13 @@ export async function drawSlide(picture: string, mini: HTMLCanvasElement | null,
     ctx.font = `700 28px ${uiFont()}`;
     const widths = info.keys.map((k) => ctx.measureText(k.label).width);
     const w = widths.reduce((a, b) => a + b + 76, 12);
-    const y = SLIDE_H - EDGE - 32;
+    const left = whole ? SIDE.x : EDGE;
+    const y = whole ? SIDE.y + 32 : SLIDE_H - EDGE - 32;
     ctx.fillStyle = 'rgba(16, 37, 26, 0.9)';
     ctx.beginPath();
-    ctx.roundRect(EDGE, y - 32, w, 64, 14);
+    ctx.roundRect(left, y - 32, w, 64, 14);
     ctx.fill();
-    let x = EDGE + 22;
+    let x = left + 22;
     info.keys.forEach((k, i) => {
       ctx.fillStyle = k.color;
       ctx.beginPath();
@@ -101,13 +103,13 @@ export async function drawSlide(picture: string, mini: HTMLCanvasElement | null,
     });
   }
 
-  if (info.spot) drawSpotCard(ctx, info.spot);
+  if (info.spot) drawSpotCard(ctx, info.spot, whole ? SIDE.w : undefined);
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('No slide'))), 'image/jpeg', 0.9));
 }
 
-/** The QR card: what the view is, how to open it, and the code itself (black on white, with its quiet edge). */
-function drawSpotCard(ctx: CanvasRenderingContext2D, spot: NonNullable<SlideInfo['spot']>) {
+/** The QR card: what the view is, how to open it, and the code itself (black on white, with its quiet edge). As wide as its words, or `width` with its words wrapped. */
+function drawSpotCard(ctx: CanvasRenderingContext2D, spot: NonNullable<SlideInfo['spot']>, width?: number) {
   const q = qrcode(0, 'M');
   q.addData(spot.link);
   q.make();
@@ -115,11 +117,16 @@ function drawSpotCard(ctx: CanvasRenderingContext2D, spot: NonNullable<SlideInfo
   const cell = Math.max(4, Math.floor(232 / n));
   const qs = cell * n;
   const pad = 30;
-  ctx.font = `700 30px ${uiFont()}`;
-  const lines = [spot.words, `Scan or open in ${spot.app} to walk here`];
-  ctx.font = `600 26px ${uiFont()}`;
-  const tw = Math.max(...lines.map((t) => ctx.measureText(t).width)) + 10;
-  const w = pad * 3 + tw + qs;
+  const room = width ? width - pad * 3 - qs : Infinity;
+  /** Each line, and how far under the one above it sits: `gap` for a part's first line, `step` for the ones it wraps to. */
+  const rows = [
+    { text: spot.words, font: `700 30px ${uiFont()}`, color: '#2e261d', gap: 0, step: 38 },
+    { text: `Scan or open in ${spot.app.replace(' ', '\u00a0')} to walk here`, font: `600 26px ${uiFont()}`, color: '#6d6151', gap: 44, step: 34 },
+  ].flatMap(({ text: words, font, color, gap, step }) => {
+    ctx.font = font;
+    return wrapWords(words, room, (t) => ctx.measureText(t).width).map((text, i) => ({ text, font, color, wide: ctx.measureText(text).width, down: i ? step : gap }));
+  });
+  const w = width ?? pad * 3 + Math.max(...rows.map((r) => r.wide)) + 10 + qs;
   const h = qs + pad * 2;
   const x = SLIDE_W - EDGE - w;
   const y = SLIDE_H - EDGE - h;
@@ -128,12 +135,13 @@ function drawSpotCard(ctx: CanvasRenderingContext2D, spot: NonNullable<SlideInfo
   ctx.roundRect(x, y, w, h, 18);
   ctx.fill();
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#2e261d';
-  ctx.font = `700 30px ${uiFont()}`;
-  ctx.fillText(lines[0], x + pad, y + h / 2 - 22);
-  ctx.fillStyle = '#6d6151';
-  ctx.font = `600 26px ${uiFont()}`;
-  ctx.fillText(lines[1], x + pad, y + h / 2 + 22);
+  let ty = y + h / 2 - rows.reduce((sum, r) => sum + r.down, 0) / 2;
+  for (const r of rows) {
+    ty += r.down;
+    ctx.font = r.font;
+    ctx.fillStyle = r.color;
+    ctx.fillText(r.text, x + pad, ty);
+  }
   const qx = x + w - pad - qs;
   const qy = y + pad;
   ctx.fillStyle = '#000000';

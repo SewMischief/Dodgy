@@ -12,7 +12,7 @@ const small = () => document.documentElement.classList.contains('phone') && !doc
  * Share sends them all at once to the share sheet (Save to Photos or Files, Keynote, AirDrop). Shows only
  * while there are slides. A card you can drag, and fold to a chip.
  */
-export default function SlideTray({ zoneClass, left = false }: { zoneClass: string; /** Starts on the left, across from the Bunkers card. */ left?: boolean }) {
+export default function SlideTray({ left = false }: { /** Starts on the left, across from the Bunkers card. */ left?: boolean }) {
   const slides = useSlides();
   const [note, setNote] = useState('');
   if (!slides.length) return null;
@@ -31,7 +31,7 @@ export default function SlideTray({ zoneClass, left = false }: { zoneClass: stri
       chip={<span className="st-chip">Slides <b>{n}</b></span>}
       start={{ open: !small(), fx: left ? 0 : 1, fy: 0 }}
       className="fc-slides"
-      zoneClass={zoneClass}
+      zoneClass="z-slides"
     >
       <div className="st-body">
         <div className="st-row">

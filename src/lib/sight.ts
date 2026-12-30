@@ -26,7 +26,6 @@ export interface Opp {
   color: string;
 }
 
-export const MAX_OPPS = 5;
 export const OPP_WIDTHS = [60, 90, 120] as const;
 /** Colors to pick from (Goldy: each player can have their own), bright enough on every theme's field. New opps take the first free one. */
 export const OPP_COLORS = ['#ffd84a', '#ff6bd6', '#4ae0ff', '#8cff5a', '#ff9a3c', '#b18cff', '#ff4d4d', '#ffffff'];
@@ -258,29 +257,6 @@ export function crosses(o: number[], x0: number, y0: number, x1: number, y1: num
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (best === null || t < best)) best = t;
   }
   return best;
-}
-
-// ---- Kept on this device, per field ----
-
-const key = (layoutId: string) => `dodgy:opps:${layoutId}`;
-
-export function loadOpps(layoutId: string): Opp[] {
-  try {
-    const raw = localStorage.getItem(key(layoutId));
-    const list = raw ? (JSON.parse(raw) as Opp[]) : [];
-    return Array.isArray(list) ? list.filter((w) => w && Number.isFinite(w.x) && Number.isFinite(w.y)).slice(0, MAX_OPPS) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveOpps(layoutId: string, list: Opp[]) {
-  try {
-    if (list.length) localStorage.setItem(key(layoutId), JSON.stringify(list));
-    else localStorage.removeItem(key(layoutId));
-  } catch {
-    /* private mode: just don't remember */
-  }
 }
 
 // ---- The beam: their view drawn in the air ----

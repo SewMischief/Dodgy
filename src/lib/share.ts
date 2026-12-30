@@ -10,13 +10,13 @@ import { breakoutToShare, toShare } from '../notes/about';
 // bunkers, zones, field walk layers, our saved breakouts, the team's notes, and the tournament's name, place, and dates.
 const PREFIX = 'DODGY1:';
 
-/** Dodgy's saved breakouts. Field Day has none. */
+/** Field Day has no saved breakouts, and shows no notes: it neither keeps nor sends on the ones a file from Dodgy has. */
 const SOLO = import.meta.env?.MODE === 'field';
 const breakoutFile = SOLO ? null : () => import('../track/breakoutFile');
 
 function payload(l: Layout, breakouts: Breakout[] = []) {
   const { event, notes, marks } = toShare(l);
-  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks, notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
+  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks, notes: SOLO ? [] : notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
 }
 
 /** `breakouts` are our saved ones on this layout (src/track/ours.ts). */
@@ -59,7 +59,7 @@ export function codeToLayout(text: string): Layout {
     bunkers: cleanBunkers(data.bunkers),
     zones: cleanZones(data.zones),
     marks: cameIn(cleanMarks(data.marks)),
-    notes: cleanNotes(Array.isArray(data.notes) ? (data.notes as unknown[]).filter((n) => !!n && (n as LayoutNote).team === true) : []),
+    notes: cleanNotes(!SOLO && Array.isArray(data.notes) ? (data.notes as unknown[]).filter((n) => !!n && (n as LayoutNote).team === true) : []),
     event: cleanEvent(data.event),
   };
 }
