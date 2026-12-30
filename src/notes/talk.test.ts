@@ -13,9 +13,10 @@ globalThis.addEventListener = ((...a: Parameters<EventTarget['addEventListener']
 const { clear, keys } = await import('idb-keyval');
 const { keepDraft, loadGeneral, saveDraft, saveNote } = await import('./save.ts');
 const { keepTalk } = await import('./talk.ts');
-const { closeNote, openNote, writing } = await import('./box.ts');
+const { closeNote, openNote } = await import('./box.ts');
 const { loadLayout, saveLayout } = await import('../lib/store.ts');
 const { loadTeamFile } = await import('../track/teams.ts');
+const { isUnsaved } = await import('../track/unsaved.ts');
 await import('./all.ts');
 
 const note = (id: string, text = '') => ({ id, text, at: 1 }) as LayoutNote;
@@ -102,6 +103,17 @@ test('closed after the words went in, and before the recording was removed, they
   await opens(t);
   await soon(0, left);
   assert.deepEqual(await general(), ['Bring pods and paint too']);
+});
+
+test('closed right after the words went in, and fixed at once at the next start, they aren’t added again', async (t) => {
+  const { landing } = await say(note('g'), 'Bring pots');
+  await landing('Bring pots');
+  await saveNote(note('g', 'Bring pots'));
+  voice.hear = async (sound: Blob) => (await saveNote(note('g', 'Bring pods')), hears(sound));
+  await opens(t);
+  await soon(0, left);
+  await saveNote(note('g', 'Bring pods'));
+  assert.deepEqual(await general(), ['Bring pods']);
 });
 
 test('words that are somewhere in the note already are still added', async (t) => {
@@ -236,6 +248,9 @@ test('waiting for an open note box doesn’t count', async (t) => {
   closeNote();
   await opens(t);
   await soon(['Bring pods'], general);
+  await soon(0, left);
+  putAway();
+  assert.equal(localStorage.length, 0);
 });
 
 test('words that come once their box is closed go in the note as it is by then', async (t) => {
@@ -270,6 +285,17 @@ test('with no room, words that come once their box is closed wait with their not
   }
 });
 
+test('with no room, a recording with no words in it isn’t waited for', async (t) => {
+  fullAfter(0);
+  const { written } = await say(note('g'), '');
+  assert.equal(isUnsaved(), true);
+  await written();
+  assert.equal(isUnsaved(), false);
+  roomAgain();
+  await passes(t, 5000);
+  assert.equal(await left(), 0);
+});
+
 test('a note box opened just as the words go in doesn’t lose them', async (t) => {
   await saveNote(note('g', 'Bring pods'));
   await say(note('g', 'Bring pods'), 'and paint');
@@ -289,36 +315,24 @@ test('a note box opened just as the words go in doesn’t lose them', async (t) 
   assert.deepEqual(await general(), ['Bring ten pods and paint']);
 });
 
-test('a draft with no words yet doesn’t take them out again at the next start', async (t) => {
+test('a draft with no words yet doesn’t take them out again at the next start, and doesn’t stay', async (t) => {
   // A player was picked, and nothing was typed.
   const last = { note: note('d'), place: { team: 'heat', player: 'smith' } };
-  for (const closed of [true, false]) {
-    await saveNote(last.note, last.place);
-    keepDraft(last.note, last.place);
-    const { add } = await say(last.note, 'Goes wide', last.place);
-    if (closed) await opens(t);
-    else await add('Goes wide', last);
-    await soon(0, left);
-    await opens(t);
-    assert.deepEqual(await smiths(), ['Goes wide']);
-    await passes(t, 1000);
-    assert.equal(localStorage.length, 0);
-  }
-});
-
-test('the notes list knows while something is being written down', async (t) => {
-  await say(note('g'), 'Bring pods');
-  voice.hear = never;
-  const before = writing();
-  await opens(t);
-  await soon(before + 1, writing);
-  // That one never ends here, as the page isn't really gone.
-  voice.hear = hears;
-  await opens(t);
-  await soon(before + 2, writing);
-  await passes(t, 10000);
-  await soon(before + 1, writing);
-  assert.deepEqual(await general(), ['Bring pods']);
+  for (const closed of [true, false])
+    for (const later of [0, 1000]) {
+      await saveNote(last.note, last.place);
+      keepDraft(last.note, last.place);
+      const { add } = await say(last.note, 'Goes wide', last.place);
+      if (closed) await opens(t);
+      else await add('Goes wide', last);
+      await soon(0, left);
+      if (later) {
+        await passes(t, later);
+        assert.equal(localStorage.length, 0);
+      }
+      await opens(t);
+      assert.deepEqual(await smiths(), ['Goes wide']);
+    }
 });
 
 test('an open note box doesn’t save over the words: they go in once it’s closed', async (t) => {

@@ -69,7 +69,6 @@ const dots = store(typeof localStorage === 'undefined' || localStorage.getItem(D
 
 /** How many recordings are being written down right now (talk.ts). */
 const left = store(0);
-export const writing = left.get;
 export const addWriting = (n: 1 | -1) => left.set(left.get() + n);
 export const useWriting = () => useSyncExternalStore(left.sub, left.get);
 

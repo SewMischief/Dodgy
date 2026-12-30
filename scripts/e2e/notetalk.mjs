@@ -32,6 +32,7 @@ const open = async ({ says = 'Bring the spare tank', ms = 1500, worker = false }
     window.hear = async (sound) => {
       window.heard++;
       await new Promise((r) => setTimeout(r, Number(localStorage.hearing ?? ms)));
+      if (localStorage.fails) return { text: '', failed: true };
       return { text: sound.size > 500 && sound.type.startsWith('audio/') ? says : '' };
     };
     // Saving a recording takes a moment.
@@ -105,6 +106,7 @@ const open = async ({ says = 'Bring the spare tank', ms = 1500, worker = false }
       document.dispatchEvent(new Event('visibilitychange'));
       delete document.visibilityState;
     }),
+    sees: (what) => what.waitFor({ timeout: 6000 }).then(() => true, () => false),
     /** Waits for what should come, and says what's there if it doesn't. */
     soon: async (want, now) => {
       let is = await now();
@@ -157,18 +159,24 @@ const jobs = {
     await d.page.locator('.nt-chip', { hasText: 'Middle brick' }).waitFor();
     await d.talk();
     await d.input.pressSequentially('Watch it.');
+    await d.takes(4000);
     await d.closed(d.stop);
+    // The field is open again, and its notes show the words as they come.
+    await d.page.locator('canvas').first().waitFor();
+    await d.btn.tap();
+    await d.page.getByRole('button', { name: 'Notes ›' }).click();
+    const list = d.page.locator('.notes-list');
+    const said = await d.sees(list.getByText('Writing it down…'));
     const saved = async () => (await d.read('get', 'layout:worldcup-2026')).notes?.map((n) => `${n.about?.name}: ${n.text}`).join(' | ');
     const want = 'Middle brick: Watch it. Soft here';
     check((await d.soon(want, saved)) === want, `on a field too, after what was typed, and still about the bunker (${await saved()})`);
-    // The field is open again, and has it.
-    await d.btn.tap();
-    await d.page.getByRole('button', { name: 'Notes ›' }).click();
-    const shown = await d.page.getByText('Watch it. Soft here').first().waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const shown = await d.sees(list.getByText('Watch it. Soft here'));
     if (shots) await d.page.screenshot({ path: `${shots}/field.png` });
-    check(shown, 'the field that’s open shows it');
+    const after = (await list.innerText()).replace(/\n+/g, ' / ');
+    check(said && shown && !after.includes('Writing it down'), `its notes say that it’s writing it down, and then show it (${after})`);
     // With no room, only the open field has what's typed.
-    await d.page.locator('.notes-list').getByText('Watch it. Soft here').tap();
+    await d.takes(1500);
+    await list.getByText('Watch it. Soft here').tap();
     await d.input.fill('Watch it now.');
     await d.page.waitForTimeout(600);
     await noRoom(d.page, true);
@@ -208,9 +216,23 @@ const jobs = {
     await d.soon(1, d.heard);
     await d.page.waitForTimeout(4500);
     await d.page.getByRole('button', { name: 'Notes ›' }).tap();
-    const shown = await list.getByText('Ten pods. Bring the spare tank').waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const shown = await d.sees(list.getByText('Ten pods. Bring the spare tank'));
     if (shots) await d.page.screenshot({ path: `${shots}/list.png` });
     check(shown && !(await list.innerText()).includes('Writing it down'), `what was typed meanwhile stays, and the open list shows the words as they come (${(await list.innerText()).replace(/\n+/g, ' / ')})`);
+    // Listening that goes wrong with the box closed is nothing anyone sees, so the next start tries again.
+    await d.at();
+    await d.page.evaluate(() => (localStorage.fails = 1));
+    await d.takes(200);
+    await d.btn.tap();
+    await d.talk();
+    await d.page.getByRole('button', { name: 'Done' }).tap();
+    await d.soon(1, d.heard);
+    await d.page.waitForTimeout(1500);
+    const kept = await d.left();
+    await d.page.evaluate(() => localStorage.removeItem('fails'));
+    await d.at();
+    const all = 'Bring the spare tank | Ten pods. Bring the spare tank | Bring the spare tank';
+    check((await d.soon(all, d.general)) === all && kept === 1, `listening that went wrong with the box closed is tried again at the next start (${await d.general()})`);
   },
   async 'a new version'() {
     const d = await open({ worker: true, ms: 1000 });
@@ -220,7 +242,8 @@ const jobs = {
     await d.page.waitForTimeout(1500);
     fresh = true;
     await d.page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
-    await d.page.locator('.dm-btn.red:visible').first().waitFor();
+    // It gets all of its files first.
+    await d.page.locator('.dm-btn.red:visible').first().waitFor({ timeout: 60000 });
     const before = await loads();
     await d.btn.tap();
     await d.talk();
@@ -290,18 +313,19 @@ const jobs = {
   },
   async 'the voice itself'() {
     const d = await open();
-    const file = readdirSync(dist + 'assets').find((f) => f.startsWith('voiceWorker-'));
-    const says = await d.page.evaluate((file) => new Promise((done) => {
-      const w = new Worker('./assets/' + file, { type: 'module' });
-      const hear = (id, pcm) => w.postMessage({ type: 'hear', id, pcm, hint: [] });
-      const heard = [];
-      w.onmessage = ({ data }) => {
-        if (data.type === 'ready') hear(1, new Float32Array(16000)), hear(2, null);
-        if (data.type === 'heard' && heard.push(!!data.failed) === 2) done(heard.join());
-      };
-      w.postMessage({ type: 'load', base: new URL('voice/', document.baseURI).href });
-    }), file);
-    check(says === 'false,true', `the real voice tells a silent recording from one it can’t listen to (${says})`);
+    const file = 'assets/' + readdirSync(dist + 'assets').find((f) => f.startsWith('listen-'));
+    await d.page.route('**/' + file, (r) => r.fulfill({ path: dist + file, contentType: 'text/javascript' }));
+    const says = await d.page.evaluate(async (file) => {
+      const { hear } = await import(new URL(file, document.baseURI).href);
+      const text = (s) => [...s].map((c) => c.charCodeAt());
+      const wav = new Uint8Array([...text('RIFF'), 36, 125, 0, 0, ...text('WAVEfmt '), 16, 0, 0, 0, 1, 0, 1, 0, 128, 62, 0, 0, 0, 125, 0, 0, 2, 0, 16, 0, ...text('data'), 0, 125, 0, 0, ...Array(32000).fill(0)]);
+      const silent = await hear(new Blob([wav], { type: 'audio/wav' }), []);
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (m) { post.call(this, { ...m, pcm: null }); };
+      const broken = await hear(new Blob([wav], { type: 'audio/wav' }), []);
+      return [silent, broken].map((h) => `${h.text || 'no words'}${h.failed ? ', failed' : ''}`).join(' / ');
+    }, file);
+    check(says === 'no words / no words, failed', `the real voice tells a silent recording from one it can’t listen to (${says})`);
   },
 };
 await Promise.all(Object.entries(jobs).map(([name, job]) => job().catch((e) => check(false, `${name}: ${e.message}`))));
