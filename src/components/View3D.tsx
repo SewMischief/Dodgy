@@ -6,6 +6,7 @@ import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { nearFor } from '../lib/viewDepth';
 import type { Kit, LogoPic } from '../lib/logos';
 import type { LogoLayer, Wearer } from '../lib/logoPaint';
+import { nameFor } from '../lib/nameLabels';
 import { WORN_LOGO } from '../lib/wear';
 import { addBanners } from '../lib/banners';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
@@ -1569,7 +1570,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
     w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site), settings.nameSide, pickedMark);
-    w.setNames(!build && shows(settings, 'names'), settings.nameSide);
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1693,6 +1693,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const wornNow = useRef(logos);
   wornNow.current = logos;
   const wears = !!logos && Object.keys(logos.worn).length > 0;
+  const named = !build && shows(settings, 'names') && layout.bunkers.some((b) => nameFor(b, 1) || nameFor(b, 2));
+  const side = settings.nameSide;
   const kit = logos?.kit ?? 'normal';
   useEffect(() => {
     worldRef.current?.setKit(kit !== 'normal', () => (dirtyRef.current = true));
@@ -1700,30 +1702,32 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   }, [kit]);
   useEffect(() => {
     const w = worldRef.current;
-    if (!w || (!wears && !logoRef.current)) return;
+    if (!w || (!wears && !named && !logoRef.current)) return;
     let alive = true;
-    w.setWorn(new Set(Object.keys(wornNow.current?.worn ?? {})));
     void import('../lib/logoPaint').then(({ logoLayer }) => {
       const now = wornNow.current;
-      if (!alive || worldRef.current !== w || !now) return;
+      if (!alive || worldRef.current !== w) return;
+      const worn = !!now && now.kit !== 'normal';
       const vinyl = (logoMat.current ??= new THREE.MeshStandardMaterial({ envMapIntensity: look.envMap }));
-      vinyl.color.set(now.kit !== 'normal' ? WORN_LOGO.color : '#fff');
-      vinyl.roughness = look.roughness + (now.kit !== 'normal' ? WORN_LOGO.dull : 0);
+      vinyl.color.set(worn ? WORN_LOGO.color : '#fff');
+      vinyl.roughness = look.roughness + (worn ? WORN_LOGO.dull : 0);
       logoRef.current ??= logoLayer(w.scene, vinyl, () => (dirtyRef.current = true));
       const list: Wearer[] = [];
       for (const m of w.pickables) {
-        const logo = now.worn[m.userData.bunkerId as string];
+        const logo = now?.worn[m.userData.bunkerId as string];
         const { b, t } = m.userData.placed as { b: PlacedBunker; t: BunkerType };
-        if (!logo) continue;
+        // Each side has the name of the end it looks toward (Goldy's Name-A2), or the one end picked in Show.
+        const name = named && t.shape !== 'startbase' && (nameFor(b, 1) || nameFor(b, 2)) ? (end: 1 | 2) => nameFor(b, side === 1 || side === 2 ? side : end).toUpperCase() : undefined;
+        if (!logo && !name) continue;
         m.updateMatrix();
-        list.push({ t, o: b.orientation, over: !!b.over, logo, at: m.matrix });
+        list.push({ t, o: b.orientation, over: !!b.over, logo, name, at: m.matrix });
       }
-      void logoRef.current.set(list, now.pics);
+      void logoRef.current.set(list, now?.pics ?? []);
     }).catch(() => {});
     return () => {
       alive = false;
     };
-  }, [logos?.worn, logos?.pics, kit, wears, layout.bunkers]);
+  }, [logos?.worn, logos?.pics, kit, wears, named, side, layout.bunkers]);
   // The bunker being picked for glows, as a picked one does in Build.
   const logoFor = logos?.picked ?? null;
   useEffect(() => {
