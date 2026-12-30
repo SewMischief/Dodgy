@@ -25,6 +25,8 @@ export default function NotesSheet({ files, onClose }: { /** Sending and adding 
   const [rows, setRows] = useState<NoteRow[]>();
   const [general, setGeneral] = useState<LayoutNote[]>();
   const [q, setQ] = useState('');
+  /** Notes deleted since this opened: Undo brings back the last one first. */
+  const [gone, setGone] = useState<NoteRow[]>([]);
   const reload = () => {
     if (all) void Promise.all([import('./all'), loadLibrary()]).then(([a, lib]) => a.allNotes(lib)).then(setRows);
     else if (!here) void loadGeneral().then(setGeneral);
@@ -58,6 +60,12 @@ export default function NotesSheet({ files, onClose }: { /** Sending and adding 
         <button className="btn" onClick={add}>+ Note</button>
       </div>
       {all && <input className="text-input" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onChange={(e) => setQ(e.target.value)} />}
+      {gone.length > 0 && (
+        <div className="nt-undo" role="status">
+          <span>{gone.length > 1 ? `${gone.length} notes deleted` : 'Note deleted'}</span>
+          <button className="btn small" onClick={() => { const r = gone.at(-1)!; put(r, { ...r.note, edited: Date.now() }); setGone(gone.slice(0, -1)); }}>Undo</button>
+        </div>
+      )}
       <div className="notes-list">
         {shown.length === 0 && <p className="muted small">{all ? (!rows ? 'Loading…' : q ? 'No notes match.' : 'No notes yet.') : 'No notes here yet.'}</p>}
         {shown.map((r) => {
@@ -77,7 +85,7 @@ export default function NotesSheet({ files, onClose }: { /** Sending and adding 
                   {n.team && <span className="note-tag team">{authorTag(n.by) || 'Team'}</span>}
                 </small>
               </button>
-              {!game && <button className="btn ghost danger-text small" onClick={() => put(r, { ...n, text: '' })}>Delete</button>}
+              {!game && <button className="btn ghost danger-text small" onClick={() => { put(r, { ...n, text: '' }); setGone([...gone, r]); }}>Delete</button>}
             </div>
           );
         })}
