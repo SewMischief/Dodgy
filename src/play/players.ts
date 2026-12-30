@@ -197,13 +197,16 @@ export function pod() {
   g.translate(-mid.x, -mid.y, -mid.z); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(far.normalize(), new THREE.Vector3(0, 1, 0)));
   // it has joints that never move, only so it can share the players' shader
   const still = new THREE.Skeleton(REST.map(() => new THREE.Bone()), REST.map(() => new THREE.Matrix4())), m = new THREE.SkinnedMesh(g, wear(looks[worn()]!, false, '#fff', 0, label('A', '', ''), undefined, { get value() { return still.boneMatrices; } }));
+  m.bindMode = THREE.DetachedBindMode; // its joints stay put, so it has to go where it's placed
   m.bind(still, new THREE.Matrix4()); m.frustumCulled = false;
   return m;
 }
-/** Closes the free hand around a pod held at `at`, the way it holds the foregrip. */
+/** Closes the free hand around a pod held at `at`: down by the opening, thumb at the lid, and the palm away from you. */
+const GRIP = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.PI, -.3, -.14, 'YZX')).setPosition(0, -.2, 0);
 export function holdPod(w: Player, right: boolean, at: THREE.Matrix4): V3 {
-  const m = new THREE.Matrix4().multiplyMatrices(at, new THREE.Matrix4().makeTranslation(-FORE.x, -FORE.y, right ? FORE.z : -FORE.z));
+  const m = at.clone();
   if (right) m.multiply(FLIP);
+  m.multiply(GRIP).multiply(M.makeTranslation(-FORE.x, -FORE.y, -FORE.z));
   w.place(B.handL, m);
   return WRIST.fore.clone().applyMatrix4(m).toArray() as V3;
 }

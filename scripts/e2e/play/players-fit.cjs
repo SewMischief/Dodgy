@@ -12,13 +12,14 @@ for(const[n,q]of Object.entries(poses))for(const hd of[1,-1])for(const[vx,vy]of[
  for(let k=0;k<(vx||vy?8:1);k++){e.step=k*1.27;pose(e,30,60,0,1/30);const y=+low(figs[1].who).toFixed(2);looked++;lowest[n]=Math.min(lowest[n]??9,y);if(y<-.15)bad.push(n+', hand '+hd+', going '+vx+','+vy+': '+y)}}
 return{looked,lowest,bad}`)],
 // Every dive, slide, flick down, and getting up, played through a picture at a time: nobody sinks in, and no foot, hip, or hand jumps.
+// A dive's legs kick at up to 0.63 ft a picture, and 0.65 out of a slide cancel.
 ['_moves flow',F(`opt.view3=0;opt.size=1;opt.mode='practice';loadLayout(0);startMatch();while(phase!=='live')tick(1/60);pointT=5;B.length=0;occ.fill(0);${LOW}
-const r={},bad=[];const go={dive:{dive:true},slide:{slide:0},'flick down':{prone:true}};
+const r={},bad=[];const go={dive:{dive:true},slide:{slide:0},'slide cancel':{slide:0},'slide cancel, two taps':{slide:0},'cancel, slide again':{slide:0},'cancel, dive':{slide:0},'flick down':{prone:true}};
 for(const[n,q]of Object.entries(go))for(const sp of n==='flick down'?[0,10]:[16,28])for(const aim of[0,1.2,-1.2])for(const hd of[1,-1]){const p=P[0];Object.assign(p,{x:40,y:60,vx:sp,vy:0,a:aim,low:false,prone:false,auto:false,stay:false,dive:0,slide:0,glide:0,st:0,rest:0,lx:0,ly:0,rl:0,out:false,hd,step:sp*.7});
  if(figs[p.bid]){scene.remove(figs[p.bid].g);figs[p.bid]=null}let was=null;const c={mx:sp?1:0,my:0,aim,fire:false,lean:0,duck:false,go:0,slide:null};
- for(let i=0;i<150;i++){const now=i===20?{...c,mx:0,...q}:i<20?c:{...c,mx:0};if(i===100)p.prone=false;if(i===125)p.low=false;step(p,now,1/60);const w=pose(p,p.x,p.y,p.a,1/60).who,m=w.mesh.skeleton.bones;
+ for(let i=0;i<150;i++){const now=i===20?{...c,mx:0,...q}:i<20?c:{...c,mx:0};if(i===100)p.prone=false;if(i===125||n==='slide cancel, two taps'&&i===32)p.low=false;if(n.includes('cancel')&&i===28)p.can=true;const again=i===42&&{'cancel, slide again':{slide:.8},'cancel, dive':{dive:true}}[n];step(p,again?{...c,mx:0,...again}:now,1/60);const w=pose(p,p.x,p.y,p.a,1/60).who,m=w.mesh.skeleton.bones;
   const g=figs[p.bid].g;g.updateMatrixWorld();const at=[0,1,5,8,11,14].map(b=>new THREE.Vector3().setFromMatrixPosition(m[b].matrix).applyMatrix4(g.matrixWorld).sub(new THREE.Vector3(p.x,0,p.y)));
-  const k=n+(i<20?', running':'');if(was&&i>2){const d=Math.max(...at.map((v,j)=>v.distanceTo(was[j])));if(!(d<=(r[k]?.jump??0)))(r[k]??={jump:0,lowest:9}).jump=+d.toFixed(2);if(!(d<.65))bad.push(n+' at '+sp+', aim '+aim+', hand '+hd+', picture '+(i-20)+': jumps '+d.toFixed(2))}was=at;
+  const k=n+(i<20?', running':'');if(was&&i>2){const d=Math.max(...at.map((v,j)=>v.distanceTo(was[j])));if(!(d<=(r[k]?.jump??0)))(r[k]??={jump:0,lowest:9}).jump=+d.toFixed(2);if(!(d<(n==='cancel, dive'?.67:.65)))bad.push(n+' at '+sp+', aim '+aim+', hand '+hd+', picture '+(i-20)+': jumps '+d.toFixed(2))}was=at;
   if(i>=20&&i%4===0){const y=low(w);r[k].lowest=Math.min(r[k].lowest,+y.toFixed(2));if(!(y>-.2))bad.push(n+' at '+sp+', aim '+aim+', hand '+hd+', picture '+(i-20)+': sinks '+y.toFixed(2))}}}
 return{...r,problems:bad.length,bad:bad.slice(0,14)}`)],
 // Where the barrel ends comes from the model, so this still checks a new marker.
