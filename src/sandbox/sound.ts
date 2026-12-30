@@ -26,7 +26,7 @@ export function click() {
   try {
     make();
     if (!ctx) return;
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {}); // an iPhone's can be "interrupted" too
     const t = ctx.currentTime;
     const out = ctx.createGain();
     out.gain.value = 0.12; // low
