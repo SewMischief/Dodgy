@@ -12,6 +12,7 @@ import type { Breakout, Match, Tournament } from '../track/types';
 import { cleanNotes, type PackedNote } from '../track/gameNotes';
 import { markPacked, markUnpacked, packNotes, restoreNotes } from '../track/gameNotesStore';
 import { loadAllEvents, loadEvent, saveEvent } from '../events/store';
+import { pickEvent } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 
 const K_INDEX = 'archive:index';
@@ -227,13 +228,14 @@ async function unpack(id: string): Promise<ArchivePack | undefined> {
   return p;
 }
 
-/** Reopen: everything comes back, and the event goes back to setting up. */
+/** Reopen: everything comes back, and the event goes back to setting up. It counts as picking it, so Scout and Prep open on it. */
 export async function reopen(id: string): Promise<DodgyEvent | undefined> {
   const p = await unpack(id);
   if (!p) return undefined;
   const cur = (await loadEvent(id)) ?? p.event;
   const next: DodgyEvent = { ...cur, status: 'setup', closedAt: undefined, updatedAt: Date.now() };
   await saveEvent(next);
+  pickEvent(next);
   return next;
 }
 
@@ -249,6 +251,8 @@ export async function statusChanged(id: string, before: DodgyEvent['status'] | u
   } else if (before === 'closed' && after !== 'closed') {
     try {
       await unpack(id);
+      const e = await loadEvent(id);
+      if (e) pickEvent(e);
     } catch (err) {
       // Its layouts are still in the Archive, so it stays closed and can be reopened from there.
       const e = await loadEvent(id);

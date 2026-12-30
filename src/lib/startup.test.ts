@@ -51,3 +51,14 @@ test('a step that throws before it is async still counts as failed, not a crash'
   const r = await runStartup([{ label: 'Sync throw', run: () => { throw new TypeError('x'); } }], start(), saver().save);
   assert.deepEqual(r.failed, ['Sync throw']);
 });
+
+test('an extra that couldn’t download says nothing and tries again, but one that broke still says so', async () => {
+  const fail = (e: Error, extra?: boolean): StartupStep => ({ label: 'Photos', once: 'photos', extra, run: () => { throw e; } });
+  const words = ['Failed to fetch dynamically imported module: https://x/a.js', 'Importing a module script failed.', 'error loading dynamically imported module: https://x/a.js'];
+  for (const w of words) {
+    const r = await runStartup([fail(new TypeError(w), true)], start(), saver().save);
+    assert.deepEqual([r.failed, r.settings.seeded], [[], ['old']], w);
+    assert.deepEqual((await runStartup([fail(new TypeError(w))], start(), saver().save)).failed, ['Photos'], 'not an extra');
+  }
+  assert.deepEqual((await runStartup([fail(new Error('Full'), true)], start(), saver().save)).failed, ['Photos']);
+});

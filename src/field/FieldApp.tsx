@@ -11,6 +11,8 @@ import SandboxScreen from '../sandbox/SandboxScreen';
 import VersionTag from '../components/VersionTag';
 import DodgyMenu, { DodgyNavContext, type GoKey } from '../components/DodgyMenu';
 import { addExamples, examples } from './exampleStore';
+import { couldNotRead, maySave } from '../lib/unread';
+import { useToast } from '../components/Sheet';
 
 // The pages behind App settings, the same ones Dodgy has (Goldy, Dec 24). They load when they open.
 const LibraryScreen = lazy(() => import('../components/LibraryScreen'));
@@ -34,6 +36,7 @@ export default function FieldApp() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const fontPick = useFontPick();
+  const [note, showNote] = useToast();
   const [page, setPage] = useState<Page>('sandbox');
   /** Where Fields opens, and a count so asking for it again while it's open still goes there. */
   const [fields, setFields] = useState<{ open: 'last' | 'shelf'; n: number }>({ open: 'last', n: 0 });
@@ -49,6 +52,7 @@ export default function FieldApp() {
         setSettings(s.viewStyle ? s : { ...s, ...FIRST });
         setLibrary(lib);
       } catch {
+        couldNotRead();
         setSettings({ ...DEFAULT_SETTINGS, ...FIRST });
         setLibrary(DEFAULT_LIBRARY);
       }
@@ -56,15 +60,17 @@ export default function FieldApp() {
     })();
   }, []);
 
-  const updateSettings = (patch: Partial<Settings>) =>
+  const updateSettings = (patch: Partial<Settings>) => {
+    const keep = maySave('Field Day', showNote);
     setSettings((prev) => {
       const next = { ...prev, ...patch };
-      void saveSettings(next);
+      if (keep) void saveSettings(next);
       return next;
     });
+  };
   const updateLibrary = (lib: BunkerType[]) => {
     setLibrary(lib);
-    void saveLibrary(lib);
+    if (maySave('Field Day', showNote)) void saveLibrary(lib);
   };
   const goFields = () => {
     setFields((f) => ({ open: 'shelf', n: f.n + 1 }));
@@ -91,6 +97,7 @@ export default function FieldApp() {
           <DodgyNavContext.Provider value={{ current: page, go, settings, onSettings: updateSettings }}>
             <DodgyMenu />
             <VersionTag />
+            <div className="startup-said" role="status">{note}</div>
             <div className="app-main">
               <div className="app-page">
                 <Suspense fallback={<div className="loading">Loading…</div>}>

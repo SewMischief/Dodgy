@@ -48,6 +48,9 @@ Checks on simulated devices (Chromium, from the machine's Playwright), run after
 ```
 node scripts/e2e/planonend.mjs                        # Plan's 2D field on end on an upright iPhone: bigger, clear of the tools, and fingers land right
 node scripts/e2e/namecards.mjs                        # every button on a bunker's or zone's name card can be tapped, in Dodgy and Field Day (build:field first)
+node scripts/e2e/covered.mjs                          # Plan's cards and the "couldn't finish" notice cover no button, on iPads and sideways iPhones
+node scripts/e2e/openfail.mjs                         # a step that fails as Dodgy opens anywhere but Home says so, and unread settings are never saved over
+node scripts/e2e/finished.mjs                         # a finished event leaves Now and Next up, unless it's picked again or reopened
 node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and download size
 node scripts/e2e/usage.mjs                            # what Goldy's Dodgy use page is told: once a day, waits without signal
 node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works
