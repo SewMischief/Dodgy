@@ -1,8 +1,11 @@
 // The Sandbox: fields that belong to no event (docs/restructure-plan.md, Phase 5). Plain layouts, nothing extra.
-import { listLayouts, listTeamCopies, loadLayout, loadPhoto, newId, savePhoto, saveLayout, type LayoutSummary } from '../lib/store';
+import { deleteLayout, listLayouts, listTeamCopies, loadLayout, loadPhoto, newId, savePhoto, saveLayout, type LayoutSummary } from '../lib/store';
 import { loadAllEvents } from '../events/store';
 import type { Layout } from '../lib/types';
 import { copyBreakouts } from '../track/store';
+import { saveOpps } from '../lib/oppStore';
+import { setSim } from '../lib/shotSimStore';
+import { forgetFieldView } from './fieldView';
 import { eventFieldsOf, type EventField } from './fields';
 export type { EventField };
 
@@ -53,4 +56,12 @@ export async function copyToSandbox(id: string): Promise<string | undefined> {
   await saveLayout(copy);
   await copyBreakouts(id, copy.id);
   return copy.id;
+}
+
+/** Deletes a field and what this device keeps beside it: its opps, its shot sim, and its 3D picture. */
+export async function deleteField(id: string): Promise<void> {
+  await deleteLayout(id);
+  await forgetFieldView(id);
+  saveOpps(id, []);
+  setSim(id, null);
 }
