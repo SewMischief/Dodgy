@@ -927,7 +927,8 @@ const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]
    Run stick and Shoot first, so whatever else needs room moves around those. */
 const BTN={run:'Run',bF:'Shoot',bZ:'Zoom',bL:'Crouch',bP:'Peek',bD:'Dive',bG:'Shoot 2',vb:'View',bR:'Reload',mini:'Map'},THUMBS=['run','bF','bZ','bL','bP','bD','bG'];
 let BT=loadButtons(opt.swap),runAt=null,ctl=null;
-const btnsGone=()=>[...(BT.gone||(opt.all?[]:['vb','bL','bD',...(opt.snap&&opt.sideLean?['bP']:[])])),...(opt.map?[]:['mini']),...(opt.left?[]:['bG'])];
+// Peek starts removed on an iPhone only while Shoot and holding beside the stick both do its job
+const btnsGone=()=>Object.keys(BTN).filter(id=>id==='mini'?!opt.map:id==='bG'?!opt.left:id!=='run'&&id!=='bF'&&(BT.gone[id]??(!opt.all&&(['vb','bL','bD'].includes(id)||id==='bP'&&opt.snap&&opt.sideLean))));
 const btnRoom=(id,s)=>id==='run'?[stickSide(),stickR+(tall?94:64),W-stickSide(),H-stickR-8]:roomFor(s,W,H);
 // where one is right now, or null when it isn't on the screen
 function btnSpot(id){if(id==='run'){const h=stickHome();return{x:h[0],y:h[1],w:stickR*2,h:stickR*2,round:true}}const e=$(id),q=e.getBoundingClientRect();return q.width?{x:q.x+q.width/2,y:q.y+q.height/2,w:e.offsetWidth,h:e.offsetHeight,round:id[0]==='b'&&id!=='bR'}:null}
@@ -952,7 +953,7 @@ function ctlUI(){const gone=btnsGone(),on=[];let h='';for(const id in BTN){const
  const c=$('cc'),s={x:W/2,y:H*.45,w:c.offsetWidth,h:c.offsetHeight,round:false},room=roomFor(s,W,H),q=ctl.at?inRoom(...ctl.at,room):findRoom(s,[...btnFixed(),...on],room);ctl.at&&(ctl.at=q);c.style.left=q[0]-s.w/2+'px';c.style.top=q[1]-s.h/2+'px'}
 function ctlDid(){saveButtons(BT);save();placeBtns();mapT=0;map2(0);still3=0;ctlUI()}
 $('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ctl)return;const id=b.dataset.rm||b.dataset.put,off=!!b.dataset.rm;
- if(id==='mini')opt.map=!off;else if(id==='bG')opt.left=!off;else if(id){const g=btnsGone().filter(q=>q!=='mini'&&q!=='bG'&&q!==id);BT.gone=off?[...g,id]:g}
+ if(id==='mini')opt.map=!off;else if(id==='bG')opt.left=!off;else if(id)BT={...BT,gone:{...BT.gone,[id]:off}};
  else if(b.dataset.c==='reset'){BT=noChanges(opt.swap);opt.all=DEF.all;opt.map=DEF.map;opt.left=DEF.left;ctl.at=null}else return closeCtl();ctlDid()});
 $('ctl').addEventListener('pointerdown',e=>{audio();if(!ctl||ctl.drag||e.target.closest('button'))return;const r=e.target.closest('.ring'),c=e.target.closest('#cc');if(!r&&!c)return;e.preventDefault();
  if(r){const id=r.dataset.b,s=btnSpot(id);ctl.drag={p:e.pointerId,id,r,s,x:s.x,y:s.y,ox:e.clientX,oy:e.clientY,room:btnRoom(id,s),t:($(id)?.style.translate||'0 0').split(' ').map(q=>parseFloat(q)||0)};$('ctl').classList.add('drag');$(id)?.classList.add('held')}

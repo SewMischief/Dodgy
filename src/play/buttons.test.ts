@@ -8,11 +8,11 @@ test('places and removed buttons are kept, and anything broken is left out', () 
   let kept = '';
   const store = { getItem: () => kept, setItem: (_: string, v: string) => void (kept = v) };
   assert.deepEqual(loadButtons(true, store), noChanges(true));
-  const mine = { gone: ['bD'], up: { bZ: [0.5, 0.25] as [number, number] }, side: {}, swap: false };
+  const mine = { gone: { bD: true, bL: false }, up: { bZ: [0.5, 0.25] as [number, number] }, side: {}, swap: false };
   saveButtons(mine, store);
   assert.deepEqual(loadButtons(true, store), mine);
-  kept = '{"gone":[1,"bL"],"up":{"bZ":[2,0],"bP":["a",0],"bF":[0,1]},"side":7}';
-  assert.deepEqual(loadButtons(false, store), { gone: ['bL'], up: { bF: [0, 1] }, side: {}, swap: false });
+  kept = '{"gone":{"bL":true,"bZ":1},"up":{"bZ":[2,0],"bP":["a",0],"bF":[0,1]},"side":7}';
+  assert.deepEqual(loadButtons(false, store), { gone: { bL: true }, up: { bF: [0, 1] }, side: {}, swap: false });
   kept = '{nope';
   assert.deepEqual(loadButtons(false, store), noChanges(false));
 });

@@ -14,8 +14,8 @@ export type Room = [number, number, number, number];
 /** A place is a share of that room, so it's still on the screen after the screen changes size. */
 export type Places = Record<string, [number, number]>;
 export interface Kept {
-  /** Null until you remove one or put one back: until then it's what this device starts with. */
-  gone: string[] | null;
+  /** Only the ones you removed (true) or put back (false). The rest follow what this device starts with, and your settings. */
+  gone: Record<string, boolean>;
   up: Places;
   side: Places;
   /** Whether Swap thumbs was on when these were saved. */
@@ -27,13 +27,13 @@ const share = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v 
 const places = (v: unknown): Places =>
   Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter((e): e is [string, [number, number]] => Array.isArray(e[1]) && e[1].length === 2 && e[1].every(share)));
 
-export const noChanges = (swap: boolean): Kept => ({ gone: null, up: {}, side: {}, swap });
+export const noChanges = (swap: boolean): Kept => ({ gone: {}, up: {}, side: {}, swap });
 
 export function loadButtons(swap: boolean, store: Pick<Storage, 'getItem'> = localStorage): Kept {
   try {
     const k = JSON.parse(store.getItem(KEY) ?? 'null');
     if (!k || typeof k !== 'object') return noChanges(swap);
-    return { gone: Array.isArray(k.gone) ? k.gone.filter((g: unknown) => typeof g === 'string') : null, up: places(k.up), side: places(k.side), swap: !!k.swap };
+    return { gone: Object.fromEntries(Object.entries(k.gone ?? {}).filter((e): e is [string, boolean] => typeof e[1] === 'boolean')), up: places(k.up), side: places(k.side), swap: !!k.swap };
   } catch {
     return noChanges(swap);
   }
