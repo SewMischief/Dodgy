@@ -14,7 +14,7 @@ test("Goldy's mix (Dec 22): Uprising most, the old brands together, one each", (
   assert.ok(main[3] > count(/^nw/));
   assert.equal(count(/^dirtyDan$/), 3);
   assert.equal(count(/^parkerBoyes$/), 2);
-  for (const n of ['aka', 'icd', 'agd', 'angel', 'pbn', 'pbrack', 'wanted', 'kinetic', 'northernLights', 'moBettahs']) assert.equal(count(new RegExp(`^${n}$`)), 1, n);
+  for (const n of ['aka', 'icd', 'agd', 'angel', 'pbn', 'pbrack', 'wanted', 'kinetic', 'northernLights', 'moBettahs', 'hormesis']) assert.equal(count(new RegExp(`^${n}$`)), 1, n);
   assert.ok(SIDES.some((s) => s.join(' ').includes('aka icd agd angel pbn pbrack')), 'the old brands hang side by side');
 });
 
