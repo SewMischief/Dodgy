@@ -5,7 +5,7 @@ import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { Sheet, TextPrompt } from '../components/Sheet';
 import { savedWhen } from '../components/LayoutsScreen';
-import { deleteLayout, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
+import { loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { addSentBreakouts, codeToLayout, shareLayoutFile } from '../lib/share';
 import { textToSpot, type Spot } from '../slides/spot';
 import { fieldFor, openFiles, openSent } from '../slides/open';
@@ -16,13 +16,13 @@ import { showDrawn } from '../lib/marks';
 import { defaultIn, setDefaultLayout, stopDefault, useDefaultLayoutId } from '../lib/defaultLayout';
 import { TEAM_DEFAULT } from '../lib/teamDefault';
 import FieldThumb from './FieldThumb';
-import { copyToSandbox, lastField, listFields, newField, rememberField, type EventField, type SandboxMode } from './store';
+import { copyToSandbox, deleteField, lastField, listFields, newField, rememberField, type EventField, type SandboxMode } from './store';
 import RemoveConfirm from './RemoveConfirm';
 import { removeWords } from './removeWords';
 import PlayIcon from '../components/PlayIcon';
 import ShoePrints from '../components/ShoePrints';
 import { MODE_ICON, type FieldList } from './FieldChips';
-import { forgetFieldView, loadFieldView } from './fieldView';
+import { loadFieldView } from './fieldView';
 import { SOLO } from '../lib/solo';
 import { used } from '../lib/usage';
 import { isTeamCopy } from '../lib/teamCopy';
@@ -108,10 +108,9 @@ export default function SandboxScreen({
     go(id, 'walk', spot);
   };
 
-  /** Deletes a field and its 3D picture; an example goes back to how it came. */
+  /** Deletes a field; an example goes back to how it came. */
   const remove = async (id: string) => {
-    await deleteLayout(id);
-    await forgetFieldView(id);
+    await deleteField(id);
     if (examples?.has(id)) await examples.reset(id);
   };
   /** From Build's menu: close the field first (closing the 3D view keeps a picture of it), then delete. */

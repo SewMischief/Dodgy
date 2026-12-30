@@ -4,6 +4,7 @@
 // One device draws a lane on World Cup 2026 and sends a pack: a slide, and the layout file, which has Dodgy's saved
 // breakouts in it. Another, which has its own World Cup 2026 with nothing on it, opens that pack: before Dec 29 the lane
 // was dropped, and nothing said so. Then it goes to Build, and takes a slide and a picture of the layout there.
+// The team's notes go along in Dodgy. Field Day, which never shows them, neither keeps them nor sends them on.
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,7 +52,7 @@ for (const { app, key, dir, db, event } of APPS) {
       v.onsuccess = () => {
         const all = k.result.map((key, i) => [String(key), v.result[i]]);
         const layers = all.find(([key]) => key === 'settings')?.[1]?.layers ?? {};
-        done({ layers, list: all.filter(([key, l]) => key.startsWith('layout:') && !l.eventId).map(([, l]) => ({ id: l.id, name: l.name, lines: l.marks?.length ?? 0, breakouts: (all.find(([key]) => key === 'track:breakouts:' + l.id)?.[1] ?? []).map((b) => b.name).join() })) });
+        done({ layers, list: all.filter(([key, l]) => key.startsWith('layout:') && !l.eventId).map(([, l]) => ({ id: l.id, name: l.name, lines: l.marks?.length ?? 0, notes: l.notes?.length ?? 0, breakouts: (all.find(([key]) => key === 'track:breakouts:' + l.id)?.[1] ?? []).map((b) => b.name).join() })) });
       };
     };
   }), db);
@@ -63,6 +64,14 @@ for (const { app, key, dir, db, event } of APPS) {
       t.oncomplete = done;
     };
   }), [db, layoutId, name]);
+  const NOTE = { id: 'n', text: 'Their snake is slow', at: 1, team: true };
+  const addNote = (page, layoutId) => page.evaluate(([db, layoutId, note]) => new Promise((done) => {
+    indexedDB.open(db).onsuccess = (e) => {
+      const t = e.target.result.transaction('keyval', 'readwrite'), s = t.objectStore('keyval');
+      s.get('layout:' + layoutId).onsuccess = (g) => s.put({ ...g.target.result, notes: [note] }, 'layout:' + layoutId);
+      t.oncomplete = done;
+    };
+  }), [db, layoutId, NOTE]);
   const menu = async (page) => {
     await page.waitForTimeout(400);
     if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
@@ -101,6 +110,7 @@ for (const { app, key, dir, db, event } of APPS) {
 
   // Theirs: a lane on World Cup 2026, sent as a pack.
   const a = await open();
+  await addNote(a.page, event ?? 'example-world-cup-2026');
   if (event) {
     await saveBreakout(a.page, event, 'Fast snake');
     await go(a.page, { id: event, mode: 'plan' });
@@ -128,12 +138,15 @@ for (const { app, key, dir, db, event } of APPS) {
   }
   const file = pack.find((f) => f.endsWith('.json'));
   ok(file && pack.length === 2, `the pack is a slide and the layout (${pack.map((f) => f.split('/').at(-1)).join(', ')})`);
+  const sent = JSON.parse(readFileSync(file, 'utf8'));
+  ok(sent.notes.length === (event ? 1 : 0), event ? 'with the team’s note' : 'without a hidden team note that was on the field');
+  writeFileSync(file, JSON.stringify({ ...sent, notes: [NOTE] })); // as Dodgy sends it
   await a.ctx.close();
 
   // Mine: my own World Cup 2026 with nothing on it (Field Day comes with one), and lanes hidden, as they start.
   const { ctx, page } = await open();
   const bare = join(folder, 'bare.dodgy.json');
-  writeFileSync(bare, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), marks: [] }));
+  writeFileSync(bare, JSON.stringify({ ...sent, marks: [], notes: [] }));
   await bring(page, bare);
   const [mine, ...more] = (await fields(page)).list;
   ok(!more.length && mine.name === 'World Cup 2026' && !mine.lines, 'I have World Cup 2026 with nothing drawn on it');
@@ -142,6 +155,7 @@ for (const { app, key, dir, db, event } of APPS) {
   const theirs = now.list.find((l) => l.id !== mine.id);
   ok(theirs?.lines === 1, `their lane is here after opening the file (${now.list.map((l) => `${l.name}: ${l.lines} lines`).join(', ')})`);
   ok(now.layers.lane === true, 'and lanes are showing');
+  ok(theirs?.notes === (event ? 1 : 0), event ? 'the team’s note came too' : 'the team’s note in the file stayed out');
   if (event) ok(theirs?.breakouts === 'Fast snake', `the breakout saved with it came too (${theirs?.breakouts || 'none'})`);
   await shot(page, 'opened');
   ok(now.list.find((l) => l.id === mine.id).lines === 0 && theirs?.name === 'World Cup 2026 (2)', 'my own is as it was, and theirs has its own name');

@@ -70,21 +70,11 @@ const STICKS: GuideSpot[] = [
   { find: '.hstick', name: 'Height stick', text: 'Tap the up or down arrow for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go. To set your own heights, move the sticks to the right, or invert looking around: logo menu, App settings, Controls.' },
 ];
 
-export const GUIDES: Record<GuidePage, PageGuide> = {
-  home: {
-    section: 'home',
-    title: 'Home',
-    about: 'The layout is the home page. Tap it to plan on it; everything else is at the bottom, in reach of your thumb.',
-    spots: [
-      { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
-      { find: '.start-field', name: 'Layout', text: 'The event’s layout. Tap it to open Plan on it. Switch in the logo menu picks the event. Until the event’s layout is out, “Waiting for layout” stands in for it, and a tap opens that in Build.' },
-      { find: 'btn:Field', name: 'Field', text: 'Opens the layout in Plan: breakouts, lanes, zones, and names. Tap the logo there for Build, Walk, Play, and your other fields.' },
-      { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
-      { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },
-      { find: 'btn:Team', name: 'Team', text: 'Messages, logistics, expenses, and our roster.' },
-    ],
-  },
+/** Field Day's build, as in solo.ts. Read here so this file also runs on its own in the unit tests. */
+const SOLO = import.meta.env?.MODE === 'field';
 
+/** The pages both apps have. */
+const BOTH = {
   sandbox: {
     section: 'sandbox',
     title: 'Fields › A field',
@@ -106,20 +96,6 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       SIM,
     ],
   },
-  'library-home': {
-    section: 'library',
-    title: 'Library',
-    about: 'The things every event uses: teams and rosters, bunker kits, rulebooks, history, staff, and templates. Keep them current once.',
-    spots: [
-      ...COMMON,
-      { find: 'btn:Teams', name: 'Teams and rosters', text: 'Every team, with its players. Tap a team to change its roster. Open events get the change too.' },
-      { find: 'btn:Bunker kits', name: 'Bunker kits', text: 'The real size of every bunker. Every layout uses the kit.' },
-      { find: 'btn:Rulebooks', name: 'Rulebooks', text: 'The NXL rules, and any rulebook added from a PDF, for you or for the whole team.' },
-      { find: 'btn:History', name: 'History', text: 'Every event, with our record.' },
-      { find: 'btn:Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Scout uses the same list.' },
-      { find: 'btn:Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
-    ],
-  },
   profile: {
     section: 'home',
     title: 'Your profile',
@@ -137,6 +113,69 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.arc-moves', name: 'Undo a data move', text: 'Takes a big data move back out, or lets it run again. Each kept a safety copy.' },
       { find: '.pf-themes', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' },
       { find: '.pf-play', name: '3D', text: 'Your height, bunker shadows, the minimap, and the click when a turn lands on 45°.' },
+    ],
+  },
+  library: {
+    section: 'build',
+    title: 'Build › Bunker library',
+    about: 'The real size of every bunker. Every layout uses these sizes.',
+    spots: [
+      ...COMMON,
+      { find: '.pg-title .pg-link', name: '‹ Back', text: 'Back to Events, or to the Library.' },
+      { find: 'btn:Reset sizes', name: 'Reset sizes', text: 'Puts every size back to the starting numbers.' },
+      { find: '.lib-card', name: 'A bunker', text: 'Its picture, name and short codes.' },
+      { find: 'label.num', name: 'Size boxes', text: 'Length, width and height in feet. Type a new number to change it.' },
+      { find: '.guess', name: 'est. tag', text: 'Means the number was estimated from photos. It goes away when you type your own.' },
+    ],
+  },
+  rules: {
+    section: 'rules',
+    title: 'Rulebook',
+    about: 'The NXL rules, searchable, with no signal needed.',
+    spots: [
+      ...COMMON,
+      { find: '.pg-pick', name: 'Rulebook picker', text: 'Pro, Divisional, or WNXL rules, and any you added in Library.' },
+      { find: '.search-box', name: 'Search', text: 'Type a few words, like “wiping”, or a rule number like 10.3.1.' },
+      { find: 'btn:Topics', name: 'Topics', text: 'The chapters. Tap one to jump to it.' },
+      { find: 'btn:Saved', name: 'Saved', text: 'Rules you starred, highlighted or wrote a note on.' },
+      { find: '.topic', name: 'A chapter', text: 'Tap to jump there. Drag the ⋮⋮ to reorder.' },
+      { find: '.reader', name: 'The rules', text: 'Scroll to read. Each rule has its number in blue.' },
+      { find: ['[aria-label="Bookmark"]', '[aria-label="Remove bookmark"]'], name: 'Star', text: 'Saves a rule to your Saved list.' },
+      { find: '.hl-wrap', name: 'Highlighter', text: 'Tap to highlight a rule. Hold to pick a color.' },
+      { find: '[aria-label="Note"]', name: 'Note', text: 'Write your own note on a rule.' },
+    ],
+  },
+} satisfies Partial<Record<GuidePage, PageGuide>>;
+
+/** Dodgy's guides. Field Day's build leaves them out: its files are for anyone (src/field/private.ts). */
+export const GUIDES = (SOLO ? {} : {
+  ...BOTH,
+  home: {
+    section: 'home',
+    title: 'Home',
+    about: 'The layout is the home page. Tap it to plan on it; everything else is at the bottom, in reach of your thumb.',
+    spots: [
+      { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
+      { find: '.start-field', name: 'Layout', text: 'The event’s layout. Tap it to open Plan on it. Switch in the logo menu picks the event. Until the event’s layout is out, “Waiting for layout” stands in for it, and a tap opens that in Build.' },
+      { find: 'btn:Field', name: 'Field', text: 'Opens the layout in Plan: breakouts, lanes, zones, and names. Tap the logo there for Build, Walk, Play, and your other fields.' },
+      { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
+      { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },
+      { find: 'btn:Team', name: 'Team', text: 'Messages, logistics, expenses, and our roster.' },
+    ],
+  },
+
+  'library-home': {
+    section: 'library',
+    title: 'Library',
+    about: 'The things every event uses: teams and rosters, bunker kits, rulebooks, history, staff, and templates. Keep them current once.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:Teams', name: 'Teams and rosters', text: 'Every team, with its players. Tap a team to change its roster. Open events get the change too.' },
+      { find: 'btn:Bunker kits', name: 'Bunker kits', text: 'The real size of every bunker. Every layout uses the kit.' },
+      { find: 'btn:Rulebooks', name: 'Rulebooks', text: 'The NXL rules, and any rulebook added from a PDF, for you or for the whole team.' },
+      { find: 'btn:History', name: 'History', text: 'Every event, with our record.' },
+      { find: 'btn:Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Scout uses the same list.' },
+      { find: 'btn:Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
     ],
   },
   archive: {
@@ -190,19 +229,6 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Fields. It shows the dates, place and how many bunkers.' },
       { find: '.layout-more', name: 'Three dots on a layout', text: 'Event info, rename, copy, share, move to another event or Fields, or delete.' },
       { find: '.event-group.sandbox', name: 'Fields', text: 'Layouts that belong to no event: drills, ideas, and lanes.' },
-    ],
-  },
-  library: {
-    section: 'build',
-    title: 'Build › Bunker library',
-    about: 'The real size of every bunker. Every layout uses these sizes.',
-    spots: [
-      ...COMMON,
-      { find: '.pg-title .pg-link', name: '‹ Back', text: 'Back to Events, or to the Library.' },
-      { find: 'btn:Reset sizes', name: 'Reset sizes', text: 'Puts every size back to the starting numbers.' },
-      { find: '.lib-card', name: 'A bunker', text: 'Its picture, name and short codes.' },
-      { find: 'label.num', name: 'Size boxes', text: 'Length, width and height in feet. Type a new number to change it.' },
-      { find: '.guess', name: 'est. tag', text: 'Means the number was estimated from photos. It goes away when you type your own.' },
     ],
   },
   rosters: {
@@ -265,24 +291,6 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.tp-hero-text .btn', name: 'Team button', text: 'Goes back to this player’s team page.' },
     ],
   },
-  rules: {
-    section: 'rules',
-    title: 'Rulebook',
-    about: 'The NXL rules, searchable, with no signal needed.',
-    spots: [
-      ...COMMON,
-      { find: '.pg-pick', name: 'Rulebook picker', text: 'Pro, Divisional, or WNXL rules, and any you added in Library.' },
-      { find: '.search-box', name: 'Search', text: 'Type a few words, like “wiping”, or a rule number like 10.3.1.' },
-      { find: 'btn:Topics', name: 'Topics', text: 'The chapters. Tap one to jump to it.' },
-      { find: 'btn:Saved', name: 'Saved', text: 'Rules you starred, highlighted or wrote a note on.' },
-      { find: '.topic', name: 'A chapter', text: 'Tap to jump there. Drag the ⋮⋮ to reorder.' },
-      { find: '.reader', name: 'The rules', text: 'Scroll to read. Each rule has its number in blue.' },
-      { find: ['[aria-label="Bookmark"]', '[aria-label="Remove bookmark"]'], name: 'Star', text: 'Saves a rule to your Saved list.' },
-      { find: '.hl-wrap', name: 'Highlighter', text: 'Tap to highlight a rule. Hold to pick a color.' },
-      { find: '[aria-label="Note"]', name: 'Note', text: 'Write your own note on a rule.' },
-    ],
-  },
-
   'track-home': {
     section: 'track',
     title: 'Scout',
@@ -382,10 +390,10 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.tp-hero-text .btn', name: 'Team button', text: 'Goes back to this player’s team page.' },
     ],
   },
-};
+}) as Record<GuidePage, PageGuide>;
 
 /** First-time setup, one walk-through per section. Short steps, in order. */
-export const SETUP: Record<GuideSection, string[]> = {
+export const SETUP = (SOLO ? {} : {
   home: [
     'Pick a look under Theme in the menu (Lodge day is the default).',
     'Build: make the layout and stake down every bunker.',
@@ -446,7 +454,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Tap the star on a rule to save it, or highlight it.',
     'Find everything you saved under Saved.',
   ],
-};
+}) as Record<GuideSection, string[]>;
 
 /**
  * Field Day (the public field program, SOLO build) has no events, side bar, or notes list, and strangers use
@@ -462,31 +470,33 @@ const forFieldDay = (g: PageGuide, title: string, leave: string[] = [], own: Rec
     .map((s) => (own[s.name] ? { ...s, text: own[s.name] } : s)),
 });
 
+const FIELD_DAY_SHELF: PageGuide = {
+  section: 'sandbox',
+  title: 'Your fields',
+  about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
+  spots: [
+    { find: '.fh-hero', name: 'Your main field', text: 'Your default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; the three dots have Make it the default, rename, share, duplicate, and delete.' },
+    { find: '.pg-add', name: 'New field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
+    { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it.' },
+  ],
+};
+
 export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
-  sandbox: forFieldDay(GUIDES.sandbox, 'A field', ['Team plans', 'Whose plan']),
-  library: forFieldDay(GUIDES.library, 'Bunker library', [], { '‹ Back': 'Back to your fields.' }),
-  rules: forFieldDay(GUIDES.rules, 'Rulebook', [], { 'Rulebook picker': 'Pro, Divisional, or WNXL rules.' }),
-  profile: forFieldDay({ ...GUIDES.profile, about: 'Your name and how the app looks and works for you. It stays on this device only.' }, 'Your profile', ['No internet', 'Import', 'Ready check', 'Storage', 'Undo a data move'], {
+  sandbox: forFieldDay(BOTH.sandbox, 'A field', ['Team plans', 'Whose plan']),
+  library: forFieldDay(BOTH.library, 'Bunker library', [], { '‹ Back': 'Back to your fields.' }),
+  rules: forFieldDay(BOTH.rules, 'Rulebook', [], { 'Rulebook picker': 'Pro, Divisional, or WNXL rules.' }),
+  profile: forFieldDay({ ...BOTH.profile, about: 'Your name and how the app looks and works for you. It stays on this device only.' }, 'Your profile', ['No internet', 'Import', 'Ready check', 'Storage', 'Undo a data move'], {
     You: 'Your name. It goes on the lines you send.',
     'Back up everything': 'One file with everything on this device. Save it to Files or iCloud Drive.',
     Restore: 'Puts this device back exactly as a backup file was. You can undo it.',
     Theme: 'Changes the colors and scenery. Your fields stay the same.',
     Version: 'Which Field Day this device runs. Update now appears when a new one is waiting.',
   }),
-  'sandbox-shelf': {
-    section: 'sandbox',
-    title: 'Your fields',
-    about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
-    spots: [
-      { find: '.fh-hero', name: 'Your main field', text: 'Your default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; the three dots have Make it the default, rename, share, duplicate, and delete.' },
-      { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
-      { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
-    ],
-  },
+  'sandbox-shelf': FIELD_DAY_SHELF,
 };
 
 export const FIELD_DAY_SETUP: string[] = [
-  'Tap Start your first field, then Blank field.',
+  'On Home, tap +, then Blank field.',
   'Build: tap or drag bunkers onto the field, then stake each one down.',
   'Walk: look around, and walk the field at player height.',
   'Plan: draw a lane, a bounce, or a breakout.',
@@ -495,11 +505,11 @@ export const FIELD_DAY_SETUP: string[] = [
 
 /** The guide for a page: Field Day's own words where it has them. */
 export function guideFor(page: GuidePage, solo: boolean): PageGuide {
-  return (solo && FIELD_DAY_GUIDES[page]) || GUIDES[page];
+  return solo ? (FIELD_DAY_GUIDES[page] ?? FIELD_DAY_SHELF) : GUIDES[page];
 }
 
 export function setupFor(section: GuideSection, solo: boolean): string[] {
-  return solo && section === 'sandbox' ? FIELD_DAY_SETUP : SETUP[section];
+  return solo ? FIELD_DAY_SETUP : SETUP[section];
 }
 
 export function sectionName(section: GuideSection, solo: boolean): string {

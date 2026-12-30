@@ -55,7 +55,8 @@ import { click } from '../sandbox/sound';
 import { climb, groundDistance, keyClimb, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import OppPanel, { type OppLook } from './OppPanel';
-import { freeColor, loadOpps, saveOpps, MAX_OPPS, type Opp } from '../lib/sight';
+import { freeColor, type Opp } from '../lib/sight';
+import { loadOpps, saveOpps, MAX_OPPS } from '../lib/oppStore';
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
 import { paintSight, paintZone } from '../lib/sightPaint';
 import { placedOutline } from '../lib/library';
@@ -1925,7 +1926,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       <MiniFrame hidden={!miniOn}>
         <canvas ref={miniRef} />
       </MiniFrame>
-      <SlideTray zoneClass="z-3d z-slides" left={settings.swapSticks} />
+      <SlideTray left={settings.swapSticks} />
       {!edit && <WalkColumn
         sections={[
           {

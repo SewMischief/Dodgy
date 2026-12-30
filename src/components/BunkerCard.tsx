@@ -12,8 +12,8 @@ interface Props {
   library: BunkerType[];
   bunkerId: string;
   onClose: () => void;
-  /** Starts a note on this bunker. Not in Field Day. */
-  onNote?: () => void;
+  /** Starts a note on this bunker. */
+  onNote: () => void;
 }
 
 type By = 'teams' | 'players';
@@ -51,12 +51,10 @@ export default function BunkerCard({ layout, library, bunkerId, onClose, onNote 
         </div>
         <button className="btn icon" onClick={onClose} aria-label="Close"><Ic n="cross" /></button>
       </header>
-      {onNote && (
-        <div className="bc-notes">
-          {(layout.notes ?? []).filter((n) => n.about?.id === bunkerId).map((n) => <p key={n.id}>{n.text}</p>)}
-          <button className="btn" onClick={onNote}><Ic n="edit" /> Note</button>
-        </div>
-      )}
+      <div className="bc-notes">
+        {(layout.notes ?? []).filter((n) => n.about?.id === bunkerId).map((n) => <p key={n.id}>{n.text}</p>)}
+        <button className="btn" onClick={onNote}><Ic n="edit" /> Note</button>
+      </div>
       {!card ? (
         <p className="muted small">Loading…</p>
       ) : card.points === 0 ? (
