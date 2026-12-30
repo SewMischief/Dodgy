@@ -1,6 +1,7 @@
 // What a quick note is about: a bunker, a shot, or a zone on a layout. Pure rules, tested in about.test.ts.
 import { layerInfo } from '../lib/marks.ts';
 import type { BunkerType, Layout, LayoutNote, NoteAbout } from '../lib/types';
+import type { Breakout, BreakoutStep } from '../track/types';
 
 /** The tag for something on the field, or undefined when it isn't there. */
 export function aboutOf(layout: Layout, library: BunkerType[], kind: NoteAbout['kind'], id: string): NoteAbout | undefined {
@@ -65,3 +66,13 @@ export function cleanAbout(v: unknown): NoteAbout | undefined {
 
 /** A layout as it may leave this device: with the team's notes, and never the ones just for you, or the event's own. */
 export const toShare = <L extends Pick<Layout, 'notes' | 'event'>>(l: L): L => ({ ...l, notes: (l.notes ?? []).filter((n) => n.team), event: l.event && { ...l.event, notes: undefined } });
+
+/** What's drawn in a step of a breakout. Anything new in a step is named here first: true goes along when it's sent. */
+const DRAWN: Record<keyof BreakoutStep, boolean> = { beat: true, x: true, y: true, path: true, shots: true, tx: true, ty: true, shooting: true, fire: true, burst: true };
+/** A breakout as it may leave this device: as it's drawn, without the layout it's on, whose it is, or any words kept in it. */
+export const breakoutToShare = ({ id, name, slots, own }: Breakout) => ({
+  id,
+  name,
+  slots: slots.map(({ label, steps }) => ({ label, steps: steps.map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => DRAWN[k as keyof BreakoutStep])) as unknown as BreakoutStep) })),
+  ...(own !== undefined && { own }),
+});

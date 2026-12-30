@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
 import type { DodgyEvent } from '../events/types.ts';
 import type { Layout } from '../lib/types.ts';
-import type { Tournament } from '../track/types.ts';
+import type { Breakout, Tournament } from '../track/types.ts';
 
 const { clear, get, set } = await import('idb-keyval');
 const { codeToLayout, layoutFile, layoutToCode } = await import('../lib/share.ts');
@@ -49,6 +49,21 @@ test('a layout’s file and code have its team notes, its place, and its dates, 
     assert.deepEqual(got.notes!.map((n) => n.text), [TEAM]);
   }
   assert.equal(l.event!.notes, PRIVATE, 'they stay here');
+});
+
+test('our breakouts go along with a layout as they’re drawn, and no private note with them or in them', async () => {
+  await noted();
+  const l = (await loadLayout('f1'))!;
+  const steps = [{ beat: 1, x: 40, y: 20, path: [3, 60, 40, 20], shots: [{ a: 0.2, b: 0.5, tx: 90, ty: 20, still: true }], tx: 1, ty: 2, shooting: true, fire: true, burst: [0, 1] }];
+  const kept = { note: PRIVATE, notes: [{ id: 'n3', text: 'Only mine', at: 1 }], said: 'Only mine' };
+  const ours = [{ ...kept, id: 'a', layoutId: 'f1', name: 'Fast snake', own: true, slots: [{ ...kept, label: 'P1', steps: [{ ...kept, ...steps[0] }] }], updatedAt: 1 }] as Breakout[];
+  const code = layoutToCode(l, ours);
+  for (const text of [await layoutFile(l, ours).text(), Buffer.from(code.slice(code.indexOf(':') + 1), 'base64').toString()]) {
+    const got = JSON.parse(text);
+    assert.deepEqual(got.breakouts, [{ id: 'a', name: 'Fast snake', own: true, slots: [{ label: 'P1', steps }] }]);
+    assert.deepEqual(got.notes.map((n: { text: string }) => n.text), [TEAM]);
+    for (const words of [PRIVATE, 'Only mine']) assert.ok(!text.includes(words), words);
+  }
 });
 
 test('Share event leaves out the event’s notes, to-dos, and trip', async () => {

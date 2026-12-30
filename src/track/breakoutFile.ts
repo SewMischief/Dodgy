@@ -4,8 +4,6 @@ import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import type { Breakout, BreakoutStep } from './types';
 
 export type SentBreakout = Omit<Breakout, 'layoutId' | 'updatedAt'>;
-/** A breakout as it's sent: the drawing, without the layout it's on or whose it is. */
-export const packBreakout = ({ id, name, slots, own }: Breakout): SentBreakout => ({ id, name, slots, ...(own !== undefined && { own }) });
 
 export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 10_000;
