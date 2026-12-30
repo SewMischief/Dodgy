@@ -1116,7 +1116,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             picking={noting}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
-            onHoldBunker={mode === 'edit' && !naming && !noting ? (id) => { setSelected(null); setCardId(id); } : undefined}
+            onHoldBunker={!SOLO && mode === 'edit' && !naming && !noting ? (id) => { setSelected(null); setCardId(id); } : undefined}
             onSelect={(sel) => {
               if (noting) {
                 if (sel) setAbout(about(sel.kind === 'mark' ? 'shot' : sel.kind, sel.id));
