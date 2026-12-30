@@ -48,6 +48,8 @@ import VoiceCheck, { type Talk } from './VoiceCheck';
 import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
+import NextLines from './NextLines';
+import { nextFives, startsShort, withLines, type Next } from './lines';
 import { changePlayer, didAnything, isUnknown } from './unknown';
 import { RedoIcon, UndoIcon } from '../components/UndoIcon';
 import { Ic } from '../lib/lineIcons';
@@ -125,7 +127,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   /** True while a thumb holds Shoot: a line from a player is their shot, not a move. */
   const shootRef = useRef(false);
   const [shootOn, setShootOn] = useState(false);
-  const [ending, setEnding] = useState<null | { winner: Point['winner'] }>(null);
+  const [ending, setEnding] = useState<null | { winner: Point['winner']; next?: Next }>(null);
   const [menu, setMenu] = useState(false);
   const [guide, setGuide] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -851,7 +853,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     if (own && !own.done) flash(film ? 'From video: no times in this point' : 'Live, from the next point on');
   };
 
-  const endPoint = (winner: Point['winner'], cause?: string, nextSame = true, i = pi) => {
+  /** `next`: who's on for the next point. A team that isn't in it gets picked there. */
+  const endPoint = (winner: Point['winner'], cause?: string, next: Next | 'same' = 'same', i = pi) => {
     commit((m) => {
       // The point's end is stamped once (a changed result later keeps the real end).
       const p = m.points[i];
@@ -859,11 +862,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       const pts = m2.points;
       if (i === m.points.length - 1) {
         const prev = pts[i];
-        const np = newPoint(m2, nextSame ? prev : undefined);
+        const np = next === 'same' ? newPoint(m2, prev) : withLines(newPoint(m2), next);
         // Penalties that carry over: start short.
-        const carry = (k: TeamKey) => prev.events.filter((e) => e.kind === 'penalty' && e.team === k && e.text === 'carry').reduce((n, e) => n + PENALTY_PULLED[e.level ?? 'minor'], 0);
-        np.shortA = carry('A') || undefined;
-        np.shortB = carry('B') || undefined;
+        np.shortA = startsShort(prev, 'A') || undefined;
+        np.shortB = startsShort(prev, 'B') || undefined;
         if (np.shortA) np.lineupA = np.lineupA.slice(0, Math.max(0, 5 - np.shortA));
         if (np.shortB) np.lineupB = np.lineupB.slice(0, Math.max(0, 5 - np.shortB));
         m2 = { ...m2, points: [...pts, np] };
@@ -1221,6 +1223,13 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <span>{slim ? shortTeam(teamOf(k)?.name ?? k) + ' won' : ourKey ? (k === ourKey ? 'We won' : 'They won') : `${teamOf(k)?.name ?? k} won`}</span>
     </QuickButton>
   ));
+  /** Whole lines for the next point, offered once a team has run another five. Until then, the two Save buttons do it all. */
+  const lineTeams = ending && pi === match.points.length - 1
+    ? (ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => ({ k, name: shortTeam(teamOf(k)?.name ?? k), color: colors[k], fives: nextFives(match, pi, k, (teamOf(k)?.players ?? []).map((x) => x.id)) }))
+    : [];
+  const offered = lineTeams.some((t) => t.fives.before.length > 0);
+  const unpicked = lineTeams.filter((t) => !ending?.next?.[t.k]);
+  const linesPicked = offered && unpicked.length < lineTeams.length;
   /** One row that's always the same height, so the field never changes size under a finger. */
   const slimRow = !own ? (
     <div className="slim-row film-ask">
@@ -1712,19 +1721,26 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           <p className="muted small">How did it end? (optional)</p>
           <div className="chips">
             {(ending.winner === 'none' ? ['Penalty', 'Time', 'Other'] : POINT_CAUSES).map((c) => (
-              <button key={c} className="chip" onClick={() => endPoint(ending.winner, c)}>
+              <button key={c} className="chip" onClick={() => endPoint(ending.winner, c, linesPicked ? ending.next : 'same')}>
                 {c}
               </button>
             ))}
           </div>
-          <p className="muted small">Anything else about this point? Talk or type it; fixes are shown to check.</p>
+          {!offered && <p className="muted small">Anything else about this point? Talk or type it; fixes are shown to check.</p>}
           <div className="row gap-s">
             <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell', 'point')} onError={flash} label="Hold: point notes" className="retell" />
             <button className="btn" onClick={() => setGeneralNote('point')}>Type</button>
           </div>
-          <div className="sheet-actions">
-            <button className="btn" onClick={() => endPoint(ending.winner, undefined, false)}>Save, new players</button>
-            <button className="btn primary" onClick={() => endPoint(ending.winner)}>Save, same players</button>
+          {offered && <NextLines teams={lineTeams} number={pnum} who={(k, pid) => playerOf(k, pid)?.name ?? ''} next={ending.next ?? {}} onNext={(next) => setEnding({ ...ending, next })} />}
+          <div className={'sheet-actions' + (offered ? ' stay' : '')}>
+            {linesPicked ? (
+              <button className="btn primary" onClick={() => endPoint(ending.winner, undefined, ending.next)}>{unpicked.length ? `Save, then pick ${unpicked[0].name}` : 'Save'}</button>
+            ) : (
+              <>
+                <button className="btn" onClick={() => endPoint(ending.winner, undefined, {})}>Save, new players</button>
+                <button className="btn primary" onClick={() => endPoint(ending.winner)}>Save, same players</button>
+              </>
+            )}
           </div>
         </Sheet>
       )}
@@ -1819,7 +1835,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               <p><b>Point {going + 1} is still going.</b> Who won it? Without a result, it won’t count in Stats.</p>
               <div className="over-won">
                 {[leftK, other(leftK), 'none' as const].map((k) => (
-                  <button key={k} className="btn" onClick={() => endPoint(k, undefined, true, going)}>{k === 'none' ? 'No point' : `${shortTeam(teamOf(k)?.name ?? k)} won`}</button>
+                  <button key={k} className="btn" onClick={() => endPoint(k, undefined, 'same', going)}>{k === 'none' ? 'No point' : `${shortTeam(teamOf(k)?.name ?? k)} won`}</button>
                 ))}
               </div>
             </>
