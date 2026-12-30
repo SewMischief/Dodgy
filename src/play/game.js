@@ -31,13 +31,13 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick down to dive or lie down,
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
-const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,stayOut:false,seen:0,sharp:0,v:3};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,stayOut:false,seen:0,sharp:0,ms:1,rmb:0,keys:{},v:3};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
    each way; premium here is .28, and standard .41. The bouncing is a guess. Opps and teammates shoot AIPAINT, which none of this changes. */
 const PAINT=[{n:'Practice',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Standard',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.55,t:'Breaks the easiest, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
-let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];if(!(o.v>=2))opt.help=0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(![0,1,2].includes(opt.fog))opt.fog=0;opt.vs=Math.abs(opt.vs);if(!(o.v>=3)&&opt.vs===1.8)opt.vs=DEF.vs;opt.v=3}catch(e){}
+let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];if(!(o.v>=2))opt.help=0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(![0,1,2].includes(opt.fog))opt.fog=0;opt.vs=Math.abs(opt.vs);if(!(o.v>=3)&&opt.vs===1.8)opt.vs=DEF.vs;opt.v=3;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};opt.ms=clamp(+opt.ms||1,.2,4)}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
@@ -419,7 +419,7 @@ function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];
   const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,you?boxSpot(0,opt[boxKey()])[1]:60+(n>1?(j-(n-1)/2)*1.9:0));if(!demo&&!side&&!you&&Math.abs(p.y-P[0].y)<.5)p.y=p.y0=60-(n-1)/2*1.9;if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
  readTaught();const led=mode==='match'||demo?startLessons():new Set();for(const p of P)if(p.ai&&!led.has(p))plan(p,null);if(!demo){setLanes(led);crouchBox()}}
 function startMatch(sc,ck){from=null;wonT=0;glog=null;faced=[];drill=opt.mode==='drill';brk=drill&&opt.dk==='break';mode=drill?'practice':opt.mode;dress();score=sc||[0,0];pts=score[0]+score[1];clock=opt.race?ck??GAME:ck||0;extra=clock<=0&&!!opt.race;matchT=0;P=[];clearPaint();opt.seen++;save();$('menu').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');$('card').hidden=true;if(opt.tilt&&!tilt.on)startTilt().then(ok=>{if(!ok)tiltNote()});resize();newPoint()}
-function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?'Left thumb runs. Right thumb looks. Shoot only shoots.':layoutName);hudTick(true);if(ptScale<TOP)sharpen()}
+function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?byMouse?keyNames('w','a','s','d')+' to run. Aim with the mouse. Click to shoot.':'Left thumb runs. Right thumb looks. Shoot only shoots.':layoutName);hudTick(true);if(ptScale<TOP)sharpen()}
 function onElim(e,w){const mine=e===P[0]&&phase!=='demo'&&!watch;lastKill=[w.i,e.i];if(phase!=='demo'){note({w:nm(w),s:'got '+nm(e),t:3.2,c:w.side});if(!w.side)cheer(w===P[0]?1.5:.8,w===P[0]?.7:.3)}
  let yell='Got one!';if(w===P[0]&&phase!=='demo'){S.mark=1;combo=T-comboT<5?combo+1:1;comboT=T;const d=hyp(px(e)-px(w),py(e)-py(w));yell=combo===2?'Two in a row!':combo===3?'Three in a row!':combo>3?combo+' in a row!':d<13?'Bunkered!':d>85?'Long ball!':yell}fx.push({k:'txt',x:px(e),y:py(e),z:HT[e.st]+1.4,t:1.1,me:w===P[0],s:w===P[0]&&phase!=='demo'?yell:'Out!'});if(phase==='demo'){e.resp=1.6;return}
  if(brk){e.resp=0;if(mine)brkEnd(null);return}
@@ -495,7 +495,7 @@ const back=at=>`<div class="back"><button ${at}>Back</button></div>`;
 function ask(t,body){$('plan').hidden?card(back('data-a="stay"')+`<h2>${t}</h2>`+body,phase==='done'?'drop game end':'drop game'):card(`<div class="ptop"><h2>${t}</h2><button data-a="stay" aria-label="Close">${ic('close')}</button></div>`+body,'pop')}
 function toMenu(){plog=null;if(play){opt.size=wasSize;save();play=null;watch=false}else if(mode==='match'&&!opt.race&&phase!=='done')keep();drill=brk=false;dress();menu();$('hud').classList.remove('rep');mode='demo';phase='demo';paused=false;$('card').hidden=true;$('hud').hidden=true;$('menu').hidden=false;spawn(true)}
 function say(t,s,d=.9){msgEnd=T+d;const m=$('msg');m.textContent=t||'';if(s){const e=document.createElement('small');e.textContent=s;m.append(e)}}
-function setPause(v){if(v===paused)return;if(phase==='demo'||phase==='done')return;paused=v;clearInput();if(v)pauseCard();else $('card').hidden=true}
+function setPause(v){if(v===paused)return;if(phase==='demo'||phase==='done')return;paused=v;clearInput();if(v)pauseCard();else{$('card').hidden=true;for(const a of downs)S.keys[a]=true}}
 // Pause and its Settings drop down from the logo, like the app's own menu. The logo closes them.
 const scoreLine=()=>[$('sy'),$('so'),$('sc')].filter(e=>!e.parentNode.hidden).map(e=>e.textContent).join(' · ');
 const levelRow=()=>brk&&!opt.bopp?'':seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]))+'<p class="nt">A new pick starts '+(brk?'on your next run':mode==='practice'?'as each player comes back in':play?'when you start it over':'on the next point')+'.</p>';
@@ -558,7 +558,7 @@ function startRecap(){const R=recapAt,m=$('msg');recapAt=null;rec.push(snap());i
  phase='recap';say('','');$('hud').classList.add('rep')}
 const recapSlow=()=>recap.f>=recap.h.length-1-RCP.last;
 function recapTick(dt){const r=recap,end=r.h.length-1;r.t+=dt;if(r.t<RCP.zoom)return;if(r.f<end){r.f=Math.min(end,r.f+(recapSlow()?RCP.slow:Math.min(RCP.fast,Math.max(RCP.slow,end-RCP.last-r.f))));if(r.f>=end)sfx('hit')}else if((r.hold+=dt)>RCP.hold)endRecap()}
-function endRecap(){const r=recap;recap=null;phase=r.back;phT=r.was;$('hud').classList.remove('rep');$('msg').innerHTML=r.msg;msgEnd=T+Math.max(1.2,r.left);S.lens=0;still3=0;hudTick(true)}
+function endRecap(){const r=recap;recap=null;for(const a of downs)S.keys[a]=true;phase=r.back;phT=r.was;$('hud').classList.remove('rep');$('msg').innerHTML=r.msg;msgEnd=T+Math.max(1.2,r.left);S.lens=0;still3=0;hudTick(true)}
 // everyone and all the paint at one moment, in between recorded pictures so slow motion stays smooth
 function recapNow(){const r=recap,i=Math.min(r.h.length-1,r.f|0),k=r.f-i,a=r.h[i],b=r.h[i+1]||a;return{k:b===a?1:k,b:b.b,p:b.p.map(q=>{const o=a.p.find(p=>p.bid===q.bid);if(!o||hyp(o.x-q.x,o.y-q.y)>4)return q;const m=(u,v)=>u+(v-u)*k;return{...q,x:m(o.x,q.x),y:m(o.y,q.y),lx:m(o.lx,q.lx),ly:m(o.ly,q.ly),a:o.a+adiff(q.a,o.a)*k,step:m(o.step,q.step),dive:o.dive>0&&q.dive>0?m(o.dive,q.dive):q.dive,slide:o.slide>0&&q.slide>0?m(o.slide,q.slide):q.slide}})}}
 function after(){rep=null;$('hud').classList.remove('rep');say('');if(play)endPlay();else if(opt.race&&(Math.max(...score)>=opt.race||clock<=0&&score[0]!==score[1]))endMatch();else newPoint()}
@@ -569,6 +569,8 @@ const ZOOM=2.3;
 function faceField(){view.yaw=view.pitch=0;S.hold=null;S.peek=S.zoom=false;S.fly=0}
 function clearInput(){S.m=S.move=null;S.looks.clear();S.fire.clear();S.dive=S.rel=false;S.lt=null;S.keys={}}
 const firing=()=>S.fire.size>0||!!S.keys.f;
+// The mouse turns you the same amount for the same distance, however fast it goes, so your hand can learn it
+function mouseLook(dx,dy){const k=.0022*opt.ms*S.slow/(S.zoom?ZOOM*.85:1);turn(sign('lookX')*dx*k,-sign('lookY')*dy*k);S.lookT=0}
 // turning: a slow drag is precise, a quick flick turns you around
 function look(dx,dy,ms){const v=hyp(dx,dy)/Math.max(4,ms),k=.0046*[.62,1,1.55][opt.look]*(1+clamp((v-.5)*.9,0,1.1))*S.slow/(S.zoom?ZOOM*.85:1);turn(sign('lookX')*dx*k,-sign('lookY')*dy*k*.75);if(hyp(dx,dy)>.4)S.lookT=0}
 function turn(a,b){view.yaw=(view.yaw+a)%TAU;view.pitch=clamp(view.pitch+b,-1.15,1.1)}
@@ -599,15 +601,15 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!
  if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
  let r=0,f=0;const R=stickR;if(S.m&&S.m.held&&!mv&&p.dive<=0&&p.slide<=0&&!(p.glide>0)){S.m.held=false;S.m.tr=[];S.m.rest=p.cut>0&&!p.low?null:[S.m.x,S.m.y]}
  if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!S.m.held&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/(R*.85));r=dx/d*k;f=-dy/d*k}}
- const K=S.keys,kx=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),ky=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0);if(kx||ky){const l=hyp(kx,ky)*(K.shift?2:1);r=kx/l;f=ky/l}
+ const K=S.keys,[kx,ky]=keyWay();if(kx||ky){const l=hyp(kx,ky)*(K.shift?2:1);r=kx/l;f=ky/l}
  // After a slide you're down on a knee. Keep pushing and you move in a crouch. Let the stick go back to the middle, and the next full push gets you up to sprint.
  // After a slide cancel, the lift that made the tap doesn't count (slid 3): the first push is a crouch. During the slide only a second tap or the button stands you up: a push could be the start of a flick, and a flick is always a slide or a dive that way (Goldy, Dec 30).
  if(p.slid){const push=kx||ky||S.m&&(S.m.held||hyp(S.m.x-S.m.ox,S.m.y-S.m.oy)>R*.14);if(!p.low||p.prone)p.slid=0;else if(p.slid===3){if(push)p.slid=1}else if(!push)p.slid=2;else if(p.slid===2&&p.slide<=0&&hyp(r,f)>.72)crouch()}
  /* Post Up (S.peek) only holds a lean. While it's on, you stay out where you were left, by your thumb, a tip, or Shoot, until you
     run, slide, or dive. While it's off, letting go brings you back in. The side you lean out picks your hand, and it stays (Goldy, Dec 29).
     Moving ends a tip's lean right away, and however you hold the device by then is the new center. */
- {if(hyp(r,f)>.5||p.dive>0||p.slide>0)center();const L=S.lt?{s:S.lt.s,k:S.lt.k}:tilt.on&&tilt.lean?{s:tilt.lean,k:1,tip:true}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
-  S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.tip=!!l.tip;c.soft=!!(S.lt||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
+ {if(hyp(r,f)>.5||p.dive>0||p.slide>0)center();const kl=hyp(r,f)<=.5?keyLean():0,L=S.lt?{s:S.lt.s,k:S.lt.k}:kl?{s:kl,k:1}:tilt.on&&tilt.lean?{s:tilt.lean,k:1,tip:true}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
+  S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.tip=!!l.tip;c.soft=!!(S.lt||kl||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
  if(f<0)f*=.8;
  if(tilt.y||tilt.p){turn(tilt.y,tilt.p);tilt.y=tilt.p=0}
  aimHelp(p,1/60);const a=p.a=view.yaw,cs=Math.cos(a),sn=Math.sin(a);c.mx=cs*f-sn*r;c.my=sn*f+cs*r;c.aim=a;c.fire=firing();return c}
@@ -652,7 +654,7 @@ async function startTilt(){if(tilt.on)return true;try{
  catch(e){stopTilt();return false}}
 function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=tilt.w=null;tilt.t0=0;center();tilt.y=tilt.p=0}
 
-function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused)return;e.preventDefault();
+function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused||e.pointerType==='mouse'&&canLock())return;e.preventDefault();
  if((onStick(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)){S.hd=s;S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};return}
   S.m={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0,on:onStick(e.clientX,e.clientY),tr:[[e.clientX,e.clientY,e.timeStamp]]}}else grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
@@ -684,8 +686,9 @@ function flick(o,t){const p=P[0];if(o.held)return true;if(o.up){if(t-o.up[0]>=UP
  if(p.prone||S.slid>0&&o.did||still&&!down)return false;let m;if(sp>=15&&down&&Math.cos(adiff(a,view.yaw))>-.3)m={k:'dive',a};
  else if(down)m={k:'prone'};
  // where you flicked, pulled toward where you were already going the faster you run
- else{const g=view.yaw+Math.atan2(x,-y),k=.47*Math.min(1,sp/30);m={k:'slide',a:Math.atan2(Math.sin(g)+Math.sin(a)*k,Math.cos(g)+Math.cos(a)*k)}}
+ else m=slideTo(view.yaw+Math.atan2(x,-y),a,sp);
  S.move=m;o.held=o.did=true;o.rest=null;o.far=99;return true}
+function slideTo(g,a,sp){const k=.47*Math.min(1,sp/30);return{k:'slide',a:Math.atan2(Math.sin(g)+Math.sin(a)*k,Math.cos(g)+Math.cos(a)*k)}}
 function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup')flickUp(o,e.timeStamp);S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on){if(tilt.lean&&P[0].low){center();S.post=null}else crouch()}}}}
 // While a tip has you leaned out low, a tap on the Run stick only tucks you in, and that's the new center. Otherwise
 // a quick tap on the Run stick, or the Crouch button: flat goes to a crouch, a crouch stands up, and standing crouches.
@@ -1051,7 +1054,7 @@ function overlay(dt,live){const c=g2,me=P[0];c.setTransform(c.dpr,0,0,c.dpr,0,0)
  if(S.lens>0){S.lens-=dt*.62;c.globalAlpha=clamp(S.lens*1.8,0,1);const m=lens();c.drawImage(m,0,(1-S.lens)*H*.05,W,H*1.06)}
  // who got who, and what teammates are calling out
  if(opt.chat&&phase!=='replay'&&phase!=='recap'&&phase!=='done'){c.font='600 14px '+FF;c.textAlign='left';let y=tall?(Math.min(W,H)>600?86:136):84;for(const n of calls){c.globalAlpha=clamp(n.t*2,0,1);const w=c.measureText(n.w+' ').width,z=c.measureText(n.s).width;c.fillStyle='rgba(14,40,24,.78)';c.beginPath();c.roundRect(10,y-17,w+z+20,25,8);c.fill();c.fillStyle=COL[n.c];c.fillText(n.w,20,y);c.fillStyle='#fff';c.fillText(n.s,20+w,y);y+=30}c.globalAlpha=1}
- if(phase!=='replay'&&phase!=='recap'&&phase!=='done'&&!watch&&!ctl)stick(c);map2(dt)}
+ if(phase!=='replay'&&phase!=='recap'&&phase!=='done'&&!watch&&!ctl&&!locked())stick(c);if(byMouse&&canLock()&&!locked()&&playing())badge(c,'Click to aim with the mouse',W/2,H*.62,'#fff');map2(dt)}
 let lensC=null;function lens(){const key=W+'x'+H+COL[1];if(lensC&&lensC.key===key)return lensC;const k=Math.min(W,H)/390;lensC=canvas(W,H,x=>{const D=[[.46,.4,74],[.55,.52,52],[.36,.5,34],[.6,.3,28],[.42,.66,24],[.68,.6,18],[.28,.34,15],[.5,.16,13],[.74,.4,10],[.33,.76,11]],at=q=>[q[0]*W+(q[0]-.5)*60,q[1]*H,q[2]*k];x.fillStyle=COL[1];x.lineCap='round';x.strokeStyle=COL[1];
  for(const q of D){const[X,Y,r]=at(q);x.beginPath();for(let i=0;i<=40;i++){const a=i/40*TAU,z=r*(1+.09*Math.sin(a*3+X)+.06*Math.sin(a*7+Y));x.lineTo(X+Math.cos(a)*z,Y+Math.sin(a)*z)}x.fill();if(q[2]>16){x.lineWidth=r*.24;for(const[o,l]of[[-.35,1.5],[.25,2.1]]){x.beginPath();x.moveTo(X+o*r,Y+r*.5);x.lineTo(X+o*r,Y+r*l);x.stroke();x.beginPath();x.arc(X+o*r,Y+r*l,r*.17,0,TAU);x.fill()}}}
  x.fillStyle='rgba(255,255,255,.5)';for(const q of D){const[X,Y,r]=at(q);x.beginPath();x.ellipse(X-r*.32,Y-r*.42,r*.3,r*.13,-.5,0,TAU);x.fill()}});lensC.key=key;return lensC}
@@ -1186,7 +1189,7 @@ function letGo(e){const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;ctl.drag
   const q=findRoom({...D.s,x:D.x,y:D.y},taken,D.room),k=tall?'up':'side';BT={...BT,[k]:{...BT[k],[D.id]:toPlace(...q,D.room)}}}ctlDid()}
 for(const t of['pointerup','pointercancel'])$('ctl').addEventListener(t,letGo);
 const KN=Object.values(KITS),kitSeg=()=>{const k=LAYOUTS[opt.layout].kit;return seg('kit','Bunkers',[1,2,0].map(i=>[i,KN[i]]))+(k==null?'':'<p class="nt">This field is set to '+KN[k]+' in Build.</p>')};
-const setSegs=()=>kitSeg()+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
+const setSegs=()=>kitSeg()+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+(hasMouse()?line('keys','Mouse and keyboard','data-a="keys"'):'')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');
  $('rec').innerHTML='<dl>'+[['Matches won',RC.w+' of '+RC.m],['Points won',RC.pts],['Hits',RC.hits],['Shots per hit',RC.hits?Math.round(RC.shots/RC.hits):'None'],['Longest hit',RC.long?Math.round(RC.long)+' ft':'None'],['Most hits in 60 s',RC.drill||'None'],['Distance run',(RC.run/5280).toFixed(1)+' mi']].map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')+'</dl>';const n=loadGames().length,t=loadTimes(layoutKey).length;
  $('acts').innerHTML=tile('plans','Plays','id="plans"')+tile('tilt','Tilt to aim','id="tilt" aria-pressed="'+opt.tilt+'"')+(opt.mode==='practice'?tile('place','Place players','id="placeb"'):opt.mode==='drill'?opt.dk==='break'?tile('times','Your times'+(t?' ('+t+')':''),'id="timesb"'):'':n?tile('stats','Game stats ('+n+')','id="statsb"'):'');$('segs').innerHTML=seg('mode','Game',[['match','Match'],['drill','Drills'],['practice','Practice']],1)+(opt.mode==='drill'?'':seg('size','Players',[[1,'1v1'],[3,'3v3'],[5,'5v5']]))+(opt.mode==='match'?seg('race','Length',[[6,'Race to 6'],[0,'Unlimited']])+'<p class="nt">'+(opt.race?'First to 6 points, on a 15 minute game clock. If it’s tied when time runs out, the next point wins.':'Keeps playing points, and keeps score, until you stop.')+'</p>':opt.mode==='practice'?'<p class="nt">Put anyone anywhere, on both teams, and start from there. Or press Play for the usual start.</p>'+togBtn(['stayOut','Hit opps stay out until you win']):drillMenu())+seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]));
@@ -1197,6 +1200,7 @@ function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color
 const IC={close:'<path d="M6 6l12 12M18 6L6 18"/>',plans:'<path d="M9 4h6v3H9zM9 5.5H6V20h12V5.5h-3M9 12h6M9 16h4"/>',stats:'<path d="M5 20V11M12 20V4M19 20v-6"/>',place:'<circle cx="12" cy="7" r="3"/><path d="M6 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/>',times:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2h5"/>',
  settings:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',view:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',quit:'<path d="M14 4h5v16h-5M4 12h10M8 8l-4 4 4 4"/>',again:'<path d="M20 11a8 8 0 1 0-1 5M20 5v6h-6"/>',finish:'<path d="M6 21V4h12l-3 4 3 4H6"/>',
  map:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14M7 10v4M17 10v4"/>',mapUs:'<circle cx="9" cy="8" r="3"/><path d="M3 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1M16 5.5a3 3 0 0 1 0 5M18 14a4 4 0 0 1 3 4v1"/>',mapOpp:'<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',mapDead:'<path d="M4 4h16v16H4zM4 12l8-8M4 20L20 4M12 20l8-8"/>',
+ keys:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
  buttons:'<circle cx="8" cy="8" r="4"/><circle cx="17" cy="15" r="4"/><path d="M4 18h5M6.5 15.5v5"/>',
  tilt:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>'};
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>',tile=(k,n,at)=>`<button class="tile" ${at}>${ic(k)}${n}</button>`,line=(k,n,at)=>`<button class="li" ${at}>${ic(k)}${n}</button>`;
@@ -1222,7 +1226,7 @@ for(const t of['pointerup','pointercancel'])$('card').addEventListener(t,e=>{if(
 $('card').addEventListener('wheel',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam'))return;e.preventDefault();pinchTo(opt[pinchKey()],Math.exp(-clamp(e.deltaY,-60,60)*(e.ctrlKey?.01:.003)));save()},{passive:false});
 $('vb').onclick=()=>{if(!paused)setPause(true);if(paused)viewCard()};
 function viewShow(){$('hud').classList.toggle('tp',!!opt.view3);if($('card').classList.contains('sheet')&&!$('card').hidden)viewCard();if(!$('menu').hidden)$('views').innerHTML=viewCtl();still3=0}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.pn){pinchW=b.dataset.pn==='1';viewCard()}else if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.a==='buttons')openCtl();else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.pn){pinchW=b.dataset.pn==='1';viewCard()}else if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.a==='buttons')openCtl();else if(b.dataset.a==='keys'){waiting='';keysCard(!$('menu').hidden);$('cardIn').scrollTop=0}else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
 function tiltNote(){opt.tilt=false;save();menu();$('tn').hidden=false}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tilt'){opt.tilt=!opt.tilt;save();menu();$('tn').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok)tiltNote()});else stopTilt();return}
  if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=isNaN(v)?v:+v;if(b.dataset.k==='kit'){buildField();still3=0}if(b.dataset.k==='stain')clearPaint();if(b.dataset.k==='size'||b.dataset.k==='color'){dress();spawn(true)}}else if(b.dataset.t){opt[b.dataset.t]=!opt[b.dataset.t];}else if(b.id==='lb'){switching($('lays').hidden);return}else if(b.dataset.lay){switching(false);goLayout(+b.dataset.lay);menu();return}else if(b.id==='placeb'){wasSize=opt.size;openPlace();return}else if(b.id==='timesb'){BK={sel:null};timesCard();return}else if(b.id==='statsb'){savedStats();return}else if(b.id==='plans'){wasSize=opt.size;openPlans();return}else if(b.id==='play'){startMatch();return}save();menu()});
@@ -1248,8 +1252,47 @@ for(const[i,f]of[['bD',()=>S.dive=true],['bR',()=>S.rel=true],['bP',()=>S.peek=!
 ov.addEventListener('pointerdown',pdown);addEventListener('pointermove',pmove);addEventListener('pointerup',pup);addEventListener('pointercancel',pup);
 for(const t of['touchstart','touchmove'])for(const e of[ov,$('hud')])e.addEventListener(t,e=>{if(!e.target.closest('#pause,#vb'))e.preventDefault()},{passive:false});
 addEventListener('gesturestart',e=>e.preventDefault());addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(e.repeat)return;if(gl)audio();if(ctl){if(k==='escape')closeCtl();return}S.keys[k]=true;if($('hud').hidden)return;if(k===' '){S.dive=true;e.preventDefault()}if(k==='r')S.rel=true;if(k==='q')S.peek=!S.peek;if(k==='z')S.zoom=!S.zoom;if(k==='c')crouch();if(k==='x'){const p=P[0];if(hyp(p.vx,p.vy)>12)S.move={k:'slide',a:Math.atan2(p.vy,p.vx)}}if(k==='escape')setPause(!paused)});
-addEventListener('keyup',e=>S.keys[e.key.toLowerCase()]=false);
+/* ---------- mouse and keyboard ---------- */
+/* On a computer (Goldy, Dec 30: "Typical fps controls, with controls menu to switch"). The mouse aims, and either button shoots, or the right
+   one zooms while you hold it. A click in the game takes the mouse, and Esc gives it back and pauses.
+   S.keys holds what's pressed by what it does, not by its key: w a s d run, shift goes slow, q and e lean, and f shoots (the mouse buttons).
+   A key is known by its place on the keyboard, so Shift or Caps Lock can't change it. Ctrl and Alt are left to the browser: Ctrl W would close
+   the game. */
+const KEYS=[['w','Run forward','KeyW'],['a','Run left','KeyA'],['s','Run back','KeyS'],['d','Run right','KeyD'],['shift','Go slow','ShiftLeft'],['q','Lean left, left hand','KeyQ'],['e','Lean right, right hand','KeyE'],['c','Crouch, or slide on the run','KeyC'],['dive','Dive, or lie down','Space'],['r','Reload','KeyR'],['zoom','Zoom','KeyF'],['post','Post Up','KeyV']],
+ ARROWS={ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'},downs=new Set();let byMouse=false,noLock=false,wasLocked=false,freed=-1e9,rZoom=false,waiting='';
+const codeOf=a=>typeof opt.keys[a]==='string'?opt.keys[a]:KEYS.find(k=>k[0]===a)[2],doing=code=>(KEYS.find(k=>codeOf(k[0])===code)||[ARROWS[code]])[0];
+const keyName=c=>({ShiftLeft:'Left Shift',ShiftRight:'Right Shift'})[c]||c.replace(/^(Key|Digit)/,'').replace(/([a-z])([A-Z0-9])/g,'$1 $2'),keyNames=(...a)=>a.map(k=>keyName(codeOf(k))).join(' ');
+const hasMouse=()=>matchMedia('(any-hover:hover) and (any-pointer:fine)').matches;
+const locked=()=>document.pointerLockElement===ov,canLock=()=>!!ov.requestPointerLock&&!noLock;
+const playing=()=>!paused&&!ctl&&!watch&&phase!=='demo'&&phase!=='done'&&!$('hud').hidden&&$('plan').hidden&&$('card').hidden;
+function keyWay(){const K=S.keys;return[(K.d?1:0)-(K.a?1:0),(K.w?1:0)-(K.s?1:0)]}
+// both held: the one pressed last
+function keyLean(){const K=S.keys;return K.q&&K.e?S.hd:K.e?1:K.q?-1:0}
+function press(a){downs.add(a);S.keys[a]=true;const p=P[0];if(a==='dive')S.dive=true;else if(a==='r')S.rel=true;else if(a==='zoom')S.zoom=!S.zoom;else if(a==='post')S.peek=!S.peek;else if(a==='q'||a==='e'){if(!p.out)S.hd=a==='q'?-1:1}
+ else if(a==='c'){const sp=hyp(p.vx,p.vy),[x,y]=keyWay(),go=Math.atan2(p.vy,p.vx);if(phase==='live'&&!p.out&&S.fly<=0&&!p.low&&sp>12&&!S.keys.shift&&!(p.dive>0||p.slide>0||p.glide>0))S.move=slideTo(x||y?view.yaw+Math.atan2(x,y):go,go,sp);else crouch()}}
+function lift(a){downs.delete(a);S.keys[a]=false}
+addEventListener('keydown',e=>{if(waiting&&$('cardIn').querySelector('[data-key]')&&!$('card').hidden){e.preventDefault();if(!e.repeat)setKey(e.code);return}
+ if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;const esc=e.key==='Escape',a=e.ctrlKey||e.metaKey||e.altKey?null:doing(e.code);if(a&&playing())e.preventDefault();if(e.repeat)return;if(gl)audio();if(ctl){if(esc)closeCtl();return}if($('hud').hidden)return;
+ // Esc gives the mouse back by itself, and some browsers send the key too
+ if(esc)return setPause(locked()||performance.now()-freed<300||!paused);if(paused){if(a)downs.add(a);return}
+ if(a)press(a);const n=/^Digit([1-5])$/.exec(e.code);if(n)pickSpot(n[1]-1)});
+addEventListener('keyup',e=>{const a=doing(e.code);if(a)lift(a)});addEventListener('blur',()=>{for(const a of[...downs])lift(a)});
+addEventListener('pointerdown',e=>{if(e.pointerType)byMouse=e.pointerType==='mouse'},true);
+// Any click that leaves you in the game takes the mouse: Play, Keep playing, or the field itself
+addEventListener('click',()=>{if(!byMouse||!canLock()||locked()||!playing())return;const r=ov.requestPointerLock();if(r&&r.catch)r.catch(()=>{})});
+// It can say no for a second after Esc. If it never once said yes, this browser can't, and dragging aims instead.
+document.addEventListener('pointerlockerror',()=>{if(!wasLocked)noLock=true});
+document.addEventListener('pointerlockchange',()=>{const on=locked();$('hud').classList.toggle('pc',on);if(on){wasLocked=true;return}freed=performance.now();downs.delete('f');if(rZoom)S.zoom=rZoom=false;if(playing())setPause(true)});
+addEventListener('mousemove',e=>{if(locked()&&S.fly<=0&&!paused&&!['look','recap','replay'].includes(phase))mouseLook(e.movementX,e.movementY)});
+const mouseBtn=e=>{if(!locked()||paused)return;const z=!!opt.rmb&&!!(e.buttons&2);(e.buttons&(opt.rmb?1:3)?press:lift)('f');if(z!==rZoom)S.zoom=rZoom=z};
+addEventListener('mousedown',mouseBtn);addEventListener('mouseup',mouseBtn);
+/* The controls menu for them. Tap an action, then press its new key. If another action had that key, the two trade. */
+let keysMenu=false;
+function keysCard(menu=keysMenu){keysMenu=menu;card(back('data-a="'+(menu?'back':'settings')+'"')+'<h2>Mouse and keyboard</h2><div class="row"><b>Mouse speed</b><label class="msp"><input type="range" id="ms" min="0.2" max="4" step="0.1" value="'+opt.ms+'" aria-label="Mouse speed"><span>'+opt.ms.toFixed(1)+'</span></label></div>'+seg('rmb','Right click',[[0,'Shoot'],[1,'Zoom']])+
+ '<div class="keys">'+KEYS.map(([a,n])=>`<button data-key="${a}" class="${waiting===a?'on':''}">${n}<kbd>${waiting===a?'Press a key':keyName(codeOf(a))}</kbd></button>`).join('')+'</div><p class="nt">Left click shoots. The arrow keys run too, 1 to 5 pick your spot on the start box, and Esc pauses. Ctrl, Alt, and Esc can’t be picked.</p><button class="plain" data-a="keysreset">Reset</button>',menu?'drop':'drop game',menu?'':'settings')}
+function setKey(code){const a=waiting,top=$('cardIn').scrollTop;if(!code||/^(Control|Alt|Meta|OS|ContextMenu)/.test(code))return;waiting='';if(code!=='Escape'){const o=doing(code),was=codeOf(a);opt.keys={...opt.keys,...(o&&codeOf(o)===code?{[o]:was}:{}),[a]:code};downs.clear();save()}keysCard();$('cardIn').scrollTop=top}
+$('card').addEventListener('click',e=>{const b=e.target.closest('button'),k=b&&b.dataset.key,top=$('cardIn').scrollTop;if(k){waiting=waiting===k?'':k;keysCard()}else if(b&&b.dataset.a==='keysreset'){waiting='';opt.keys={};opt.ms=DEF.ms;opt.rmb=DEF.rmb;save();keysCard()}else if(b&&b.dataset.a==='settings')return setCard();else return;$('cardIn').scrollTop=top});
+$('card').addEventListener('input',e=>{if(e.target.id!=='ms')return;opt.ms=+e.target.value;e.target.nextSibling.textContent=opt.ms.toFixed(1);save()});
 addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);hush()}});
 
 /* ---------- run ---------- */
@@ -1261,7 +1304,7 @@ const BEAT=1e3/(PHONE||navigator.maxTouchPoints>1&&/iPad|Macintosh|Android/.test
 /* How long this device takes between pictures when nothing is being drawn: right after loading, and whenever you pause. In Low Power Mode Safari holds every
    page to 30 a second, on a computer too. That isn't this device being slow, so the picture stays sharp. 0 until it's known. */
 let pace=0,quick=0;
-function frame(t){if(!gl)return;requestAnimationFrame(frame);
+function frame(t){if(!gl)return;requestAnimationFrame(frame);if(locked()&&!playing())document.exitPointerLock();
  // Not this picture's turn yet? A late one doesn't push back the ones after it.
  const late=t-due;if(late<-.16*BEAT)return;due=late<BEAT?due+BEAT+late*.2:t+BEAT;
  const dt=Math.min(.07,(t-lt)/1e3);lt=t;if(hand&&!paused&&$('plan').hidden){acc+=dt;let n=0;while(acc>=1/60&&n++<4){tick(1/60);acc-=1/60}if(acc>.1)acc=0;if(phase!=='demo'&&phase!=='done')hudTick();const p=P[0],q=Math.floor(p.step*.62/Math.PI);if(q!==stepD){stepD=q;if(phase==='live'&&p.dive<=0&&p.slide<=0&&p.st===0)sfx('step')}}

@@ -28,7 +28,7 @@ details{border-top:2px solid var(--line)}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px;background:#173b23;z-index:9}
 #hud{position:absolute;inset:0;pointer-events:none}
 #hud button{pointer-events:auto;touch-action:none}
-#hud.rep .btns,#hud.rep #bR,#hud.rep #bG,#hud.rep #mini,#hud.rep #vb{visibility:hidden}#mini.off{display:none}
+#hud.rep .btns,#hud.rep #bR,#hud.rep #bG,#hud.rep #mini,#hud.rep #vb{visibility:hidden}#hud.pc :is(.btns,#bG,#vb){visibility:hidden}#mini.off{display:none}
 #score{width:max-content;position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;overflow:hidden;font-weight:800;box-shadow:0 0 0 3px var(--green);background:var(--green);color:#fff;white-space:nowrap}
 #score span{padding:4px 12px;font-size:16px;font-variant-numeric:tabular-nums;display:grid;align-content:center;text-align:center;line-height:1.2}#score u{display:flex;gap:3px;justify-content:center;text-decoration:none}#score i{width:8px;height:8px;border-radius:50%;background:var(--ink);margin:1px 0 2px}#score i.x{background:none;box-shadow:inset 0 0 0 1.5px var(--ink);opacity:.45}
 #score span:first-child{background:var(--us,#ffd21a);color:var(--ink)}#score span:last-child{background:var(--them,#ff3d9a);color:var(--ink)}#sc{min-width:62px}
@@ -328,3 +328,11 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 #hud #spots .mate { background: #ffffff2e; }
 #hud #spots [aria-pressed='true'] { border-color: var(--y); background: var(--y); color: var(--ink); }
 @media (max-width: 380px) { #spots { gap: 4px; padding-left: 8px; } }
+/* ---- mouse and keyboard ---- */
+.msp { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.msp input { flex: 1; height: 44px; margin: 0; accent-color: var(--accent); }
+.keys { display: grid; gap: 2px; margin: 0 0 10px; }
+.keys button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px; border-radius: 4px; font-size: 14.5px; font-weight: 600; text-align: left; }
+.keys kbd { flex: none; min-width: 44px; padding: 6px 10px; border-radius: 4px; background: var(--panel-2); font: inherit; text-align: center; white-space: nowrap; }
+.keys .on kbd { background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+@media (hover: hover) { .keys button:hover { background: var(--panel-2); } }
