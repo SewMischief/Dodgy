@@ -1,0 +1,38 @@
+diff --git a/src/play/game.js b/src/play/game.js
+index b4e9e97..aad1eb1 100644
+--- a/src/play/game.js
++++ b/src/play/game.js
+@@ -118,6 +118,7 @@ function gunClear(x,y,z,a){const c=Math.cos(a),s=Math.sin(a);for(let d=.4;d<7.5;
+ function setLean(p,a){p.tx=p.ty=0;p.pop=-1;if(hyp(p.vx,p.vy)>10||p.dive>0)return;const nx=-Math.sin(a),ny=Math.cos(a);
+  const r=p.low?p.rest:p.st;for(let st=r;st>=0;st--){if(st===r||p.low){for(const l0 of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){const l=l0*p.pref;if(st!==r&&Math.abs(l)>1.6)break;const x=p.x+nx*l,y=p.y+ny*l;if(l&&solid(x,y,.3,1))continue;if(gunClear(x,y,MZ[st],a)){p.tx=nx*l;p.ty=ny*l;if(st!==r)p.pop=st;return}}}}}
+ // You: same idea, but once you are out on one side you stay on it while it still works
++const SIDE=.66; // how far the marker sits to your shooting side: at the shoulder (Goldy, Dec 29)
+ const CE=[5.35,3.4,1.45],CG=[5.15,3.2,1.25]; // your eye and marker heights: standing, ducked, lying down
+ function setPeek(p,a){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx=p.ty=0;p.pop=-1;return}const r=p.low?p.rest:0,ok=(l,st)=>{const x=p.x-Math.sin(a)*l,y=p.y+Math.cos(a)*l;return!(l&&solid(x,y,.3,1))&&gunClear(x,y,CG[st],a)&&gunClear(x,y,CE[st],a)},put=(l,st)=>{p.pl=l;p.tx=-Math.sin(a)*l;p.ty=Math.cos(a)*l;p.pop=st===r?-1:st;p.pst=st;return true};
+  if(p.pst!=null&&(p.pst<=r)&&ok(p.pl,p.pst))return put(p.pl,p.pst);
+@@ -191,7 +192,7 @@ function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/M.bps;p.hop--;p.stat
+  else launch(p,view.yaw,view.pitch,p.ez)}
+ // paint leaves along the barrel and carries the shooter's own running speed, like the real thing. Nothing steers it after that.
+ function launch(p,a,b,z){const pt=p.ai?AIPAINT:PAINT[opt.ptype],s=p.m.spread*DEG*.45*(1+hyp(p.vx,p.vy)*.03)*pt.sp,v=vel(p)*(1+gauss()*.008);a+=gauss()*s;b+=gauss()*s;const x=px(p),y=py(p),h=Math.cos(b),cx=Math.cos(a)*h,cy=Math.sin(a)*h,cz=Math.sin(b);
+- balls.push({x:x+cx*1.1,y:y+cy*1.1,z:z+cz*1.1,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,b:0,off:p.ai?null:third()&&tpK>.4?[-Math.sin(a)*.25*(p.hd||1),Math.cos(a)*.25*(p.hd||1),-.35]:muzzle(),tr:[x+cx,y+cy,z+cz]});sfx('shot',x,y,p.i)}
++ balls.push({x:x+cx*1.1,y:y+cy*1.1,z:z+cz*1.1,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,b:0,off:p.ai?[-Math.sin(a)*SIDE*(p.hd||1),Math.cos(a)*SIDE*(p.hd||1),0]:third()&&tpK>.4?[-Math.sin(a)*SIDE*(p.hd||1),Math.cos(a)*SIDE*(p.hd||1),-.35]:muzzle(),tr:[x+cx,y+cy,z+cz]});sfx('shot',x,y,p.i)}
+ // Paint breaks when it hits hard. Under about 100 ft per second, a long way out, a lot of it bounces.
+ // Fast paint covers most of a foot between checks, so the whole path in between is checked against bunkers, every couple of inches
+ function through(x0,y0,z0,x,y,z){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b)return{b,x:X,y:Y,z:Z}}return null}
+@@ -718,13 +719,13 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
+  const ph=p.step*.62,am=sl||air?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),rl=clamp(lean*.09,-.25,.25),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
+  f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*(1-Math.exp(-dt*13));
+  // hips turn part of the way toward where they're running, and the chest a little away from the marker
+- const L=Math.abs(lean)*(1-fp),G=Math.sign(lean),ts=tipped(L),tc=Math.sqrt(1-ts*ts/4),back=-lean*(1-fp),side=-out*(Math.sin(md)*1.1+Math.cos(md)*hs1*.45),hip=[f.b,f.h+bob,rl*.6*(1-fp)-G*ts],nk=[f.b+sn*2*tc,f.h+bob+cs*2*tc,rl*.6+side],hy=(sl?(clamp(md,-1.1,1.1)*.8-hs1*.6)*out:(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4)*(1-fp),pt=f.t*lerp(sl?.7:.45,1,fp),cy=p.out?0:(.16*f.hd+Math.sin(ph)*.1*run)*(1-fp);f.sh.position.z=hip[2]*1.4+f.shz;
++ const L=Math.abs(lean)*(1-fp),G=Math.sign(lean),ts=tipped(L),tc=Math.sqrt(1-ts*ts/4),back=-lean*(1-fp),side=-out*(Math.sin(md)*1.1+Math.cos(md)*hs1*.45),hip=[f.b,f.h+bob,rl*.6*(1-fp)-G*ts],nk=[f.b+sn*2*tc,f.h+bob+cs*2*tc,rl*.6+side],hy=(sl?(clamp(md,-1.1,1.1)*.8-hs1*.6)*out:(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4)*(1-fp),pt=f.t*lerp(sl?.7:.45,1,fp),cy=p.out?0:(.3*f.hd+Math.sin(ph)*.1*run)*(1-fp);f.sh.position.z=hip[2]*1.4+f.shz;
+  w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),side*.4+G*ts*.25],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)],1-.22*clamp(f.t*2-1.72,0,1)); // the ground flattens the jersey under someone lying down
+  const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out?0:(1-rise(p.up??gunUp()))*(1-fp),rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0,aim=p.out||dn>.5?0:1,yw=clamp(f.yw,-.8,.8);
+  // reaching out in the air, and settling back onto the marker after landing
+  const reach=air?ease(u*1.8):1-ease((f.ld-.12)/.35),brace=rel||p.out?0:air?ease((u-.1)/.5):1-ease((f.ld-.22)/.35);
+- mH.makeRotationFromEuler(eu.set(rl+.1*f.hd*aim,yw,(o.pi||0)-.04*(1-fp),'XYZ')).setPosition(nk[0]+lerp(.24,.42,fp),nk[1]+lerp(.19,.16,fp),nk[2]+(rl*.25)+.05*f.hd*aim);w.place(JT.head,mH);
+- const g=[nk[0]+lerp(1.02,1.15,fp)-dn*1.15+.5*reach,nk[1]-lerp(.1,-.02,fp)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0)+Math.sin(ph*2)*.03*run,nk[2]+(.2+.62*dn)*f.hd+Math.sin(ph)*.07*run];mG.makeRotationFromEuler(eu.set(rel,yw,pi*(1-reach)-(p.out?1.1:rel*.6)-.18*reach*(air?1-u:0)-dn*2.75,'XYZ')).setPosition(...g);w.place(JT.gun,mG);
++ mH.makeRotationFromEuler(eu.set(rl+.2*f.hd*aim,yw,(o.pi||0)-.04*(1-fp),'XYZ')).setPosition(nk[0]+lerp(.24,.42,fp),nk[1]+lerp(.19,.16,fp),nk[2]+(rl*.25)+.14*f.hd*aim);w.place(JT.head,mH);
++ const g=[nk[0]+lerp(1.02,1.15,fp)-dn*1.15+.5*reach,nk[1]-lerp(.1,-.02,fp)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0)+Math.sin(ph*2)*.03*run,nk[2]+lerp(SIDE,.82,dn)*f.hd+Math.sin(ph)*.07*run];mG.makeRotationFromEuler(eu.set(rel,yw,pi*(1-reach)-(p.out?1.1:rel*.6)-.18*reach*(air?1-u:0)-dn*2.75,'XYZ')).setPosition(...g);w.place(JT.gun,mG);
+  for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
+   const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;
+   // On the start box one hand holds the marker back, and the other is ready to run.
