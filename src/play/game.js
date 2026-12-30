@@ -4,6 +4,7 @@
 // In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays.
 import * as THREE from 'three';
 import { isBack } from './back';
+import { plant, stride, take } from './gait';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bannerGeometry } from '../lib/banners';
@@ -108,7 +109,7 @@ const HT=[6,3.9,1.7],MZ=[4.9,3.1,1.15],EYE=[5.5,3.4,2.7],RAD=.95,V0=290,KD=.0071
    KD comes from a chronograph test, 290.5 fps at the barrel and 205.7 at 50 ft (mcarterbrown.com, external ballistics thread),
    corrected from 1,000 ft up to sea level. Everyone's paint uses the same numbers, except that you can set your own marker to 300, 290, 280, or 270. */
 const vel=p=>p.ai?V0:opt.fps,flight=(d,v=V0)=>(Math.exp(KD*d)-1)/(KD*v),drop=(d,v=V0)=>G/(4*KD*KD*v*v)*(Math.exp(2*KD*d)-2*KD*d-1);
-function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,out:false,step:0,aimD:110,aimZ:4,lastFire:-9,resp:0,
+function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,rh:0,out:false,step:0,aimD:110,aimZ:4,lastFire:-9,resp:0,
  stats:{shots:0,elims:0,bunk:0,run:0,long:0},seenT:0,visT:0,last:null}}
 /* How wide a body is to paint. Someone sprinting off the break is mostly side-on and narrow, so paint has to be closer to
    count. That is about the width you see drawn. It is the same for everyone. */
@@ -160,12 +161,12 @@ const RUNGUN=.8;
 function popUp(p,mx,my,mag,dt){if(p.low){p.cut-=dt;return false}if(mag<.3){p.cut-=dt;return true}const a=Math.atan2(p.vy,p.vx),d=adiff(Math.atan2(my,mx),a),v=hyp(p.vx,p.vy);if(Math.abs(d)<.1||Math.abs(d)>1.9){p.cut=0;return false}const b=a+clamp(d,-SLIDE.turn*dt,SLIDE.turn*dt);p.vx=Math.cos(b)*v;p.vy=Math.sin(b)*v;return true}
 function run(p,mx,my,v,mag,dt,q=1){const k=1-Math.exp(-dt*9),tv=mag*v;if(tv<.5){p.vx-=p.vx*k;p.vy-=p.vy*k;return}
  const h=hyp(mx,my),ux=mx/h,uy=my/h;let a=p.vx*ux+p.vy*uy,sx=(p.vx-a*ux)*(1-k),sy=(p.vy-a*uy)*(1-k);a+=a>tv?(tv-a)*k:Math.min(tv-a,q*(a<0?90:a<8*q?45:Math.max(3,30-a/q)/1.15)*dt);p.vx=a*ux+sx;p.vy=a*uy+sy}
-/* A dive is a push off at DIVE.push over your running speed, held for DIVE.air seconds, then DIVE.skid feet on your belly to a stop.
+/* A dive is a push off at DIVE.push over your running speed, held for DIVE.air seconds, then DIVE.skid feet on your belly to a stop (2 more than the timed run, Goldy, Dec 30).
    With CRAWL (about 6.9 once you count getting going) it matches a World Cup 2026 run to the snake that Goldy timed (Dec 29). A slide is on the ground the whole way, and
    SLIDE.more is how many feet farther it carries than it used to, and SLIDE.drop is how long you take to get down.
    A tap in the middle of one is a slide cancel (Goldy, Dec 30): SLIDE.up seconds in, at the soonest, it ends, and you come up over your front foot into a crouch, still moving if you push.
    A second tap takes you on up to a run, with the speed you had at that tap, but never more than you ran in with, so it can't make you faster. Your stride picks up with that foot planted (step). SLIDE.rise is how long that lasts while your thumb gets back to the stick (popUp). */
-const DIVE={push:5,air:.35,skid:2.9},CRAWL=7.2,SLIDE={more:2,t0:.375,drop:.25,up:.3,rise:.3,turn:7};
+const DIVE={push:5,air:.35,skid:4.9},CRAWL=7.2,SLIDE={more:2,t0:.375,drop:.25,up:.3,rise:.3,turn:7};
 /* You can dive over a snake beam, and only that bunker (Goldy, Dec 29). This looks down the line of the dive for one to clear: the way across
    has to be short, so never down its length, and the grass past it open. It gives back how far to fly and how high to hop, or nothing. */
 function overBeam(p,a,v){const x=Math.cos(a),y=Math.sin(a),at=(t,beam,r)=>B.some(b=>(b.type==='snake')===beam&&hyp(p.x+x*t-b.x,p.y+y*t-b.y)<b.r+r&&(pip(b.p,p.x+x*t,p.y+y*t)||near(b.p,p.x+x*t,p.y+y*t)[0]<r));
@@ -173,6 +174,10 @@ function overBeam(p,a,v){const x=Math.cos(a),y=Math.sin(a),at=(t,beam,r)=>B.some
  const d=Math.max(v*DIVE.air,o+3.5),ex=p.x+x*d,ey=p.y+y*d;if(ex<1||ex>149||ey<1||ey>119||at(d,true,RAD+.1))return null;for(let t=0;t<d+.3;t+=.3)if(at(t,false,RAD))return null;
  const h=Math.max(...B.filter(b=>b.type==='snake').map(b=>b.h));let arc=0;for(const t of[i,(i+o)/2,o-1]){const u=t/d;arc=Math.max(arc,(h+.6-3.02+2.52*fall(u))/Math.max(.45,4*u*(1-u)))}
  return{air:d/v,arc:Math.min(2.6,arc),d,i,o,h}}
+/* Which hand your marker is in: 1 is the right. It's the one you picked (hd), but at a run it's the one on the side you're running to (rh), so sprinting
+   left puts it in your left hand (Goldy, Dec 30). Swinging back near straight ahead changes nothing. It goes back once you've slowed down for .3 s, so a hard turn doesn't flick it, and it never moves in a dive, a slide, getting up from one, or while loading. */
+const handOf=p=>p.rh||p.hd||1;
+function runHand(p,lean,dt){if(p.dive>0||p.slide>0||p.glide>0||p.rise>0||p.rl>0)return;const sp=hyp(p.vx,p.vy),s=p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a);p.rt=sp<10?(p.rt||0)+dt:0;if(lean||p.st||p.rt>.3)p.rh=0;else if(sp>=15&&Math.abs(s)>sp*.5)p.rh=Math.sign(s)}
 function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  if(p.out)return;const mag=Math.min(1,hyp(c.mx,c.my)),out=c.fire&&(p.ai||opt.snap)||c.peek;if(mag>.3&&!(p.stay&&!p.ai&&p.stayAt&&hyp(p.x-p.stayAt[0],p.y-p.stayAt[1])<4))p.stay=false;p.cd-=dt;if(p.rise>0)p.rise-=dt;
  const sp=hyp(p.vx,p.vy);
@@ -182,7 +187,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  else if(!p.prone&&c.slide!=null&&!busy){down();p.can=false;p.v0=sp;p.dv=clamp(sp+6,14,28);p.slide=p.sT=2*(p.dv*SLIDE.t0+SLIDE.more)/p.dv;p.dvx=Math.cos(c.slide);p.dvy=Math.sin(c.slide);p.low=true;p.slid=1;p.auto=false;p.st=p.rest=1;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
  else if(!p.prone&&c.dive&&!busy){down();const a=c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a;p.dv=clamp(sp+DIVE.push,24,32);{const o=p.ai?null:overBeam(p,a,p.dv);p.over=o;p.dive=p.air=o?o.air:DIVE.air;p.arc=o?o.arc:0}p.dvx=Math.cos(a);p.dvy=Math.sin(a);p.low=true;p.auto=false;p.st=2;p.prone=!p.ai;p.rest=p.ai?1:2;p.glide=p.dv;p.gd=p.dv*p.dv/2/DIVE.skid;p.pst=null;p.held=c.mx||c.my;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
  if(p.dive>0||p.glide>0){if(p.dive>0){p.dive-=dt;if(p.dive<=0&&!p.ai)sfx('step')}else p.glide=Math.max(0,p.glide-p.gd*dt);p.vx=p.dvx*p.glide;p.vy=p.dvy*p.glide;if(p.glide<=0){p.dive=0;p.auto=!p.prone}}
- else if(p.slide>0){p.slide-=dt;const cut=!p.ai&&!p.low;if((cut||p.can)&&p.sT-p.slide>=SLIDE.up){p.l0=laid(p);p.slide=0;p.cut=p.rise=SLIDE.rise;p.st=p.rest=p.low?1:0;{const at=(p.hd>0?.5:1.5)*Math.PI,k=2*Math.PI;p.step=(Math.ceil((p.step*.62-at)/k)*k+at)/.62}}else{const b=p.dv*Math.max(0,p.slide/p.sT),v=cut?Math.max(b,Math.min(sp,p.v0)):b;p.vx=p.dvx*v;p.vy=p.dvy*v;p.st=1;if(p.slide<=0&&p.ai)p.auto=true}}
+ else if(p.slide>0){p.slide-=dt;const cut=!p.ai&&!p.low;if((cut||p.can)&&p.sT-p.slide>=SLIDE.up){p.l0=laid(p);p.slide=0;p.cut=p.rise=SLIDE.rise;p.st=p.rest=p.low?1:0;{const at=(handOf(p)>0?.5:1.5)*Math.PI,k=2*Math.PI;p.step=(Math.ceil((p.step*.62-at)/k)*k+at)/.62}}else{const b=p.dv*Math.max(0,p.slide/p.sT),v=cut?Math.max(b,Math.min(sp,p.v0)):b;p.vx=p.dvx*v;p.vy=p.dvy*v;p.st=1;if(p.slide<=0&&p.ai)p.auto=true}}
  else{
   // However far you push the stick, a crouch stays a crouch (Goldy, Dec 25). Only crouch() gets you up: a tap, a flick up, the button, or a fresh push after a slide. The start box is the one exception, below.
   if(mag>.72&&p.low&&p.auto&&p.ai){p.low=false;p.auto=false}
@@ -195,7 +200,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
   if(p.low){const b=bunkerBy(p);const w=p.prone?2:p.ai&&b?restStance(b)||1:1;p.rest=w;p.st=p.pop>=0&&(out||c.lean&&!p.ai)&&mag<(p.ai?.5:.25)?p.pop:w}else p.st=p.rest=0;
   let v=(p.st===0?(c.fire?30*RUNGUN:30):p.st===1?8.5:CRAWL)*(p.ai?p.ai.sp||1:1);const back=mag>.1?Math.cos(adiff(Math.atan2(c.my,c.mx),p.a)):1;if(c.fire&&back<-.3)v*=.8;
   if(!(p.cut>0&&popUp(p,c.mx,c.my,mag,dt)))run(p,c.mx,c.my,v,mag,dt,p.st===0&&c.fire?RUNGUN:1)}
- p.x+=p.vx*dt;p.y+=p.vy*dt;p.stats.run+=hyp(p.vx,p.vy)*dt;p.step+=hyp(p.vx,p.vy)*dt;
+ runHand(p,c.lean,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.stats.run+=hyp(p.vx,p.vy)*dt;p.step+=hyp(p.vx,p.vy)*dt;
  for(let n=0;n<2;n++)for(const b of B){if(hyp(p.x-b.x,p.y-b.y)>b.r+RAD+.2||p.over&&p.dive>0&&b.type==='snake')continue;const q=near(b.p,p.x,p.y),i=pip(b.p,p.x,p.y);if(i||q[0]<RAD+.05){let dx=p.x-q[1],dy=p.y-q[2];const l=hyp(dx,dy)||1,s=i?-1:1;p.x=q[1]+s*dx/l*(RAD+.06);p.y=q[2]+s*dy/l*(RAD+.06)}}
  p.x=clamp(p.x,1,149);p.y=clamp(p.y,1,119);
  if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
@@ -216,7 +221,7 @@ function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.o
  else launch(p,view.yaw,view.pitch,p.ez)}
 // paint leaves along the barrel and carries the shooter's own running speed, like the real thing. Nothing steers it after that.
 function launch(p,a,b,z){const pt=p.ai?AIPAINT:PAINT[opt.ptype],s=p.m.spread*DEG*.45*(1+hyp(p.vx,p.vy)*.03)*pt.sp,v=vel(p)*(1+gauss()*.008);a+=gauss()*s;b+=gauss()*s;const x=px(p),y=py(p),h=Math.cos(b),cx=Math.cos(a)*h,cy=Math.sin(a)*h,cz=Math.sin(b);
- balls.push({x:x+cx*1.1,y:y+cy*1.1,z:z+cz*1.1,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,b:0,off:p.ai||third()&&tpK>.4?[-Math.sin(a)*SIDE*(p.hd||1),Math.cos(a)*SIDE*(p.hd||1),p.ai?0:-.35]:muzzle(),tr:[x+cx,y+cy,z+cz]});sfx('shot',x,y,p.i)}
+ balls.push({x:x+cx*1.1,y:y+cy*1.1,z:z+cz*1.1,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,b:0,off:p.ai||third()&&tpK>.4?[-Math.sin(a)*SIDE*handOf(p),Math.cos(a)*SIDE*handOf(p),p.ai?0:-.35]:muzzle(),tr:[x+cx,y+cy,z+cz]});sfx('shot',x,y,p.i)}
 // Paint breaks when it hits hard. Under about 100 ft per second, a long way out, a lot of it bounces.
 // Fast paint covers most of a foot between checks, so the whole path in between is checked against bunkers, every couple of inches
 function through(x0,y0,z0,x,y,z){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b)return{b,x:X,y:Y,z:Z}}return null}
@@ -495,13 +500,13 @@ function setPause(v){if(v===paused)return;if(phase==='demo'||phase==='done')retu
 const scoreLine=()=>[$('sy'),$('so'),$('sc')].filter(e=>!e.parentNode.hidden).map(e=>e.textContent).join(' · ');
 const levelRow=()=>brk&&!opt.bopp?'':seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]))+'<p class="nt">A new pick starts '+(brk?'on your next run':mode==='practice'?'as each player comes back in':play?'when you start it over':'on the next point')+'.</p>';
 function pauseCard(){card('<div class="ptop"><h2>Paused</h2><span>'+scoreLine()+'</span></div><button class="go" data-a="resume">Keep playing</button>'+levelRow()+(play?line('again','Start it over','data-a="rerun"')+line('place',placed()?'Move the players':play.teach?'Change the breakouts':'Change the play',play.teach?'data-a="teach"':'data-a="edit"'):mode==='practice'&&!drill?line('place','Place the players','data-a="place"'):brk?line('again','Start over','data-a="again"'):mode==='match'&&!opt.race&&pts?line('finish','Finish the match','data-a="finish"'):'')+mapTogs(),'drop game')}
-function setCard(){card(back('data-a="viewok"')+'<h2>Settings</h2>'+gunSegs()+setSegs()+togBtn(['tilt','Turn to aim, tip to lean'])+'<p id="tn2" hidden>'+$('tn').textContent+'</p>'+setTogs(),'drop game','settings');$('cardIn').scrollTop=0}
+function setCard(){card(back('data-a="viewok"')+'<h2>Settings</h2>'+gunSegs()+setSegs()+togBtn(['tilt','Turn to aim, tip to lean'])+'<p id="tn2" hidden>'+$('tn').textContent+'</p>'+setTogs()+'<p class="by">Running: 100STYLE by Ian Mason (CC BY 4.0, changed), and mocap.cs.cmu.edu (NSF EIA-0196217)</p>','drop game','settings');$('cardIn').scrollTop=0}
 /* Every layout, from a tap on its name in Plays: the one you were on, your other fields, then the built-in ones. */
 function layoutCard(){card(`<div class="ptop"><h2>Layouts</h2><button data-l="" aria-label="Close">${ic('close')}</button></div><div class="gsv">${LAYOUTS.map((l,i)=>`<button class="prow" data-l="${i}" aria-pressed="${i===opt.layout}"><b>${esc(l.name)}</b></button>`).join('')}</div>`,'pop');const c=$('cardIn'),on=c.querySelector('[aria-pressed=true]');c.scrollTop=on?on.getBoundingClientRect().top-c.getBoundingClientRect().top-c.clientHeight/2:0}
 $('card').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;$('card').hidden=true;if(b.dataset.l!=='')goLayout(+b.dataset.l)});
 function goLayout(i){loadLayout(i);save();if($('plan').hidden)spawn(true);else{planBg=null;planUI()}}
 function viewCard(){const t=opt.view3,arrow={vh:'↕ ',vs:'↔ '};camF.clear();camG=null;card('<div class="cv">'+viewSeg().replaceAll(' person','')+(t?`<div class="row pn"><b>Pinch</b><div class="seg">${[[0,'Distance'],[1,'Width']].map(([v,n])=>`<button data-pn="${v}" aria-pressed="${pinchW===!!v}">${n}</button>`).join('')}</div></div>`:'')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div><p class="now">'+SL.filter(q=>t||q[0]==='vw').map(([k,n,,,f])=>`<span>${t?arrow[k]||'':'Pinch: '}${n} <b data-o="${k}">${f(opt[k])}</b></span>`).join('')+'</p>','sheet game cam','view');still3=0}
-function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:view.pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:p.hd,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy}))}}
+function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:view.pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy}))}}
 let lastKill=[0,0],still=0;
 // short calls from teammates, shown under the score
 const NAME=[['You','Juno','Mako','Pepper','Dash'],['Blitz','Onyx','Rook','Viper','Zed']];let calls=[];
@@ -845,6 +850,10 @@ function joint(a,b,l1,l2,px,py,pz,lo){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
 function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
 const mG=new THREE.Matrix4(),mH=new THREE.Matrix4(),eu=new THREE.Euler();
+// part of the way from one place to another, turning too
+const apart=m=>{const o=[new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()];m.decompose(...o);return o},between=(a,b,k)=>{const[p,q,z]=apart(a),[P,Q]=apart(b);return new THREE.Matrix4().compose(p.lerp(P,k),q.slerp(Q,k),z)};
+// the free hand, off the marker: reaching for the ground (j of the way), pumping (k), or on its way from one to the other
+const freeHand=(w,s,ground,j,run,k)=>putHand(w,s,!run?ground:!ground?run:between(ground,run,k/(k+j*(1-k)||1)),mG,1-(1-j)*(1-(run?k:0)));
 /* Both are baseball slides (Goldy, Dec 29: "head first for dives, sideways for slides").
    A dive: push off, chest first, falling the whole way with both arms stretched out ahead, then the legs kick up as you land and skid.
    A slide: down on one hip, leaned back, with the top leg straight out and the other bent under it. As it slows, you pop up over that front foot into a crouch.
@@ -863,21 +872,33 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  else if(sl){if(turn&&w0){f.o.h+=.84*w0;f.o.t+=w0*(.42+.68*Math.cos(md));f.o.b+=.5*w0}const e=ease((p.sT-p.slide)/SLIDE.drop);f.h=lerp(f.o.h,1.32,e)-.84*out;f.t=lerp(f.o.t,.42,e)-out*(.42+.68*Math.cos(md));f.b=lerp(f.o.b,0,e)-.5*out;f.p*=1-e}
  else{const h=[3.02-.1*run,1.32+.4*Math.min(1,sp*.25),.5][st],K=(1-Math.exp(-dt*(h>f.h+.1?9:13)))*Math.min(1,.2+f.mt*8);f.h+=(h-f.h)*K;f.t+=([.13+.2*run,.42+.13*Math.min(1,sp*.25),1.36][st]-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;f.p+=((pr?1:0)-f.p)*K}
  const fp=f.p;{const th=.675,q=lerp(.62+.3*(f.h/3),.4,fp);f.sh.scale.set(lerp(1.75*q+.2,1.7,fp),lerp(.72,.8,fp),1);f.sh.rotation.z=(1-fp)*adiff(a,th);f.sh.position.x=(1-fp)*Math.cos(th-a)*1.25*q;f.shz=(1-fp)*Math.sin(th-a)*1.25*q}
+ // On your feet, the hips, legs, and collar are recorded steps (gait.ts), and `on` is how much of them shows. A new move eases out of them, and they rise and fall with it (dy).
+ const S1=f.run??=stride(),up=st===0&&!air&&!sl,cut=p.rise>0&&!f.rose,gone=cut?0:p.step-S1.last;S1.last=p.step;f.rose=p.rise>0;if(up||fresh){f.gv=sp;f.gw=way;f.gr=run}if(cut)plant(S1,handOf(p)>0,sp);
+ const on0=up?ease(sp/2.5)*(1-out)*(1-Math.min(1,Math.abs(lean)*1.25)):0;S1.on=fresh?on0:S1.on+clamp(on0-S1.on,-dt/.24,dt/.14);const on=ease(S1.on),R=on>0?take(S1,f.gv,adiff(f.gw,a),gone>0&&gone<6?gone:0,dt):null,dy=f.h-3.02+.1*f.gr,mix=(v,q,k=on)=>[0,1,2].map(i=>lerp(v[i],q[i],k));
+ // At a full sprint both arms pump, with the marker in one hand. It comes back up to shoot or load, and to look anywhere but where you're running (Goldy, Dec 30)
+ const pump0=up&&!p.out&&!(p.rl>0)&&(p.shot??T-p.lastFire)>.6&&Math.abs(md)<.9?clamp((sp-20)/5,0,1):0;S1.pump=fresh?pump0:S1.pump+(pump0-S1.pump)*(1-Math.exp(-dt*(up&&pump0<S1.pump?16:8)));
  const ph=p.step*.62,am=sl||air?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
- f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*(1-Math.exp(-dt*13));
+ f.hd=(f.hd??1)+(handOf(p)-(f.hd??1))*(1-Math.exp(-dt*13));
  // hips turn part of the way toward where they're running, and the chest a little away from the marker
- const L=Math.abs(lean)*(1-fp),G=Math.sign(lean),ts=tipped(L),tc=Math.sqrt(1-ts*ts/4),tl=Math.asin(ts/2)*G,rl=clamp(tl*.45,-.35,.35),w1=ts/TIPS,hh=f.h+1.2*(1-tc)*cs,back=-lean*(1-fp),side=-out*(Math.sin(mo)*1.1+Math.cos(mo)*hs1*.45),hip=[f.b,hh+bob,-G*ts],nk=[f.b+sn*2*tc,hh+bob+cs*2*tc,side],hy=((clamp(mo,-1.1,1.1)*.8-hs1*.6)*out+(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4*(1-out))*(1-fp),pt=f.t*lerp(sl?.7:.45+.25*out,1,fp),cy=p.out?0:(.3*f.hd+Math.sin(ph)*.1*run)*(1-fp);f.sh.position.z=hip[2]*1.4+f.shz;
- w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),side*.4+Math.tan(tl*.47)],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)],1-.22*clamp(f.t*2-1.72,0,1)); // the ground flattens the jersey under someone lying down
+ let hip,nk;const L=Math.abs(lean)*(1-fp),G=Math.sign(lean),ts=tipped(L),tc=Math.sqrt(1-ts*ts/4),tl=Math.asin(ts/2)*G,rl=clamp(tl*.45,-.35,.35),w1=ts/TIPS,hh=f.h+1.2*(1-tc)*cs,back=-lean*(1-fp),side=-out*(Math.sin(mo)*1.1+Math.cos(mo)*hs1*.45),hy=((clamp(mo,-1.1,1.1)*.8-hs1*.6)*out+(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4*(1-out))*(1-fp),pt=f.t*lerp(sl?.7:.45+.25*out,1,fp),cy=p.out?0:.3*f.hd*(1-fp);f.sh.position.z=-G*ts*1.4+f.shz;
+ hip=[f.b,hh+bob,-G*ts];nk=[f.b+sn*2*tc,hh+bob+cs*2*tc,side];let pu=[Math.sin(pt),Math.cos(pt),side*.4+Math.tan(tl*.47)],pa=[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)],ca=[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)];const pw=R?ease(S1.pump)*on*ease(Math.abs(f.hd)*1.4-.3):0;
+ if(R){hip=mix(hip,[R.hip[0],R.hip[1]+dy,R.hip[2]+hip[2]]);nk=mix(nk,[R.neck[0],R.neck[1]+dy,R.neck[2]+nk[2]]);pu=mix(pu,R.up);pa=mix(pa,R.ahead);ca=mix(ca,R.chest,pw)}
+ w.set(JT.pelvis,hip,pu,pa);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],ca,1-.22*clamp(f.t*2-1.72,0,1)); // the ground flattens the jersey under someone lying down
  const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out?0:(1-rise(p.up??gunUp()))*(1-fp),rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0,aim=p.out||dn>.5?0:1,yw=clamp(f.yw,-.8,.8);
  // reaching out in the air, and settling back onto the marker after landing
  const reach=air?ease(u*1.8):1-ease((f.ld-.12)/.35),brace=rel||p.out?0:air?ease((u-.1)/.5):1-ease((f.ld-.22)/.35);
  mH.makeRotationFromEuler(eu.set(rl+.2*f.hd*aim,yw,(o.pi||0)-.04*(1-fp),'XYZ')).setPosition(nk[0]+lerp(.24,.42,fp),nk[1]+lerp(.19,.16,fp),nk[2]+(rl*.25)+.14*f.hd*aim);w.place(JT.head,mH);
- const g=[nk[0]+lerp(1.02,1.15,fp)-dn*1.15+.5*reach,nk[1]-lerp(.1,-.02,fp)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0)+Math.sin(ph*2)*.03*run,nk[2]+lerp(SIDE,.82,dn)*f.hd+Math.sin(ph)*.07*run];mG.makeRotationFromEuler(eu.set(rel,yw,pi*(1-reach)-(p.out?1.1:rel*.6)-.18*reach*(air?1-u:0)-dn*2.75,'XYZ')).setPosition(...g);w.place(JT.gun,mG);
+ const g=[nk[0]+lerp(1.02,1.15,fp)-dn*1.15+.5*reach,nk[1]-lerp(.1,-.02,fp)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0),nk[2]+lerp(SIDE,.82,dn)*f.hd];mG.makeRotationFromEuler(eu.set(rel,yw,pi*(1-reach)-(p.out?1.1:rel*.6)-.18*reach*(air?1-u:0)-dn*2.75,'XYZ')).setPosition(...g);
+ // the pumping arms, from the same recorded run: where each hand and elbow is, and the marker pointing along that forearm
+ let arm=null;if(pw>.001){const at=(v,s)=>[nk[0]+v[0]*(v[0]>0?1.25:1.05)+.12,nk[1]+v[1]+.12,nk[2]+v[2]+(s===R1?.12*(s?1:-1):0)];arm=[0,1].map(s=>[at(R.elbow[s],s),at(R.hand[s],s)]);
+  const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
+  mG.copy(between(mG,new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(new THREE.Vector3(...h).sub(l)),pw))}
+ w.place(JT.gun,mG);
  for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
   const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;
   // On the start box one hand holds the marker back, and the other is ready to run.
-  const h=s===R1?hold(w,!!s,'grip',mG):free?putHand(w,!!s,handAt(up1,[0,1,0],[1,0,0])):dn>0?putHand(w,!!s,handAt([nk[0]+.62,nk[1]-1.35,nk[2]+z*1.35],[.75,-.5,-.25*q],[-.3,-.35,-q]),mG,Math.min(1,dn*1.4)):rel?putHand(w,!!s,new THREE.Matrix4().multiplyMatrices(mG,handAt([.12,.62,-.22*f.hd],[.35,.9,.1*f.hd],[.5,-.2,.8*f.hd]))):brace>0?putHand(w,!!s,handAt([nk[0]+1.75,Math.max(.2,nk[1]-.5),nk[2]+z*1.7],[1,.15,.3*q],[.1,-1,0]),mG,brace):hold(w,!!s,'fore',mG);
-  limb(w,s?JT.armR:JT.armL,s?JT.foreR:JT.foreL,w.carry(JT.chest,SHO[s]),h,L1,L2,-.12,lerp(-1,-.45,fp),q*(free?1.4:.62));
+  const h=s===R1?hold(w,!!s,'grip',mG):free?putHand(w,!!s,handAt(up1,[0,1,0],[1,0,0])):dn>0?putHand(w,!!s,handAt([nk[0]+.62,nk[1]-1.35,nk[2]+z*1.35],[.75,-.5,-.25*q],[-.3,-.35,-q]),mG,Math.min(1,dn*1.4)):rel?putHand(w,!!s,new THREE.Matrix4().multiplyMatrices(mG,handAt([.12,.62,-.22*f.hd],[.35,.9,.1*f.hd],[.5,-.2,.8*f.hd]))):arm||brace>0?freeHand(w,!!s,brace>0&&handAt([nk[0]+1.75,Math.max(.2,nk[1]-.5),nk[2]+z*1.7],[1,.15,.3*q],[.1,-1,0]),brace,arm&&(([e,h])=>handAt(h,[h[0]-e[0],h[1]-e[1],h[2]-e[2]],[0,-.15,-q]))(arm[s]),Math.min(1,pw*1.3)):hold(w,!!s,'fore',mG);
+  const sh=w.carry(JT.chest,SHO[s]);let bend=[-.12,lerp(-1,-.45,fp),q*(free?1.4:.62)];if(arm)bend=mix(bend,[0,1,2].map(i=>arm[s][0][i]-(sh[i]+h[i])/2),pw);limb(w,s?JT.armR:JT.armL,s?JT.foreR:JT.foreL,sh,h,L1,L2,...bend);
   // Down on the back knee when crouched and still, or sliding. Up on both feet to move.
   const lead=q*f.hd>0,kn=st===1?(sl?1:(1-Math.min(1,sp*.25))*(1-Math.min(1,L*.6)))*Math.max(0,-q*f.hd):0,wk=ph+(s?0:Math.PI),sw=Math.sin(wk)*am,l=Math.max(0,Math.cos(wk))*am*.55,stand=(st?.75:sp>1&&!sl?0:.62)*q*f.hd;
   let to; // each foot: ahead, up, to the side, and how far its toe tips
@@ -891,9 +912,12 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
   // going over a snake beam, feet and knees tuck up out of its way
   let lift=0;if(air&&p.over){const O=p.over,at=O.d*u+to[0]+.7;lift=O.h*ease((at-O.i+1.5)/1.5)*(1-ease((at-O.o)/1.5));to[1]=Math.max(to[1],lift)}
   const was=f.ft[s];if(turn&&was)f.df[s]=was.map((v,i)=>v-to[i]);const D=f.df[s];if(D){const k=f.mt*(air?16:12),m=(1+k)*Math.exp(-k);for(let i=0;i<4;i++)to[i]+=D[i]*m;if(m<.01)f.df[s]=null}f.ft[s]=to;
-  const tip=to[3],floor=FOOT+(tip<0?-Math.sin(tip)*.58:Math.sin(tip)*.3),ft=[to[0],Math.max(0,to[1])+floor,to[2]]; // a tipped foot rests on its toe or heel
-  const ky=hy*1.4,kx=lerp(1,.75,kn);limb(w,s?JT.thighR:JT.thighL,s?JT.shinR:JT.shinL,w.carry(JT.pelvis,HIPS[s]),ft,L3,L4,kx*Math.cos(ky),lerp(lerp(.25,-.05,kn),air?-1:.25,fp),lerp(z*.4+kx*Math.sin(ky)+(lead?0:q*1.5*out),z*3,fp),.22+lift);
-  mH.makeRotationFromEuler(eu.set(0,-(hy*2.2)*(sl?.5:1-.5*out)-.14*q*(1-fp),tip,'YXZ')).setPosition(...ft);w.place(s?JT.footR:JT.footL,mH)}
+  const tip=to[3],floor=FOOT+(tip<0?-Math.sin(tip)*.58:Math.sin(tip)*.3);let ft=[to[0],Math.max(0,to[1])+floor,to[2]]; // a tipped foot rests on its toe or heel
+  const ky=hy*1.4,kx=lerp(1,.75,kn);let knee=[kx*Math.cos(ky),lerp(lerp(.25,-.05,kn),air?-1:.25,fp),lerp(z*.4+kx*Math.sin(ky)+(lead?0:q*1.5*out),z*3,fp)];
+  mH.makeRotationFromEuler(eu.set(0,-(hy*2.2)*(sl?.5:1-.5*out)-.14*q*(1-fp),tip,'YXZ'));
+  if(R){const X=new THREE.Vector3(...R.toe[s]).normalize(),Y=new THREE.Vector3(...R.sole[s]);Y.addScaledVector(X,-Y.dot(X)).normalize();const Z=new THREE.Vector3().crossVectors(X,Y),t=R.foot[s];
+   ft=mix(ft,[t[0],Math.max(t[1],FOOT*Y.y+Math.max(-.58*X.y,.25*X.y)+.15*Math.abs(Z.y)),t[2]-G*ts]);knee=mix(knee,[0,1,2].map(i=>R.knee[s][i]+.15*R.ahead[i]));mH.makeRotationFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(mH).slerp(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),on))}
+  limb(w,s?JT.thighR:JT.thighL,s?JT.shinR:JT.shinL,w.carry(JT.pelvis,HIPS[s]),ft,L3,L4,...knee,.22+lift);w.place(s?JT.footR:JT.footL,mH.setPosition(...ft))}
  return f}
 
 /* ---------- screen, camera, and your marker ---------- */
@@ -943,7 +967,7 @@ function boomAt(x,y,z,yaw,pitch,up){const D=opt.vd*Math.cos(pitch*.6),c=Math.cos
 const tip3=()=>{const h=(fovs()+opt.vw)*DEG/2;return clamp(Math.atan2(opt.vh,opt.vd)-h*.8-.25,0,Math.max(0,Math.atan(Math.tan(h)*.7)-(tall?.15:.11)))};
 // how much of the way from your head to the camera is open, with room around it
 function boomFree(a,b){const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.4);for(let i=1;i<=n;i++){const k=i/n,x=lerp(a[0],b[0],k),y=lerp(a[1],b[1],k),z=lerp(a[2],b[2],k),r=.25+.35*k;for(const[u,v,w]of[[0,0,-r],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0]])if(solid(x+u,y+v,z+w))return Math.max(0,(i-1)/n)}return 1}
-function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=((me.hd||1)-tpH)*(dt?1-Math.exp(-dt*7):1); // leaning moves the camera gently, not with a jerk
+function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=((me.hd||1)-tpH)*(dt?1-Math.exp(-dt*7):1); // leaning moves the camera gently, not with a jerk. A run switching your marker over doesn't move it: set wide, it would swing on every turn
  if(!tpS||!dt||hyp(tpS[0]-me.lx,tpS[1]-me.ly)>4)tpS=[me.lx,me.ly];tpS[0]+=(me.lx-tpS[0])*K;tpS[1]+=(me.ly-tpS[1])*K;const ax=x-me.lx+tpS[0],ay=y-me.ly+tpS[1],head=[ax,ay,Math.max(z,2.2)+.7];
  let up=0,f=0,b=null;for(const u of[0,1.5,3,5,7]){const c=boomAt(ax,ay,z,yaw,pitch,u);c[0]=clamp(c[0],-OUT3,FW+OUT3);c[1]=clamp(c[1],-OUT3,FH+OUT3);const g=boomFree(head,c);if(g>f+.02){f=g;up=u;b=c}if(g===1)break}
  tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,pitch,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));
@@ -987,7 +1011,7 @@ function recapMarks(st){const c=g2,r=recap,on=ease(r.t/RCP.zoom*1.4-.4),big=Math
 // 0 to 1 becomes a swing: up off the box, a touch past the line, then settled on it
 const rise=u=>{if(u>=1)return 1;const k=Math.min(1,u/.68),e=1-(1-k)*(1-k);return e*1.05-(u>.68?.05*(u-.68)/.32:0)};
 function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
- hs+=((p.hd||1)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
+ hs+=(handOf(p)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
  {const d=1-rise(viewUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}} // down on the start box, and coming up
  holdOwn(r)}
 

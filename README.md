@@ -87,6 +87,7 @@ node scripts/e2e/play/run.cjs [name]                  # what happens inside the 
 node scripts/e2e/play/saved-fields.cjs                # the game on fields of your own: colors, sizes, added bunkers, empty, a blocked start
 node scripts/e2e/play/buttons-fit.cjs                 # the game's buttons fit on 12 iPhone and iPad sizes (real-touch-*.cjs there use real taps)
 node scripts/e2e/play/cards-fit.cjs                   # the game's cards keep their last buttons in view, and the layout list picks
+node scripts/e2e/play/run.cjs natural-run              # the game's running: no bounce, no skating, any way while looking downfield, arms pumping only at a full sprint
 node scripts/e2e/play/opens-first.cjs                 # the game's menu opens before its players are in, a match waits for them, and a failed download says so
 node scripts/e2e/play/stays-sharp.cjs                 # the game draws a steady 30 pictures a second on phones and tablets, up to 60 on computers, and how sharp
 node scripts/e2e/textsize.mjs [--device="iPhone SE (3rd gen)"] # step 9: no tiny words, no text box under 16 px, nothing wider than the screen, on 34 pages
@@ -105,3 +106,10 @@ node scripts/stl-import.mjs path/to/File.stl <bunker id> [--front=+x|-x|+y|-y] [
 a Dorito's tip). The script slims the mesh for the iPad and writes `src/lib/shapes/<id>.json`
 plus the 2D outline in `src/lib/shapes/outlines.json`. Then add `...fromModel('<id>')` to that
 bunker in the library. The files are Goldy's full-size bunker collection, in millimeters (`FT_PER_MM`), so sizes come straight from the file. Where Goldy measured a bunker (Dec 22), `library.ts` has that size instead; `node scripts/belly.mjs` swells the ones that only reach it at their fattest spot. Use `--turn=<degrees>` for a file that sits at a slant (the snake beam) and `--outline=silhouette` for shapes with notches (the clover).
+
+## Credits
+
+How everyone runs in Play (`src/play/gait.ts` and `steps.json`) comes from recordings of real people, trimmed, mixed, and sped up:
+
+- The 100STYLE Dataset, by Ian Mason ([ianxmason.com/100style](https://www.ianxmason.com/100style/)), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the walks, side steps, and back steps.
+- Carnegie Mellon University's motion capture library: the jog and the run. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
