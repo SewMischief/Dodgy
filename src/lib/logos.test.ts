@@ -190,6 +190,7 @@ test('the DBS theme has the worn kit, a field can pick either, and it comes with
   assert.deepEqual(L.wornLogos(field, { on: [], own: { pin: 'dbs', can: L.NO_LOGO } }, all, 'dbs'), { maya: 'dbs', giantbrick: 'dbs', pin: 'dbs' });
   assert.equal(Object.keys(L.wornLogos(field, mine, all, 'dbs')).length, 7);
   assert.deepEqual(L.wornLogos(field, L.NO_PICKS, all), {});
+  assert.deepEqual(L.wornLogos(field, L.NO_PICKS, all, 'worn'), {}, 'worn has no logos of its own');
   // The kit is saved with no logos, and a backup takes it along.
   const p = { on: [], own: {}, kit: 'normal' as const };
   await L.savePicks({ id: 'k1' }, p);

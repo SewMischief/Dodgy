@@ -1695,7 +1695,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const wears = !!logos && Object.keys(logos.worn).length > 0;
   const kit = logos?.kit ?? 'normal';
   useEffect(() => {
-    worldRef.current?.setKit(kit === 'dbs', () => (dirtyRef.current = true));
+    worldRef.current?.setKit(kit !== 'normal', () => (dirtyRef.current = true));
     dirtyRef.current = true;
   }, [kit]);
   useEffect(() => {
@@ -1707,8 +1707,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       const now = wornNow.current;
       if (!alive || worldRef.current !== w || !now) return;
       const vinyl = (logoMat.current ??= new THREE.MeshStandardMaterial({ envMapIntensity: look.envMap }));
-      vinyl.color.set(now.kit === 'dbs' ? WORN_LOGO.color : '#fff');
-      vinyl.roughness = look.roughness + (now.kit === 'dbs' ? WORN_LOGO.dull : 0);
+      vinyl.color.set(now.kit !== 'normal' ? WORN_LOGO.color : '#fff');
+      vinyl.roughness = look.roughness + (now.kit !== 'normal' ? WORN_LOGO.dull : 0);
       logoRef.current ??= logoLayer(w.scene, vinyl, () => (dirtyRef.current = true));
       const list: Wearer[] = [];
       for (const m of w.pickables) {

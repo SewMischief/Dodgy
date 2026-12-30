@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bunkerLabel } from '../play/drill';
 import { typeById, palette } from '../lib/library';
-import { canShareLogos, dropOwnLogo, kitPicks, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type ChangePicks, type Kit, type LogoPic, type LogoPicks } from '../lib/logos';
+import { canShareLogos, dropOwnLogo, kitPicks, KITS, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type ChangePicks, type Kit, type LogoPic, type LogoPicks } from '../lib/logos';
 import { finishLogo, openPicture, type Behind } from '../lib/logoUpload';
 import { newId } from '../lib/store';
 import { say as sayAnywhere } from '../lib/say';
@@ -78,9 +78,9 @@ function List({ go, picks: picked, kit, onPicks, pics, said = '' }: Props & { sa
   return (
     <>
       <Seg label="Bunkers">
-        {([['normal', 'Normal'], ['dbs', 'Worn DBS']] as const).map(([k, name]) => (
+        {(Object.keys(KITS) as Kit[]).map((k) => (
           <button key={k} className={'fs-chip' + (kit === k ? ' on' : '')} onClick={() => onPicks({ ...picked, kit: k })} aria-pressed={kit === k}>
-            {name}
+            {KITS[k]}
           </button>
         ))}
       </Seg>

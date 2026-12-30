@@ -74,7 +74,7 @@ export function useLogos(layout: Layout | null, look: string | undefined, onPick
   const bunkers = layout?.bunkers;
   const kit = kitOf(picks, look);
   const worn = useMemo(() => {
-    if (!bunkers || (kit === 'normal' && !picks.on.length && !Object.keys(picks.own).length)) return NOBODY;
+    if (!bunkers || (kit !== 'dbs' && !picks.on.length && !Object.keys(picks.own).length)) return NOBODY;
     const w = wornLogos(bunkers, picks, (x) => pics.some((p) => p.id === x), kit);
     return Object.keys(w).length ? w : NOBODY;
   }, [bunkers, picks, kit, pics]);

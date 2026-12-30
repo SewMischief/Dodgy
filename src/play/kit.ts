@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canFlipOver, colorsOf, footprint, modelOf, palette, placedHeight, setPalette, typeById } from '../lib/library';
 import { lookById, type Look } from '../lib/look';
-import { NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
+import { KITS, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
 import { mirrorHalf } from '../lib/mirror';
 import { NXL_2026_LAYOUTS } from '../lib/nxlLayouts';
 import { bunkerGeometry } from '../lib/scene3d';
@@ -28,13 +28,13 @@ export interface Kind {
   k?: [number, number];
   geometry: () => THREE.BufferGeometry;
 }
-interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string]; logo?: string; wornLogo?: string }
+interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string]; logo?: string; dbsLogo?: string }
 interface GameField {
   key: string;
   name: string;
   bunkers: GameBunker[];
-  /** Always has the normal bunkers. */
-  normal: boolean;
+  /** Picked for it in Build: 0 normal, 1 worn, 2 Worn DBS. With none, it's Play's setting. */
+  kit?: number;
 }
 
 export let LOOK: Look;
@@ -154,7 +154,7 @@ function onStart(k: Kind, b: PlacedBunker) {
 function toGame(f: PlayField): GameField {
   const bunkers: GameBunker[] = [];
   // The built-in fields have no picks of their own.
-  const dbs = f.wornLogos ? {} : wornLogos(f.bunkers, NO_PICKS, () => true, 'dbs');
+  const dbs = f.dbsLogos ? {} : wornLogos(f.bunkers, NO_PICKS, () => true, 'dbs');
   for (const b of f.bunkers) {
     const t = typeById(library, b.typeId);
     // The game puts its own start box at each end.
@@ -164,9 +164,9 @@ function toGame(f: PlayField): GameField {
     poses.set(type, { t, o: b.orientation, over });
     if (onStart(kind(type), b)) continue;
     const c = colorsOf(b);
-    bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap], logo: f.logos?.[b.id], wornLogo: (f.wornLogos ?? dbs)[b.id] });
+    bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap], logo: f.logos?.[b.id], dbsLogo: (f.dbsLogos ?? dbs)[b.id] });
   }
-  return { key: f.id, name: f.name, bunkers, normal: !!f.normal };
+  return { key: f.id, name: f.name, bunkers, kit: f.kit && Object.keys(KITS).indexOf(f.kit) };
 }
 
 /** The layouts that come with the game. Their names are their ids, which is what plays saved before the move use. */

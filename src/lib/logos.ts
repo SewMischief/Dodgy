@@ -18,8 +18,9 @@ export interface LogoPic {
   /** It went to the team from this device, so it stays here if someone else removes it for the team. */
   sent?: boolean;
 }
-/** The bunkers' look: worn, with DBS logos, or the normal clean ones (Goldy, Dec 29). */
-export type Kit = 'dbs' | 'normal';
+/** The bunkers' look: the normal clean ones, worn, or worn with DBS logos (Goldy, Dec 29). */
+export const KITS = { normal: 'Normal', worn: 'Worn', dbs: 'Worn DBS' };
+export type Kit = keyof typeof KITS;
 /** What a field (or a whole event) wears. */
 export interface LogoPicks {
   /** Checked logos: mixed across the bunkers. */
@@ -31,9 +32,9 @@ export interface LogoPicks {
 }
 export const NO_LOGO = 'none';
 export const NO_PICKS: LogoPicks = { on: [], own: {} };
-/** The worn kit is the DBS theme's own. Any other theme has the normal one, until a field picks. */
+/** Worn DBS is the DBS theme's own. Any other theme has the normal one, until a field picks. */
 export const kitOf = (p: LogoPicks, look: string | undefined): Kit => p.kit ?? (look === 'dbs' ? 'dbs' : 'normal');
-/** The worn kit comes with DBS logos, unless some are checked. A bunker keeps its own pick. */
+/** Worn DBS comes with DBS logos, unless some are checked. A bunker keeps its own pick. */
 export const kitPicks = (p: LogoPicks, kit: Kit): LogoPicks => (kit === 'dbs' && !p.on.length ? { ...p, on: ['dbs'] } : p);
 /** Where the kit's own DBS logos go: the cans, the Maya temples, and the giant bricks (Goldy, Dec 29). */
 const KIT_WEARS = /^(can|maya|giantbrick)$/;
@@ -74,7 +75,7 @@ export const takesLogo = (b: Pick<PlacedBunker, 'typeId' | 'orientation'>) => lo
 /**
  * Which logo each bunker wears. The checked ones go around in turn, each half of the field starting one further along,
  * so both ends get a fair mix. A logo that's gone from this device leaves its bunker plain.
- * With the worn kit and none checked, it's DBS on the few that wear it.
+ * With the Worn DBS kit and none checked, it's DBS on the few that wear it.
  */
 export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: string) => boolean, kit: Kit = 'normal'): Record<string, string> {
   const on = kitPicks(picks, kit).on.filter(has).slice(0, MAX_LOGOS);

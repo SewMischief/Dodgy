@@ -17,9 +17,9 @@ async function toField(l: Layout, pics: LogoPic[], used: Set<string>): Promise<P
   const picks = await loadPicks(l).catch(() => NO_PICKS);
   const has = (id: string) => pics.some((p) => p.id === id);
   // Play has its own switch between the kits, so it gets both.
-  const [logos, worn] = (['normal', 'dbs'] as const).map((kit) => wornLogos(l.bunkers, picks, has, kit));
-  for (const id of [...Object.values(logos), ...Object.values(worn)]) used.add(id);
-  return { id: l.id, name: l.name, bunkers: l.bunkers, logos, wornLogos: worn, normal: picks.kit === 'normal' };
+  const [logos, dbs] = (['normal', 'dbs'] as const).map((kit) => wornLogos(l.bunkers, picks, has, kit));
+  for (const id of [...Object.values(logos), ...Object.values(dbs)]) used.add(id);
+  return { id: l.id, name: l.name, bunkers: l.bunkers, logos, dbsLogos: dbs, kit: picks.kit };
 }
 
 /** Your other fields, to pick from the game's menu. Read only. */
