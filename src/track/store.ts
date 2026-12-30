@@ -158,6 +158,9 @@ export async function deleteMatch(id: string): Promise<void> {
   if (((await get(K_TOURS)) as Tournament[] | undefined)?.some((t) => t.gone && t.id === tour)) await deleteTournament(tour!);
 }
 
+/** How often the AI runs the one from Plan (Teach the AI). The rest of it lives in the layout itself. */
+const planAiKey = (layoutId: string) => `track:plan-ai:${layoutId}`;
+
 /** The breakouts drawn in Plan for this layout show up here as one Seattle Uprising breakout. */
 export const PLAN_BREAKOUT = 'plan:';
 export const isPlanBreakout = (b: { id: string }) => b.id.startsWith(PLAN_BREAKOUT);
@@ -173,7 +176,7 @@ async function planBreakout(layoutId: string): Promise<Breakout | null> {
     label: m.name?.trim() || `Runner ${i + 1}`,
     steps: Array.from({ length: m.points.length / 2 }, (_, k) => ({ beat: k + 1, x: fx(m.points[k * 2]), y: m.points[k * 2 + 1] })),
   }));
-  return { id: PLAN_BREAKOUT + layoutId, layoutId, name: 'From Plan', slots, updatedAt: l.updatedAt };
+  return { id: PLAN_BREAKOUT + layoutId, layoutId, name: 'From Plan', slots, ai: await get(planAiKey(layoutId)), updatedAt: l.updatedAt };
 }
 
 /** Saved breakouts for a layout, every team's, plus the one drawn in Plan (ours). */
@@ -185,6 +188,12 @@ export async function loadBreakouts(layoutId: string): Promise<Breakout[]> {
 export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise<void> {
   // Plan's breakout lives in the layout itself, never in this list.
   await set(breakoutKey(layoutId), list.filter((b) => !isPlanBreakout(b)));
+}
+
+/** Teach the AI: how often the computer players run one. */
+export async function saveOften(layoutId: string, id: string, ai: Breakout['ai']): Promise<void> {
+  if (id.startsWith(PLAN_BREAKOUT)) return ai === undefined ? del(planAiKey(layoutId)) : set(planAiKey(layoutId), ai);
+  await saveBreakouts(layoutId, (await loadBreakouts(layoutId)).map((b) => (b.id === id ? { ...b, ai } : b)));
 }
 
 /** Adds a game's breakouts to the saved ones. They wait for room too. */

@@ -323,6 +323,8 @@ export interface Breakout {
    * every breakout made before v3.87.
    */
   own?: boolean;
+  /** Teach the AI: how often Play's computer players run this one. 0 is sometimes, 1 is often, 2 is most of the time. Unset = never. */
+  ai?: 0 | 1 | 2;
   updatedAt: number;
 }
 

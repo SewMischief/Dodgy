@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 const THREE = await import('three');
 const { clear, entries, get } = await import('idb-keyval');
 const L = await import('./logos.ts');
-const { logoDecals, logoGeometry, LOGO_LOOK, sheetSpot } = await import('./logoPaint.ts');
+const { logoDecals, logoGeometry, LOGO_LOOK, nameDecals, nameSheet, sheetSpot } = await import('./logoPaint.ts');
 const { DEFAULT_LIBRARY, placedHeight, typeById } = await import('./library.ts');
 const { placeBunker } = await import('./scene3d.ts');
 const { exampleLayouts } = await import('../field/examples.ts');
@@ -118,6 +118,53 @@ test("a logo removed from this device doesn't count toward the sixteen", () => {
   assert.ok(next.on.includes('l16'));
   assert.ok(Object.values(L.wornLogos(field, next, left)).includes('l16'), 'and it shows');
   assert.ok(L.logosFull(next, left));
+});
+
+test('every bunker takes a name, clear of the ground, on the bunker, and under a logo on the same side', () => {
+  for (const t of DEFAULT_LIBRARY.filter((t) => t.id !== 'startbase'))
+    for (const o of t.orientations)
+      for (const aspect of [1.5, 3.5, 7]) {
+        const logos = logoDecals(t, o, false, 1.5);
+        for (const under of [[], logos]) {
+          const names = nameDecals(t, o, false, () => aspect, under);
+          assert.equal(names.length, t.shape === 'triangle' ? 3 : 2, t.id);
+          for (const { w, h, low, dir, pos, nor } of names) {
+            const what = `${t.id} ${o} ${aspect} ${under.length ? 'under a logo' : ''}: ${w.toFixed(2)} by ${h.toFixed(2)} ft`;
+            assert.ok(h >= 0.2 && h <= 0.9, what);
+            assert.ok(Math.abs(w / h - aspect) < 0.01, what);
+            const logo = under.find((l) => l.dir[0] * dir[0] + l.dir[1] * dir[1] > 0.7);
+            if (logo) assert.ok(low + h <= logo.low + 0.01, what + ', on the logo');
+            assert.ok([...pos, ...nor].every(Number.isFinite), what);
+            for (let i = 1; i < pos.length; i += 3) assert.ok(pos[i] > 0.1 && pos[i] < placedHeight(t, o), what);
+          }
+        }
+      }
+});
+
+test('each side has the name of the end it looks toward, and mirrored bunkers do too', () => {
+  const t = typeById(DEFAULT_LIBRARY, 'can')!;
+  const names = nameSheet(['LEFT', 'RIGHT'], (s) => s.length * 60);
+  for (const [flip, rot] of [[false, 0], [true, 0], [false, 180], [true, 180]] as const) {
+    const m = placeBunker({ x: 40, y: 30, rot, orientation: 'upright', flip }, t);
+    m.updateMatrix();
+    const g = logoGeometry([{ t, o: 'upright', over: false, name: (end) => (end === 1 ? 'LEFT' : 'RIGHT'), at: m.matrix }], [], names);
+    const [p, uv] = [g.getAttribute('position'), g.getAttribute('uv')];
+    assert.equal(p.count, 242);
+    const [, , w] = names.spots.get('LEFT')!;
+    for (let i = 0; i < p.count; i++) assert.equal(uv.getX(i) * 1024 < 6 + w + 6, p.getX(i) < m.position.x, `${flip} ${rot}`);
+  }
+});
+
+test('names line up in rows and never overlap or run off the picture', () => {
+  const texts = Array.from({ length: 40 }, (_, i) => 'N'.repeat(1 + (i % 30)) + i);
+  const { tall, spots } = nameSheet(texts, (s) => s.length * 55);
+  const at = [...spots.values()];
+  assert.equal(at.length, 40);
+  at.forEach(([x, y, w, h], i) => {
+    assert.ok(x >= 6 && x + w <= 1018 && y + h < tall);
+    for (const [a, b, c, d] of at.slice(i + 1)) assert.ok(x + w < a || a + c < x || y + h < b || b + d < y);
+  });
+  assert.deepEqual(nameSheet([], () => 0).tall, 0);
 });
 
 test('a very tall or very wide logo still sits clear of the ground', () => {

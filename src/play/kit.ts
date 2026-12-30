@@ -11,7 +11,8 @@ import { worldCupLayout } from '../lib/seed';
 import { exampleLayouts } from '../field/examples';
 import { FIELD_LENGTH, type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
 import { bunkerLabel } from './drill';
-import type { PlayField, PlaySetup } from './setup';
+import type { AfterTeach, PlayField, PlaySetup } from './setup';
+import type { Taught } from './lessons';
 
 /** One kind of bunker in one pose, worked out the first time a field uses it. */
 export interface Kind {
@@ -53,6 +54,18 @@ export let JERSEY: 'A' | 'B' = 'A';
 export let onLeave: (to?: string) => void = () => {};
 /** The game is up: true, or it can't draw here: false. */
 export let onOpen: (up: boolean) => void = () => {};
+
+/** What the players learned, by layout (Teach the AI). */
+export const TAUGHT: Record<string, Taught> = {};
+/** Opens Teach the AI for a layout. Not in Field Day, or when the game is on its own. */
+export let onTeach: ((layout: string) => void) | undefined;
+let after: (go?: AfterTeach) => void = () => {};
+/** The game says here what happens when Teach the AI closes. */
+export const onTaught = (f: typeof after) => void (after = f);
+export function taught(layout: string, t: Taught, go?: AfterTeach) {
+  TAUGHT[layout] = t;
+  after(go);
+}
 
 let library: BunkerType[] = [];
 const poses = new Map<string, { t: BunkerType; o: Orientation; over: boolean }>();
@@ -179,7 +192,7 @@ export function builtIn(): PlayField[] {
   ];
 }
 
-export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void) {
+export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: (layout: string) => void) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
@@ -191,6 +204,8 @@ export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boo
   PHONE = s.phone;
   NUMBER = s.number ?? '';
   JERSEY = s.jersey ?? 'A';
+  Object.assign(TAUGHT, s.taught);
+  onTeach = teach;
   onLeave = leave;
   onOpen = open;
 }
