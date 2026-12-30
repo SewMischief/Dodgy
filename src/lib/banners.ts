@@ -37,7 +37,7 @@ const SPOTS: Record<string, [number, number, number]> = {
   northernLights: [470, 490, 170],
   parkerBoyes: [642, 490, 100],
   moBettahs: [744, 490, 250],
-  hormesis: [0, 588, 290],
+  hormesis: [0, 588, 150],
 };
 
 /** Each side, left to right as seen from the field. Looks random, but it's fixed, so it's the same every time. */
