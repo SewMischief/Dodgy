@@ -967,9 +967,9 @@ const seg=(k,l,o,w)=>`<div class="row"><b>${l}</b><div class="seg${w?' wr':''}">
 const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]))+seg('ptype','Your paint',PAINT.map((q,i)=>[i,q.n]))+'<p class="nt" data-n="ptype">'+PAINT[opt.ptype].t+'</p>';
 /* The buttons, where you put them. Until you move one, play.css places them all. After that, each is shifted from its own spot there, the
    Run stick and Shoot first, so whatever else needs room moves around those. */
-const BTN={run:'Run',bF:'Shoot',bZ:'Zoom',bL:'Crouch',bP:'Peek',bD:'Dive',bG:'Shoot 2',vb:'View',bR:'Reload',mini:'Map'},THUMBS=['run','bF','bZ','bL','bP','bD','bG'];
+const BTN={run:'Run',bF:'Shoot',bZ:'Zoom',bL:'Crouch',bP:'Post Up',bD:'Dive',bG:'Shoot 2',vb:'View',bR:'Reload',mini:'Map'},THUMBS=['run','bF','bZ','bL','bP','bD','bG'];
 let BT=loadButtons(opt.swap),runAt=null,ctl=null;
-// Peek starts removed on an iPhone only while Shoot and holding beside the stick both do its job
+// Post Up starts removed on an iPhone only while Shoot and holding beside the stick both do its job
 const btnsGone=()=>Object.keys(BTN).filter(id=>id==='mini'?!opt.map:id==='bG'?!opt.left:id!=='run'&&id!=='bF'&&(BT.gone[id]??(!opt.all&&(['vb','bL','bD'].includes(id)||id==='bP'&&opt.snap&&opt.sideLean))));
 const btnRoom=(id,s)=>id==='run'?[stickSide(),stickR+(tall?94:64),W-stickSide(),H-stickR-8]:roomFor(s,W,H);
 // where one is right now, or null when it isn't on the screen
@@ -1006,7 +1006,7 @@ function letGo(e){const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;ctl.drag
  if(e.type==='pointerup'&&D.far>5){const taken=btnFixed();for(const id in BTN){const s=id!==D.id&&(D.id!=='run'||id==='bF')&&btnSpot(id);if(s)taken.push(s,...(id==='run'?leanSpots():[]))}
   const q=findRoom({...D.s,x:D.x,y:D.y},taken,D.room),k=tall?'up':'side';BT={...BT,[k]:{...BT[k],[D.id]:toPlace(...q,D.room)}}}ctlDid()}
 for(const t of['pointerup','pointercancel'])$('ctl').addEventListener(t,letGo);
-const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also peeks out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
+const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');
  $('rec').innerHTML='<dl>'+[['Matches won',RC.w+' of '+RC.m],['Points won',RC.pts],['Hits',RC.hits],['Shots per hit',RC.hits?Math.round(RC.shots/RC.hits):'None'],['Longest hit',RC.long?Math.round(RC.long)+' ft':'None'],['Most hits in 60 s',RC.drill||'None'],['Distance run',(RC.run/5280).toFixed(1)+' mi']].map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')+'</dl>';const n=loadGames().length,t=loadTimes(layoutKey).length;
  $('acts').innerHTML=tile('plans','Plays','id="plans"')+tile('tilt','Tilt to aim','id="tilt" aria-pressed="'+opt.tilt+'"')+(opt.mode==='practice'?tile('place','Place players','id="placeb"'):opt.mode==='drill'?opt.dk==='break'?tile('times','Your times'+(t?' ('+t+')':''),'id="timesb"'):'':n?tile('stats','Game stats ('+n+')','id="statsb"'):'');$('segs').innerHTML=seg('mode','Game',[['match','Match'],['drill','Drills'],['practice','Practice']],1)+(opt.mode==='drill'?'':seg('size','Players',[[1,'1v1'],[3,'3v3'],[5,'5v5']]))+(opt.mode==='match'?seg('race','Length',[[6,'Race to 6'],[0,'Unlimited']])+'<p class="nt">'+(opt.race?'First to 6 points, on a 15 minute game clock. If it’s tied when time runs out, the next point wins.':'Keeps playing points, and keeps score, until you stop.')+'</p>':opt.mode==='practice'?'<p class="nt">Put anyone anywhere, on both teams, and start from there. Or press Play for the usual start.</p>'+togBtn(['stayOut','Hit opps stay out until you win']):drillMenu())+seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]));
@@ -1125,17 +1125,34 @@ function fromReady(q){const[kind,name,a,b,clock,goal]=q,out={name,kind,layout:la
 
 /* ----- playing one ----- */
 function startPlay(w){wonT=0;glog=null;watch=!!w;if(opt.layout!==layoutAt(play.layout))loadLayout(layoutAt(play.layout));drill=brk=false;$('plan').hidden=true;$('menu').hidden=true;$('card').hidden=true;$('hud').hidden=false;$('hud').classList.toggle('rep',watch);opt.size=5;mode=placed()?'practice':'match';score=[0,0];pts=0;matchT=0;P=[];clearPaint();dress();if(opt.tilt&&!tilt.on&&!watch)startTilt().then(ok=>{if(!ok)tiltNote()});resize();spawnPlay();plog=placed()?null:new PointLog();logAt=0;phase='count';phT=0;cnt=4;clock=placed()?0:play.clock;calls=[];spotted={};still=0;say(placed()?'Practice':play.name);hudTick(true)}
+/* When you start at a bunker, you start crouched against the middle of its back, where no opp has a shot at you (Goldy, Dec 29).
+   It slides off the middle only as far as it takes to get out of their way. Behind a bunker lower than a crouch (snake beam, cake, small wedge on its side), you lie down. */
+function tuckIn(p){const b=bunkerBy(p),f=foes(p);p.tuck=null;if(!b||b.type==='start'||!f.length)return;const all=P.filter(q=>q!==p&&!q.gone);
+ // the middle is the line from the opps, taken together, through the bunker
+ let ux=0,uy=0;for(const e of f){const d=hyp(b.x-e.x,b.y-e.y)||1;ux+=(b.x-e.x)/d;uy+=(b.y-e.y)/d}const d=hyp(ux,uy)||1;ux/=d;uy/=d;
+ const L=[],r=RAD+.1;for(let i=0,j=b.p.length-1;i<b.p.length;j=i++){const[x0,y0]=b.p[j],[x1,y1]=b.p[i],l=hyp(x1-x0,y1-y0)||1,n=Math.ceil(l/.3);
+  for(let k=0;k<n;k++){const x=x0+(x1-x0)*k/n+(y1-y0)/l*r,y=y0+(y1-y0)*k/n-(x1-x0)/l*r,far=(x-b.x)*ux+(y-b.y)*uy;if(far<0||x<1||x>149||y<1||y>119||!reach[freeCell(cell(x,y))]||B.some(q=>hyp(q.x-x,q.y-y)<q.r+r&&(pip(q.p,x,y)||near(q.p,x,y)[0]<r-.03))||all.some(q=>hyp(q.x-x,q.y-y)<1.9))continue;L.push([Math.abs((y-b.y)*ux-(x-b.x)*uy),x,y])}}
+ L.sort((m,n)=>m[0]-n[0]);
+ // how much of you the opps can hit from there: both sides of you, high and low, from where they stand (that counts most) and from a lean out either way
+ const seen=(x,y,st,most)=>{let n=0;for(const e of f){const D=hyp(e.x-x,e.y-y)||1,sx=(y-e.y)/D,sy=(e.x-x)/D,w=st===2?1.15:RAD;for(const o of[0,2,-2])for(const s of[0,w,-w])for(const z of[.97,.5])if(!through(x+sx*s,y+sy*s,HT[st]*z,e.x+sx*o,e.y+sy*o,MZ[0])&&(n+=o?1:10)>=most)return n}return n};
+ let best=null,m=1e9;const st=b.h<HT[1]?2:1;for(const[mid,x,y]of L){if(mid>=m)break;const n=seen(x,y,st,m-mid)+mid;if(n<m){m=n;best=[x,y]}}
+ if(best){[p.x,p.y]=[p.x0,p.y0]=best;p.tuck=st;
+  // you look at the bunker you're behind, as long as that's roughly at the opps too
+  const a=Math.atan2(-uy,-ux);p.look=a+clamp(adiff(Math.atan2(b.y-p.y,b.x-p.x),a),-.45,.45)}}
+// down behind the bunker you're at, from the first moment
+function getDown(p){const b=bunkerBy(p);if(p.tuck){p.low=true;p.prone=p.tuck===2;p.auto=!p.prone;p.rest=p.st=p.tuck}else if(b&&b.type!=='start'&&b.h<5.7){p.low=p.auto=true;p.rest=p.st=p.ai?restStance(b):1}else return;p.ez=CE[p.st]}
 function spawnPlay(){if(paint)clearPaint();recapAt=null;recapSeen=false;faceField();pointT=0;balls=[];rec=[];TM=[[],[]];P=[];const[ys,yj]=play.you,mir=ys===1,X=x=>mir?150-x:x,m=MARK[opt.marker];
  // you are always on the near side: playing an opponent's spot turns the whole field around, since layouts are mirrored
  for(const s of[0,1]){const L=play.team[mir?1-s:s].map((q,j)=>({q,j}));if(!s)L.sort((a,b)=>(b.j===yj)-(a.j===yj));for(const{q,j}of L){const you=!s&&j===yj,p=mk(s,you&&!watch?null:brain(level(),TEAM[j]),P.length,q.at[1]);p.x=X(q.at[0]);p.y=q.at[1];p.x0=p.x;p.y0=p.y;p.nick='#'+(j+1);p.log=[];p.steps=q.steps.map(z=>({...z,to:z.to&&[X(z.to[0]),z.to[1]],gun:z.gun&&[X(z.gun[0]),z.gun[1]]}));kit(p,m);if(q.out){p.out=p.gone=true;p.outT=-99}P.push(p)}}
- for(const p of P){if(p.gone)continue;const b=bunkerBy(p);if(b&&b.type!=='start'&&b.h<5.7){p.low=p.auto=true;p.rest=p.st=p.ai?restStance(b):1;p.ez=CE[p.st]}if(play.kind!=='break')for(const e of foes(p))TM[p.side][e.i]={x:e.x,y:e.y,t:T}}
+ if(!watch&&play.kind!=='break')tuckIn(P[0]);
+ for(const p of P){if(p.gone)continue;getDown(p);if(play.kind!=='break')for(const e of foes(p))TM[p.side][e.i]={x:e.x,y:e.y,t:T}}
  for(const p of P)if(p.ai&&!p.gone){if(p.steps.length)p.ai.state='script';else settle(p,play.kind==='break')}
  const me=P[0],f=foes(me);if(placed()){for(const p of P)if(!p.gone){p.home=[p.x,p.y];if(p.side&&opt.prac!=='shoot'&&opt.prac!=='hold')p.ai.passive=true}for(const p of P)p.m.inf=true;for(const p of P)if(p.ai&&!p.gone)goHome(p)}
- if(play.kind!=='break'&&f.length){me.a=view.yaw=Math.atan2(f.reduce((n,e)=>n+e.y,0)/f.length-me.y,f.reduce((n,e)=>n+e.x,0)/f.length-me.x)}}
+ if(play.kind!=='break'&&f.length){me.a=view.yaw=me.tuck?me.look:Math.atan2(f.reduce((n,e)=>n+e.y,0)/f.length-me.y,f.reduce((n,e)=>n+e.x,0)/f.length-me.x)}}
 /* Practice from anywhere: you put both teams where you want them, and that is where everyone starts, and comes back to after a hit. */
 const placed=()=>!!play&&play.kind==='prac';let spots={};try{spots=JSON.parse(localStorage.getItem('dodgy:fps:spots')||'{}')}catch(e){spots={}}
-function goHome(p){const[x,y]=p.home;p.x=p.x0=x;p.y=p.y0=y;const b=bunkerBy(p);if(b&&b.type!=='start'&&b.h<5.7){p.low=p.auto=true;p.rest=p.st=p.ai?restStance(b):1;p.ez=CE[p.st]}
- const f=foes(p);if(f.length){p.a=Math.atan2(f.reduce((n,e)=>n+e.y,0)/f.length-y,f.reduce((n,e)=>n+e.x,0)/f.length-x);if(p===P[0])view.yaw=p.a}
+function goHome(p){const[x,y]=p.home;p.x=p.x0=x;p.y=p.y0=y;getDown(p);
+ const f=foes(p);if(f.length){p.a=Math.atan2(f.reduce((n,e)=>n+e.y,0)/f.length-y,f.reduce((n,e)=>n+e.x,0)/f.length-x);if(p.tuck)p.a=p.look;if(p===P[0])view.yaw=p.a}
  if(p.ai){p.ai.mem=null;p.ai.lane=null;if(p.side&&opt.prac==='still'){p.ai.state='still';p.ai.path=p.ai.node=null}else settle(p);p.ai.post=p.side&&opt.prac==='hold'?{x,y,a:p.a}:null}}
 function freshSpots(){const n=wasSize,q=fromReady(['sit','Practice',[[50,98],[50,16],[24,96],[24,20],[18,60]].slice(0,n),[[50,98],[50,16],[24,96],[24,20],[18,60]].slice(0,n)]);
  q.kind='prac';q.team.forEach((t,s)=>t.forEach((p,j)=>{if(p.out)p.at=[s?140-j*13:10+j*13,s?116:4]}));return q}

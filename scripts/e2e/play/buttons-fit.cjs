@@ -28,14 +28,18 @@ const check = (ok, m) => {
         for (const swap of [false, true])
           for (const peek of all ? [true] : [true, false])
             for (const tilting of [false, true]) {
-              const what = `${w} x ${h}, ${all ? 'all buttons' : 'fewer buttons'}${swap ? ', left-handed' : ''}${peek ? '' : ', Shoot doesn’t peek'}${tilting ? ', tilt on' : ''}`;
-              const { items, shown, lean } = await page.evaluate(`(()=>{opt.all=${all};opt.swap=${swap};opt.snap=${peek};tilt.on=${tilting};menu();hudTick(1);
+              const what = `${w} x ${h}, ${all ? 'all buttons' : 'fewer buttons'}${swap ? ', left-handed' : ''}${peek ? '' : ', Shoot doesn’t lean out'}${tilting ? ', tilt on' : ''}`;
+              const { items, shown, lean, spills } = await page.evaluate(`(()=>{opt.all=${all};opt.swap=${swap};opt.snap=${peek};tilt.on=${tilting};menu();hudTick(1);
                 const items=[],shown=[];
                 for(const id of['pause','vb','bR','score','mini','bZ','bL','bP','bD','bF']){const e=$(id),r=e.getBoundingClientRect();if(!r.width)continue;shown.push(id);
                   const round=getComputedStyle(e).borderRadius==='50%';items.push(round?{id,x:r.x+r.width/2,y:r.y+r.height/2,r:r.width/2}:{id,l:r.left,t:r.top,rt:r.right,b:r.bottom})}
                 const h=stickHome();items.push({id:'Run',x:h[0],y:h[1],r:stickR});
                 const lean=!opt.all&&tilt.on?false:!!opt.sideLean;if(lean)for(const s of[-1,1]){const q=leanSpot(s);items.push({id:'Lean'+s,x:q[0],y:q[1],r:18})}
-                return{items,shown,lean}})()`);
+                // each line of a round button's words has to stay inside its circle
+                const spills=[];for(const id of['bZ','bL','bP','bD','bF']){const e=$(id),r=e.getBoundingClientRect();if(!r.width)continue;const t=document.createRange();t.selectNodeContents(e);
+                  for(const q of t.getClientRects()){const x=Math.max(r.x+r.width/2-q.left,q.right-r.x-r.width/2),y=Math.max(r.y+r.height/2-q.top-3,q.bottom-3-r.y-r.height/2);if(Math.hypot(x,y)>r.width/2-3)spills.push(e.textContent)}}
+                return{items,shown,lean,spills}})()`);
+              check(!spills.length, `${what}: the words don’t fit on ${spills.join(', ')}`);
               const want = ['pause', 'bR', 'score', 'mini', 'bZ', 'bF', ...(all ? ['vb', 'bL', 'bP', 'bD'] : peek ? [] : ['bP'])];
               check(want.sort().join() === shown.sort().join(), `${what}: shows ${shown.join(', ')}`);
               const gap = (p, q) => {
