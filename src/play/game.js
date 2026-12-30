@@ -319,7 +319,7 @@ function crouchBox(side){for(const s of[0,1]){if(side!=null&&s!==side)continue;c
 /* You pick which of the five spots on the box you start from, while it counts down. It's kept for each team size, and a teammate who had it takes yours. */
 const boxKey=()=>'spot'+(drill?'D':opt.size),canSpot=()=>(phase==='look'||phase==='count')&&!play&&!watch&&!!P[0]&&P[0].box&&!P[0].ai;
 function pickSpot(k){if(!canSpot()||paused||opt[boxKey()]===k)return;const me=P[0],to=boxSpot(0,k)[1],put=(p,y)=>{p.y=p.y0=y},q=P.find(p=>p!==me&&!p.side&&Math.abs(p.y-to)<.5);
- if(q){put(q,me.y);const A=q.ai;if(A.node&&A.path)A.path=findPath(q.x,q.y,A.node.x,A.node.y)}
+ if(q){const A=q.ai;if(A.lane)A.lane.sy+=me.y-q.y;put(q,me.y);if(A.node&&A.path)A.path=findPath(q.x,q.y,A.node.x,A.node.y)}
  put(me,to);opt[boxKey()]=k;save();crouchBox(0);if(brk)brkStart();spotRow()}
 let spotK='';
 function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&Math.abs(p.y-boxSpot(0,j)[1])<.5)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
