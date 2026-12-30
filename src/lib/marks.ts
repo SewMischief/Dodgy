@@ -148,5 +148,5 @@ export function formatDates(start?: string, end?: string): string {
   return `${f(start, { month: 'short', day: 'numeric' })} – ${f(end, { month: 'short', day: 'numeric', year: 'numeric' })}`;
 }
 
-/** Lines without how they came in (Mark.got): to send, or to compare. */
-export const plainMarks = (marks: Mark[] = []): Mark[] => marks.map(({ got: _got, ...m }) => m);
+/** Lines without how and when they came in (Mark.got): to compare, or for a team plan. */
+export const plainMarks = (marks: Mark[] = []): Mark[] => marks.map(({ got: _got, at: _at, ...m }) => m);

@@ -51,7 +51,7 @@ function thingsOn(l: Layout): string[] {
       Object.entries({ orientation, over, name, name2, nameAt, pub, air, body, cap }).filter(([, v]) => v).map((e) => JSON.stringify([typeId, Math.round(x * 10), Math.round(y * 10), ...e])),
     ),
     ...cleanZones(l.zones).map(text),
-    ...cleanMarks(l.marks).map(({ locked: _locked, ...m }) => text(m)),
+    ...cleanMarks(l.marks).map(({ locked: _locked, at: _at, ...m }) => text(m)),
     ...cleanNotes((l.notes ?? []).filter((n) => n.team)).map((n) => 'note ' + n.text),
     ...Object.entries(cleanEvent(l.event) ?? {}).filter(([, v]) => v).map((e) => JSON.stringify(e)),
   ];

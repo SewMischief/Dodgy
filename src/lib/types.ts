@@ -111,6 +111,8 @@ export interface Mark {
   by?: string;
   /** How it was drawn when it came in a file (drawnOf), so a newer one can take its place while nobody moved it here. Stays on the device. */
   got?: string;
+  /** When it was last drawn, moved, or renamed, on any device: an older file never takes the place of a newer line. */
+  at?: number;
 }
 
 /** Tournament details for a layout file (each tournament gets its own layout). */

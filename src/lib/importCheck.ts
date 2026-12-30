@@ -89,13 +89,15 @@ export function cleanMarks(v: unknown): Mark[] {
     if (typeof m.name === 'string') mark.name = m.name.slice(0, 200);
     if (m.locked === true) mark.locked = true;
     if (typeof m.by === 'string' && m.by.trim()) mark.by = m.by.trim().slice(0, 60);
+    // A clock that's ahead would keep every later change out.
+    if (num(m.at, 1e13) && m.at > 0) mark.at = Math.min(m.at, Date.now());
     out.push(mark);
   }
   return out;
 }
 
 /** What's drawn, whoever drew it, and locked here or not. */
-export const drawnOf = (m: Mark) => JSON.stringify(cleanMarks([{ ...m, by: undefined, locked: undefined }]));
+export const drawnOf = (m: Mark) => JSON.stringify(cleanMarks([{ ...m, by: undefined, locked: undefined, at: undefined }]));
 /** Lines that came in a file, remembering how they came. */
 export const cameIn = (marks: Mark[]): Mark[] => marks.map((m) => ({ ...m, got: drawnOf(m) }));
 

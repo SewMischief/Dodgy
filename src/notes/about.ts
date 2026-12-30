@@ -1,5 +1,6 @@
 // What a quick note is about: a bunker, a shot, or a zone on a layout. Pure rules, tested in about.test.ts.
-import { layerInfo, plainMarks } from '../lib/marks.ts';
+import { sentMarks } from '../lib/layerShare';
+import { layerInfo } from '../lib/marks.ts';
 import type { BunkerType, Layout, LayoutNote, NoteAbout } from '../lib/types';
 import type { Breakout, BreakoutStep } from '../track/types';
 
@@ -65,7 +66,7 @@ export function cleanAbout(v: unknown): NoteAbout | undefined {
 }
 
 /** A layout as it may leave this device: with the team's notes, and never the ones just for you, or the event's own. */
-export const toShare = <L extends Pick<Layout, 'marks' | 'notes' | 'event'>>(l: L) => ({ ...l, marks: plainMarks(l.marks), notes: (l.notes ?? []).filter((n) => n.team), event: l.event && { ...l.event, notes: undefined } });
+export const toShare = <L extends Pick<Layout, 'marks' | 'notes' | 'event'>>(l: L) => ({ ...l, marks: sentMarks(l.marks), notes: (l.notes ?? []).filter((n) => n.team), event: l.event && { ...l.event, notes: undefined } });
 
 /** What's drawn in a step of a breakout. Anything new in a step is named here first: true goes along when it's sent. */
 const DRAWN: Record<keyof BreakoutStep, boolean> = { beat: true, x: true, y: true, path: true, shots: true, tx: true, ty: true, shooting: true, fire: true, burst: true };

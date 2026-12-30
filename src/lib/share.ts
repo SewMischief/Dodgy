@@ -1,10 +1,9 @@
 import type { Layout, LayoutNote, Mark } from './types';
 import { cameIn, cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
-import { plainMarks } from './marks';
 import type { Breakout } from '../track/types';
 import { newId } from './store';
 import { checkMade, made } from './version';
-import { creditMarks } from './layerShare';
+import { creditMarks, sentMarks } from './layerShare';
 import { breakoutToShare, toShare } from '../notes/about';
 
 // Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything anyone else may have:
@@ -136,7 +135,7 @@ export function mergeNotes(mine: LayoutNote[], incoming: LayoutNote[]): { notes:
 const LAYERS_KIND = 'dodgy-layers';
 
 export function layersFile(l: Layout, me: string): File {
-  const body = { v: 1, made: made(), kind: LAYERS_KIND, layout: l.name, marks: creditMarks(plainMarks(l.marks), me) };
+  const body = { v: 1, made: made(), kind: LAYERS_KIND, layout: l.name, marks: creditMarks(sentMarks(l.marks), me) };
   return new File([JSON.stringify(body, null, 2)], safeFileName(l.name) + '-layers.dodgy.json', { type: 'application/json' });
 }
 
