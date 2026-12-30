@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beamReach, canSee, coneOutline, freeColor, hiddenGround, OPP_COLORS, seenState, seesPoint, type Opp, type SightBlocker } from './sight.ts';
+import { beamReach, canSee, coneOutline, freeColor, hiddenGround, inPost, OPP_COLORS, seenState, seesPoint, type Opp, type SightBlocker } from './sight.ts';
 
 const w: Opp = { id: 'a', x: 20, y: 60, dir: 0, width: 90, pose: 'standing', on: true, color: OPP_COLORS[0] };
 const EYE = 5.3;
@@ -96,4 +96,11 @@ test('Fog and lit ground agree with the markers: a spot is in the open for your 
     if (open) seen++;
   }
   assert.ok(seen > 500);
+});
+
+test('An opp’s post isn’t drawn while you stand in it, as you do right after adding one', () => {
+  assert.equal(inPost(EYE, 0, EYE), true);
+  assert.equal(inPost(EYE, 0, 3), true); // crouched there
+  assert.equal(inPost(EYE, 2, EYE), false); // a step away
+  assert.equal(inPost(EYE, 0, 60), false); // from above the field
 });

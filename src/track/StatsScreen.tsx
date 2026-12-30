@@ -415,7 +415,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
               onClick={async () => {
                 const mine = inScope.flatMap((c) => c.copies.filter((x) => !x.imported));
                 if (!mine.length) {
-                  flash('No matches logged on this iPad in this view.');
+                  flash('No matches logged on this device in this view.');
                   return;
                 }
                 const r = await exportMatches(mine, tours);

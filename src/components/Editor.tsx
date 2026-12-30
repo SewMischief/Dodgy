@@ -100,10 +100,10 @@ interface Props {
   onBack: () => void;
   /** Open in the field walk (true) or the layout editor (false). Unset = walk if the layout has bunkers. */
   walk?: boolean;
-  onSection?: (walk: boolean) => void;
   /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
   review?: boolean;
-  onReview?: (on: boolean) => void;
+  /** Build, Walk, or Plan was opened from here. Called once for each change. */
+  onMode?: (m: SandboxMode) => void;
   /** Build, Walk, Plan, and Play, with the one field menu: what it lists, and what it can do to this field. */
   sandbox: FieldList;
   /** Opened from a slide (Slide-A): start on the spot it was taken from. */
@@ -114,7 +114,7 @@ interface Props {
 
 const NO_BUNKERS: PlacedBunker[] = [];
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox, spot, play }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, review = false, onMode, sandbox, spot, play }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   /** An event's field, on the Fields screen or an event page: it locks once saved. */
   const eventField = !!sandbox.event;
@@ -197,6 +197,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
+  /** Build has no flat field. It's put in behind the 3D only while its picture is made. */
+  const [flat, setFlat] = useState(false);
   /** The field's 3D view: where the middle of the screen and a finger land on the field. */
   const api3d = useRef<FieldEditApi | null>(null);
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
@@ -580,8 +582,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** The 2D layout as a picture, with the tournament name and dates on top. */
   const layoutPicture = async (): Promise<File | null> => {
     setSelected(null);
+    setFlat(true);
     await new Promise((r) => setTimeout(r, 50));
     const url = fieldRef.current?.picture(16);
+    setFlat(false);
     if (!url) return null;
     const framed = await framePicture(url, layout.event?.name || layout.name, [formatDates(layout.event?.start, layout.event?.end), layout.event?.place].filter(Boolean).join(' · '));
     return dataUrlToFile(framed, safeFileName(layout.name) + '-layout.png');
@@ -651,7 +655,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       setWxOpen(false);
     }
     setWalkState(toWalk);
-    onSection?.(toWalk);
   };
   const inWalk = walk === true;
   /**
@@ -677,9 +680,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const goFieldMode = (m: SandboxMode) => {
     if (m !== 'walk' && sandbox.copyFirst) return sandbox.copyFirst();
     if (m === 'make') {
-      if (inWalk) goSection(false);
+      if (!inWalk) return;
+      goSection(false);
       // A locked field stays where it is until the question is answered.
-      if (!locked) onReview?.(false);
+      if (!locked) onMode?.('make');
       return;
     }
     if (!inWalk) {
@@ -691,7 +695,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       setMode('edit');
       setNaming(false);
     }
-    onReview?.(m === 'walk');
+    onMode?.(m);
   };
   if (!fieldMake) api3d.current = null;
 
@@ -1094,7 +1098,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       <div className="editor-body">
         <main className="field-area">
-          {inWalk && <FieldCanvas
+          {(inWalk || flat) && <FieldCanvas
             ref={fieldRef}
             layout={layout}
             library={library}
@@ -1102,7 +1106,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             selected={noteOn ? { kind: noteOn.kind === 'shot' ? 'mark' : noteOn.kind, id: noteOn.id } : cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
             sight={sight}
-            sim={view3d ? null : sim}
+            sim={view3d || fieldMake ? null : sim}
             simBlockers={simBlockers}
             onSim={(s, final) => setSim(layoutId, s, final)}
             pubLabels={pubNames}
@@ -1174,7 +1178,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <NameControls
                 item={selBunker}
                 autoFocus
-                hint={`Name it (e.g. Viper) · ${selType.name}`}
+                hint={`Name it (e.g. Snake 1) · ${selType.name}`}
                 onChange={(patch) => nameEdit('bunkers', selBunker.id, patch)}
               />
               <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
@@ -1326,7 +1330,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               className="ss-item"
               onClick={() => {
                 closeDodgyMenu();
-                void (view3d && slide3d.current ? slide3d.current() : takeSlide());
+                void (slide3d.current ?? takeSlide)();
               }}
             >
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
@@ -1465,7 +1469,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             setSight(null);
             setWxOpen(false);
             setWalkState(false);
-            onSection?.(false);
+            onMode?.('make');
           }}
           onClose={() => setAsking(false)}
         />

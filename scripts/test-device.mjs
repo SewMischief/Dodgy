@@ -6,10 +6,18 @@ import { register } from 'node:module';
 register(
   'data:text/javascript,' +
     encodeURIComponent(`export async function resolve(s, c, next) {
+  if (s === 'virtual:pwa-register') return { url: 'data:text/javascript,export const registerSW = (o) => globalThis.pwa(o)', shortCircuit: true };
   try { return await next(s, c); } catch (e) { if (s.startsWith('.') && !/\\.[a-z]+$/.test(s)) return next(s + '.ts', c); throw e; }
 }
 export async function load(u, c, next) { return next(u, u.endsWith('.json') ? { ...c, importAttributes: { type: 'json' } } : c); }`),
 );
+
+/** The offline copy (src/lib/update.ts): `arrive()` is a new version finishing its download, `restarts` counts how often one went in. */
+export const newVersion = { arrive: () => {}, restarts: 0 };
+globalThis.pwa = (o) => {
+  newVersion.arrive = o.onNeedRefresh;
+  return async () => void newVersion.restarts++;
+};
 
 const saved = new Map();
 /** Set to a number to refuse any setting longer than that, as a full device does. */

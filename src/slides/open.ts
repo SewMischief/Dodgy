@@ -1,8 +1,10 @@
 // Opening what a teammate sent (Slide-A): a pack (slides plus the layout file), one slide, or a layout file.
-// Layout files are added to Fields (once: a layout already here is used, not copied again). Each slide's QR code
-// says which layout and where the camera stood, so the first slide opens on its spot.
+// Layout files are added to Fields (once: a field that already has everything in the file is used, not copied again).
+// Each slide's QR code says which layout and where the camera stood, so the first slide opens on its spot.
+import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from '../lib/importCheck';
 import { addSentBreakouts, codeToLayout } from '../lib/share';
 import { loadLayout, saveLayout } from '../lib/store';
+import type { Layout } from '../lib/types';
 import { listFields } from '../sandbox/store';
 import { layoutKey, textToSpot, type Spot } from './spot';
 
@@ -31,14 +33,55 @@ export async function readSlide(file: Blob): Promise<Spot | null> {
   return null;
 }
 
-/** The field on this device that a slide was taken of: a free one if there is one, else (unless `free`) an event's. */
-export async function fieldFor(key: string, free = false): Promise<string | null> {
+/** The field on this device that a slide was taken of: a free one if there is one, else an event's. */
+export async function fieldFor(key: string): Promise<string | null> {
   const all = await listFields();
-  for (const f of free ? all.free : [...all.free, ...all.inEvents]) {
+  for (const f of [...all.free, ...all.inEvents]) {
     const l = await loadLayout(f.id);
     if (l && layoutKey(l) === key) return l.id;
   }
   return null;
+}
+
+/** Everything a layout has besides where its bunkers stand, one text for each thing. Ids don't count: a copy can have new ones. */
+function thingsOn(l: Layout): string[] {
+  const text = ({ id: _id, ...rest }: { id: string }) => JSON.stringify(rest);
+  return [
+    ...cleanBunkers(l.bunkers).flatMap(({ typeId, x, y, orientation, over, name, name2, nameAt, pub, air, body, cap }) =>
+      Object.entries({ orientation, over, name, name2, nameAt, pub, air, body, cap }).filter(([, v]) => v).map((e) => JSON.stringify([typeId, Math.round(x * 10), Math.round(y * 10), ...e])),
+    ),
+    ...cleanZones(l.zones).map(text),
+    ...cleanMarks(l.marks).map(({ locked: _locked, ...m }) => text(m)),
+    ...cleanNotes((l.notes ?? []).filter((n) => n.team)).map((n) => 'note ' + n.text),
+    ...Object.entries(cleanEvent(l.event) ?? {}).filter(([, v]) => v).map((e) => JSON.stringify(e)),
+  ];
+}
+
+/** Whether a field here already has everything in a file, so nothing is lost by opening it instead. */
+function hasAll(mine: Layout, file: Layout): boolean {
+  if (layoutKey(mine) !== layoutKey(file)) return false;
+  const here = new Set(thingsOn(mine));
+  const sent = thingsOn(file);
+  return sent.length ? sent.every((t) => here.has(t)) : mine.name === file.name;
+}
+
+/**
+ * The field to open for a layout someone sent: it's added to Fields, unless one there already has everything in it. It's
+ * theirs to look at, so an event's own field never stands in for it, and it never changes one of yours. Its breakouts
+ * come in next (addSentBreakouts), beside any that field has.
+ */
+export async function openSent(file: Layout): Promise<string> {
+  const { free } = await listFields();
+  for (const f of free) {
+    const l = await loadLayout(f.id);
+    if (l && hasAll(l, file)) return l.id;
+  }
+  const taken = new Set(free.map((f) => f.name));
+  const base = file.name.replace(/ \(\d+\)$/, '');
+  let name = file.name;
+  for (let n = 2; taken.has(name); n++) name = `${base} (${n})`;
+  await saveLayout({ ...file, name });
+  return file.id;
 }
 
 export interface Opened {
@@ -53,20 +96,20 @@ const isLayoutFile = (f: File) => /\.json$/i.test(f.name) || f.type === 'applica
 
 /** Opens a pack, slides, or layout files, in any mix. */
 export async function openFiles(files: File[]): Promise<Opened> {
-  let firstLayout: string | undefined;
+  const sent: Array<{ id: string; key: string }> = [];
+  let error: string | undefined;
   for (const f of files.filter(isLayoutFile)) {
-    let l;
-    const text = await f.text();
+    let l, text;
     try {
+      text = await f.text();
       l = codeToLayout(text);
-    } catch {
+    } catch (e) {
+      error ??= (e as Error).message;
       continue;
     }
-    // A layout file someone sent is theirs to look at, so it's never swapped for an event's own field.
-    const have = await fieldFor(layoutKey(l), true);
-    if (!have) await saveLayout(l);
-    await addSentBreakouts(have ?? l.id, text);
-    firstLayout ??= have ?? l.id;
+    const id = await openSent(l);
+    await addSentBreakouts(id, text);
+    sent.push({ id, key: layoutKey(l) });
   }
   let spot: Spot | null = null;
   for (const f of files.filter((x) => !isLayoutFile(x))) {
@@ -74,10 +117,11 @@ export async function openFiles(files: File[]): Promise<Opened> {
     if (spot) break;
   }
   if (spot) {
-    const id = await fieldFor(spot.key);
+    // A pack's slide opens on the pack's own layout, with its lines, not on another field with the same bunkers.
+    const id = sent.find((s) => s.key === spot.key)?.id ?? (await fieldFor(spot.key));
     if (id) return { id, spot };
-    if (!firstLayout) return { error: "This slide's layout isn't on this device yet. Pick the layout file from the pack too (it ends in .json)." };
+    if (!sent.length) return { error: "This slide's layout isn't on this device yet. Pick the layout file from the pack too (it ends in .json)." };
   }
-  if (firstLayout) return { id: firstLayout };
-  return { error: files.some((x) => !isLayoutFile(x)) ? "That picture isn't a field slide (no code on it)." : 'That file is not a field layout.' };
+  if (sent.length) return { id: sent[0].id };
+  return { error: error ?? "That picture isn't a field slide (no code on it)." };
 }

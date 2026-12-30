@@ -1353,6 +1353,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           for (const m of world.pickables) m.updateMatrix();
           logoRef.current.follow();
         }
+        sight.lookFrom(cam);
         renderer.render(world.scene, camera);
         drawMini();
         bubbleSync.current();

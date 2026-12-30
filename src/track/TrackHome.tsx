@@ -206,7 +206,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
       {toDelete && (
         <Confirm
           title="Delete tournament?"
-          message={`“${toDelete.name}” and its rosters will be removed from this iPad. Its matches stay in Stats.`}
+          message={`“${toDelete.name}” and its rosters will be removed from this device. Its matches stay in Stats.`}
           okLabel="Delete"
           danger
           onOk={async () => {
@@ -304,7 +304,7 @@ export function StaffSheet({ prefs, onPrefs, onClose }: { prefs: TrackPrefs; onP
     setName('');
   };
   return (
-    <Sheet title="Who is logging on this iPad?" onClose={onClose}>
+    <Sheet title="Who is logging on this device?" onClose={onClose}>
       <p className="muted small">Every entry is labeled with your name, so logs from several staff can be combined later. No password.</p>
       <div className="chips">
         {prefs.staff.map((s) => (

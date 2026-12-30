@@ -8,10 +8,11 @@ import { savedWhen } from '../components/LayoutsScreen';
 import { deleteLayout, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { addSentBreakouts, codeToLayout, shareLayoutFile } from '../lib/share';
 import { textToSpot, type Spot } from '../slides/spot';
-import { fieldFor, openFiles } from '../slides/open';
+import { fieldFor, openFiles, openSent } from '../slides/open';
 import { loadAllEvents, moveLayout } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import type { BunkerType, Settings } from '../lib/types';
+import { showDrawn } from '../lib/marks';
 import { defaultIn, setDefaultLayout, stopDefault, useDefaultLayoutId } from '../lib/defaultLayout';
 import { TEAM_DEFAULT } from '../lib/teamDefault';
 import FieldThumb from './FieldThumb';
@@ -100,6 +101,13 @@ export default function SandboxScreen({
     });
   };
 
+  /** Opens a layout someone sent, with everything drawn on it showing. */
+  const goSent = async (id: string, spot?: Spot) => {
+    const l = await loadLayout(id);
+    if (l) onSettings(showDrawn(l, settings));
+    go(id, 'walk', spot);
+  };
+
   /** Deletes a field and its 3D picture; an example goes back to how it came. */
   const remove = async (id: string) => {
     await deleteLayout(id);
@@ -129,7 +137,7 @@ export default function SandboxScreen({
   if (!open)
     return (
       <>
-        <Shelf fields={lists.free} eventFields={lists.inEvents} onOpen={go} refresh={refresh} onRemove={remove} examples={examples} />
+        <Shelf fields={lists.free} eventFields={lists.inEvents} onOpen={go} onSent={(id, spot) => void goSent(id, spot)} refresh={refresh} onRemove={remove} examples={examples} />
         {linkNote && (
           <Sheet title="Open a slide" onClose={() => setLinkNote('')}>
             <p>{linkNote}</p>
@@ -172,8 +180,7 @@ export default function SandboxScreen({
             onBack={() => setOpen(null)}
             walk={open.mode !== 'make'}
             review={open.mode === 'walk'}
-            onSection={(walk) => go(open.id, walk ? 'plan' : 'make')}
-            onReview={(on) => go(open.id, on ? 'walk' : open.mode === 'make' ? 'make' : 'plan')}
+            onMode={(m) => go(open.id, m)}
             sandbox={{
               up,
               fields: lists.free,
@@ -219,7 +226,7 @@ function HeroPicture({ id }: { id: string }) {
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
 /** The shelf (Home-B): the default layout or your last field big with Build, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
-function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { fields: LayoutSummary[]; eventFields: EventField[]; onOpen: OpenField; refresh: () => void; onRemove: (id: string) => Promise<void>; examples?: Examples }) {
+function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, examples }: { fields: LayoutSummary[]; eventFields: EventField[]; onOpen: OpenField; onSent: (id: string, spot?: Spot) => void; refresh: () => void; onRemove: (id: string) => Promise<void>; examples?: Examples }) {
   const isExample = (id: string) => !!examples?.has(id);
   const tryCopy = (id: string) => void copyToSandbox(id).then((copy) => copy && onOpen(copy, 'make'));
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -248,11 +255,10 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
   };
   const finishImport = async (text: string) => {
     try {
-      const l = codeToLayout(text);
-      await saveLayout(l);
-      await addSentBreakouts(l.id, text);
+      const id = await openSent(codeToLayout(text));
+      await addSentBreakouts(id, text);
       setImporting(false);
-      onOpen(l.id, 'walk');
+      onSent(id);
     } catch (e) {
       setImportError(e instanceof Error ? e.message : 'Could not read that field.');
     }
@@ -384,7 +390,7 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
                 <span><b>Copy an event field</b><span className="muted">A field from one of your events</span></span>
               </button>
             )}
-            <button className="sb-start" onClick={start(() => setImporting(true))}>
+            <button className="sb-start" onClick={start(() => { setImportError(''); setImporting(true); })}>
               <span className="sb-start-icon">{LINE_ICON.import}</span>
               <span><b>Import</b><span className="muted">A pack, slide, or layout someone sent you</span></span>
             </button>
@@ -472,7 +478,7 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
               const r = await openFiles(files);
               if (r.id) {
                 setImporting(false);
-                onOpen(r.id, 'walk', r.spot);
+                onSent(r.id, r.spot);
               } else setImportError(r.error ?? 'Could not open that.');
             }}
           />

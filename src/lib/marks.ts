@@ -29,6 +29,14 @@ export function plainShow(s: Settings): Settings {
 export const SHOW_DEFAULTS = { zones: false, names: true };
 export const shows = (s: Settings, what: 'zones' | 'names') => s.show?.[what] ?? SHOW_DEFAULTS[what];
 
+/** For a layout someone sent: the switches that show everything drawn on it, whatever was hidden before. */
+export function showDrawn(l: Pick<Layout, 'marks' | 'zones'>, s: Settings): Partial<Settings> {
+  return {
+    ...(l.marks?.length && { layers: { ...s.layers, ...Object.fromEntries(l.marks.map((m) => [m.layer, true])) } }),
+    ...(l.zones.length && { show: { ...s.show, zones: true } }),
+  };
+}
+
 export const GUN_HEIGHT = 4;
 
 /**

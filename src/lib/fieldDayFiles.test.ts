@@ -29,3 +29,10 @@ test('Field Day menu has a Home bubble that goes to the fields shelf', () => {
   const app = readFileSync(new URL('../field/FieldApp.tsx', import.meta.url), 'utf8');
   assert.match(app, /open: 'shelf'/);
 });
+
+// Field Day was rebuilt every hour with nothing new in it. The build's own time was in its code, so each one was a new
+// version, and everyone's app went and got it (Dec 29).
+test('building the same code again makes the same version', () => {
+  assert.doesNotMatch(cfg, /new Date\(\)|Date\.now/);
+  assert.match(cfg, /const built = new Date\(execFileSync\('git', \['log', '-1', '--format=%cI'\]/);
+});

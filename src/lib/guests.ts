@@ -1,4 +1,5 @@
 import { UPRISING } from '../track/uprising.ts';
+import { HELD, ME, NAMED } from './whoOpened.ts';
 
 /**
  * Dodgy's lock, with no passwords. For now any name opens it (Goldy, Dec 26: "allow people in for the time being").
@@ -12,9 +13,6 @@ export const ANYONE = true as boolean;
  * a hold, this device stays open.
  */
 export const HOLD_MS = 3_000;
-const ME = 'dodgy:guest';
-const HELD = 'held-logo';
-const NAMED = 'name';
 
 export const NAMES: readonly string[] = [...UPRISING.players, ...UPRISING.coaches, ...UPRISING.staff];
 
@@ -34,16 +32,6 @@ export function isOpen(store: Pick<Storage, 'getItem'>, anyone = ANYONE): boolea
     return me?.key === HELD || (me?.key === NAMED && (anyone || NAMES.includes(me.name ?? '')));
   } catch {
     return false;
-  }
-}
-
-/** The name this device was opened with, if it was a name and not a hold. */
-export function nameTyped(store: Pick<Storage, 'getItem'>): string | undefined {
-  try {
-    const me = JSON.parse(store.getItem(ME) ?? 'null') as { key?: string; name?: string } | null;
-    return (me?.key === NAMED && me.name) || undefined;
-  } catch {
-    return undefined;
   }
 }
 

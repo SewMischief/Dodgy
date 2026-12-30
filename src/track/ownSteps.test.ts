@@ -294,7 +294,7 @@ test('Undo names Set, and finds the player a change was about', () => {
 test('only a file with these points needs the new Dodgy', () => {
   assert.equal(made([], [game([point()])]).data, 3);
   assert.equal(made([], [game([{ ...point(), steps: undefined }])]).data, 1);
-  assert.throws(() => checkMade({ made: made([], [game([point()])]) }, 2), /newer Dodgy/);
+  assert.throws(() => checkMade({ made: made([], [game([point()])]) }, 2), /newer version/);
 });
 
 test('where someone stands goes by their steps, even if close-out was marked and taken back', () => {

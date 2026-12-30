@@ -9,6 +9,7 @@ import { APP_NAME, LOGO_UPLOADS } from '../lib/solo';
 import type { BunkerType, PlacedBunker } from '../lib/types';
 import type { MenuPage } from '../sandbox/FieldMenu';
 import { Ic } from '../lib/lineIcons';
+import { teamLogos } from './useLogos';
 
 /** What's open: the list, one bunker, or a logo being added or changed. */
 export type LogosAt = { at: 'list'; say?: string } | { at: 'bunker'; id: string } | { at: 'add'; picture: HTMLCanvasElement; plain: boolean; name: string } | { at: 'mine'; logo: LogoPic };
@@ -140,7 +141,7 @@ function useHere() {
   return here;
 }
 
-const sendLogo = (l: LogoPic) => import('../lib/teamLogos').then((t) => t.shareLogo(l)).catch(() => 'Couldn’t reach the team’s app. Try again with signal.');
+const sendLogo = (l: LogoPic) => teamLogos!().then((t) => t.shareLogo(l)).catch(() => 'Couldn’t reach the team’s app. Try again with signal.');
 
 function Add({ go, onPicks, pics, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
   const [name, setName] = useState(from.name);
@@ -227,7 +228,7 @@ function Mine({ go, onOwn, logo }: Props & { logo: LogoPic }) {
     else go({ at: 'list' });
   };
   const named = { ...logo, name: name.trim() || logo.name };
-  const remove = () => (logo.team ? import('../lib/teamLogos').then((t) => t.removeLogoForTeam(logo.id)) : dropOwnLogo(logo.id));
+  const remove = () => (logo.team ? teamLogos!().then((t) => t.removeLogoForTeam(logo.id)) : dropOwnLogo(logo.id));
   return (
     <>
       <div className="lg-seen" style={{ background: palette.body }}><img src={logo.url} alt="" /></div>

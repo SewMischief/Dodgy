@@ -3,9 +3,9 @@
 // place that calls used() checks SOLO.
 //
 // Nothing waits on this and nothing shows if it fails. A day with no signal stays on this device and goes out later.
-import { nameTyped } from './guests.ts';
 import { LOGISTICS } from './logistics.ts';
 import { RELEASE } from './version.ts';
+import { nameTyped } from './whoOpened.ts';
 
 /** The server's list (team-logistics, src/usage.js). It leaves out any it doesn't know. */
 export type Section = 'Home' | 'Prep' | 'Scout' | 'Review' | 'Library' | 'Fields' | 'Build' | 'Walk' | 'Plan' | 'Play' | 'Rules' | 'Team' | 'Profile';
