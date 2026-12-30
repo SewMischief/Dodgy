@@ -71,6 +71,10 @@ test("a point's true length: game clock first, else the video's start and end", 
   assert.equal(pointSeconds({ ...blank(), stream: 600, streamEnd: 652 }), 52);
   assert.equal(pointSeconds({ ...blank(), stream: 600 }), undefined);
   assert.equal(pointSeconds({ ...blank(), stream: 600, streamEnd: 590 }), undefined, 'end before start is a typo, not a time');
+  const late = { ...blank(), beats: [1, 0, 0] as [number, number, number], clock: { '0:1': 2000, end: 2000 + 25 * 60000 } };
+  assert.equal(pointSeconds(late), undefined, 'its result was tapped long after it ended');
+  assert.equal(pointSeconds({ ...late, stream: 600, streamEnd: 652 }), 52);
+  assert.equal(beatSeconds(late, [{ phase: 0, beat: 1 }]), undefined);
 });
 
 test('a percent needs 5 sightings from 2 games', () => {

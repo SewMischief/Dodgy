@@ -57,3 +57,21 @@ test('new points start on the pit side, and change ends only after a scored poin
   assert.equal(newPoint(match(pt('left', 'none'))).sideA, 'left');
   assert.equal(newPoint(match(pt('left', 'B'))).sideA, 'right');
 });
+
+test('the same players again after a point that started short: the team is back to five', () => {
+  const five = ['a1', 'a2', 'a3', 'a4', 'a5'];
+  const four = five.slice(0, 4);
+  const on = (lineupA: string[], shortA?: number): Point => ({ ...pt('left', 'A'), lineupA, shortA });
+  const next = (...points: Point[]) => newPoint(match(...points), points.at(-1)).lineupA;
+  assert.deepEqual(next(on(five), on(four, 1)), five);
+  assert.deepEqual(next(on(five), on(['a1', 'a2', 'a4', 'a5'], 1)), five, 'whoever sat out');
+  assert.deepEqual(next(on(five), on(four, 1), on(five.slice(0, 3), 2)), five, 'after two short points');
+  // Someone else came on, or nobody saw who played before: the fifth isn't known, and isn't made up.
+  assert.deepEqual(next(on(five), on(['a1', 'a2', 'a3', 'a9'], 1)), ['a1', 'a2', 'a3', 'a9', '?1']);
+  assert.deepEqual(next(on(four, 1)), [...four, '?1']);
+  assert.deepEqual(next(on(five), on([...four.slice(0, 3), '?1'], 1)), [...four.slice(0, 3), '?1', '?2']);
+  // Four with no penalty is what the scout picked. New players start empty, and a line picked for the next point stays.
+  assert.deepEqual(next(on(five), on(four)), four);
+  assert.deepEqual(newPoint(match(on(five), on(four, 1))).lineupA, []);
+  assert.deepEqual(newPoint(match(on(five), on(four, 1)), { ...on(['a1', 'a6', 'a7', 'a8', 'a9']) }).lineupA, ['a1', 'a6', 'a7', 'a8', 'a9']);
+});
