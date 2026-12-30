@@ -48,16 +48,16 @@ export async function serveDist(swap = () => undefined, { locked = false, dir = 
 /**
  * Opens Scout on a point with five players a side, from the first tournament that has a layout and two full teams. It's
  * a point begun before v3.89, with team moments, unless `fresh`: then it's ready for Start, and asks live or video.
- * A fresh one has the mark that Watch everyone left on the next point before v3.92.
+ * A fresh one has the mark that Watch everyone left on the next point before v3.92. `tour` picks another tournament.
  */
-export async function openRunningPoint(page, { fresh = false } = {}) {
-  await page.evaluate((fresh) => new Promise((done) => {
+export async function openRunningPoint(page, { fresh = false, tour } = {}) {
+  await page.evaluate(({ fresh, tour }) => new Promise((done) => {
     const o = indexedDB.open('keyval-store');
     o.onsuccess = () => {
       const st = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
       const r = st.get('track:tournaments');
       r.onsuccess = () => {
-        const t = r.result.find((x) => x.layoutId && x.teams.filter((tm) => tm.players.length >= 5).length >= 2);
+        const t = r.result.find((x) => (tour ? x.id === tour : x.layoutId && x.teams.filter((tm) => tm.players.length >= 5).length >= 2));
         const [ta, tb] = t.teams.filter((tm) => tm.players.length >= 5);
         const ids = (tm) => tm.players.slice(0, 5).map((p) => p.id);
         const head = { id: 'fit', key: 'fit', tournamentId: t.id, teamA: ta.id, teamB: tb.id, createdAt: 1, updatedAt: 1 };
@@ -66,7 +66,7 @@ export async function openRunningPoint(page, { fresh = false } = {}) {
         g.onsuccess = () => { st.put([...(g.result || []), head], 'track:matches'); done(); };
       };
     };
-  }), fresh);
+  }), { fresh, tour });
   await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'match', id: 'fit' }, title: 'Track' })));
   await page.reload();
 }

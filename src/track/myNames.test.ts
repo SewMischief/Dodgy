@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nameMine, tagsOf } from './myNames.ts';
+import '../../scripts/test-device.mjs';
+
+const { nameMine, tagsOf } = await import('./myNames.ts');
 
 const b = (id: string, x: number, more = {}) => ({ id, typeId: 'can', x, y: 10, rot: 0, orientation: 'upright' as const, ...more });
 

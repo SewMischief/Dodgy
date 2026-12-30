@@ -1,4 +1,4 @@
-import { del, get, set, update } from 'idb-keyval';
+import { createStore, del, get, promisifyRequest, set, update } from 'idb-keyval';
 import type { Breakout, Match, Tournament, TrackPrefs } from './types';
 import { loadLayout } from '../lib/store';
 import { marksOf } from '../lib/marks';
@@ -6,6 +6,7 @@ import { dropOldFields } from './oldFields';
 import { PRACTICE_ID } from './liveGame';
 import { type Span, spansOf } from './sameGame';
 import { keepPast, leftOf } from './takenOff';
+import { forget, keep, saving, waitingFor, waitingIn } from './unsaved';
 
 // Everything stays on this device (IndexedDB) so tracking works with no signal.
 const K_TOURS = 'track:tournaments';
@@ -13,6 +14,9 @@ const K_MATCH_INDEX = 'track:matches';
 const K_PREFS = 'track:prefs';
 const matchKey = (id: string) => `track:match:${id}`;
 const breakoutKey = (layoutId: string) => `track:breakouts:${layoutId}`;
+
+/** Where all of this is kept, for saving two things in one step. */
+export const box = createStore('keyval-store', 'keyval');
 
 export interface MatchSummary {
   id: string;
@@ -117,11 +121,13 @@ export async function listMatches(practice = false): Promise<MatchSummary[]> {
     idx = await Promise.all(idx.map(async (s) => (s.v === SUMMARY_V ? s : (await loadMatch(s.id).then((m) => m && summarize(m))) ?? { ...s, v: SUMMARY_V })));
     await set(K_MATCH_INDEX, idx);
   }
+  const late = waitingIn<Match>(matchKey(''));
+  if (late.length) idx = [...idx.filter((s) => !late.some((m) => m.id === s.id)), ...late.map(summarize)];
   return idx.filter((m) => practice || m.tournamentId !== PRACTICE_ID).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function loadMatch(id: string): Promise<Match | undefined> {
-  return (await get(matchKey(id))) as Match | undefined;
+  return waitingFor<Match>(matchKey(id)) ?? ((await get(matchKey(id))) as Match | undefined);
 }
 
 export async function loadMatches(ids: string[]): Promise<Match[]> {
@@ -133,13 +139,21 @@ export async function loadMatches(ids: string[]): Promise<Match[]> {
   return out;
 }
 
+/** In one step, so two games saved at once both stay in the list. */
 export async function saveMatch(m: Match): Promise<void> {
-  await set(matchKey(m.id), m);
-  const idx = ((await get(K_MATCH_INDEX)) as MatchSummary[] | undefined) ?? [];
-  await set(K_MATCH_INDEX, [...idx.filter((s) => s.id !== m.id), summarize(m)]);
+  const save = box('readwrite', (all) => {
+    all.put(m, matchKey(m.id));
+    const idx = all.get(K_MATCH_INDEX) as IDBRequest<MatchSummary[] | undefined>;
+    idx.onsuccess = () => all.put([...(idx.result ?? []).filter((s) => s.id !== m.id), summarize(m)], K_MATCH_INDEX);
+    return promisifyRequest(all.transaction);
+  });
+  await saving(matchKey(m.id), save);
 }
+/** Saves the game being scouted. On a device that's out of room it waits (unsaved.ts). Says whether it's in. */
+export const keepMatch = (m: Match) => keep(matchKey(m.id), m, saveMatch);
 
 export async function deleteMatch(id: string): Promise<void> {
+  forget(matchKey(id));
   await del(matchKey(id));
   const idx = await scouted();
   await set(K_MATCH_INDEX, idx.filter((s) => s.id !== id));
@@ -177,6 +191,10 @@ export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise
   await set(breakoutKey(layoutId), list.filter((b) => !isPlanBreakout(b)));
 }
 
+/** Adds a game's breakouts to the saved ones. They wait for room too. */
+export const addBreakouts = (layoutId: string, made: Breakout[]) =>
+  keep(`${breakoutKey(layoutId)}:${made[0].id}`, made, () => update<Breakout[]>(breakoutKey(layoutId), (all = []) => [...all.filter((b) => !made.some((x) => x.id === b.id)), ...made]));
+
 /** A copied field gets the breakouts saved with the first one, as its own. */
 export async function copyBreakouts(from: string, to: string): Promise<void> {
   const list = (await loadBreakouts(from)).filter((b) => !isPlanBreakout(b));
@@ -184,9 +202,8 @@ export async function copyBreakouts(from: string, to: string): Promise<void> {
 }
 
 export async function loadPrefs(): Promise<TrackPrefs> {
-  return ((await get(K_PREFS)) as TrackPrefs | undefined) ?? { staff: [] };
+  return waitingFor<TrackPrefs>(K_PREFS) ?? ((await get(K_PREFS)) as TrackPrefs | undefined) ?? { staff: [] };
 }
 
-export async function savePrefs(p: TrackPrefs): Promise<void> {
-  await set(K_PREFS, p);
-}
+export const savePrefs = (p: TrackPrefs): Promise<void> => saving(K_PREFS, set(K_PREFS, p));
+export const keepPrefs = (p: TrackPrefs) => keep(K_PREFS, p, savePrefs);

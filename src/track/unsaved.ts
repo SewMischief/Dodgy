@@ -1,0 +1,87 @@
+// What's scouted while the device is out of room. Until Dec 30 Scout went on as if it were saved, and closing Dodgy lost
+// all of it. Now what can't be saved waits here, the newest of each thing, and is tried again until it's in. Meanwhile
+// Scout reads it from here, and says so (NOT_SAVED) for as long as any of it waits.
+import { useSyncExternalStore } from 'react';
+import { wouldLose } from '../lib/wouldLose';
+
+export const NOT_SAVED = 'Not saved. This device may be out of room';
+const AGAIN_MS = 5000;
+
+interface Wait {
+  value: unknown;
+  save: () => Promise<unknown>;
+  /** It didn't go in, so far. */
+  failed?: boolean;
+}
+/** By what it is, like one game. What's on its way in is here too. */
+const waiting = new Map<string, Wait>();
+const seen = new Set<() => void>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+let trying = false;
+
+/** Something couldn't be saved, and still isn't. */
+export const isUnsaved = () => [...waiting.values()].some((w) => w.failed);
+const subscribe = (f: () => void) => {
+  seen.add(f);
+  return () => void seen.delete(f);
+};
+export const useUnsaved = () => useSyncExternalStore(subscribe, isUnsaved);
+
+function tell() {
+  // A new version of Dodgy waits too: its restart would lose this.
+  wouldLose('unsaved', isUnsaved());
+  seen.forEach((f) => f());
+}
+
+/** The newest of something, if it isn't in yet. */
+export const waitingFor = <T>(key: string) => waiting.get(key)?.value as T | undefined;
+/** The same for everything whose key starts like this. */
+export const waitingIn = <T>(start: string) => [...waiting].filter(([key]) => key.startsWith(start)).map(([, w]) => w.value as T);
+
+/** It was deleted, or something newer is in. */
+export function forget(key: string) {
+  if (waiting.delete(key)) tell();
+}
+
+/** Saves something now, and says whether it's in. If not, it's tried again until it is, or until there's a newer one. */
+export function keep<T>(key: string, value: T, save: (value: T) => Promise<unknown>): Promise<boolean> {
+  const w: Wait = { value, save: () => save(value), failed: waiting.get(key)?.failed };
+  waiting.set(key, w);
+  return attempt(key, w);
+}
+
+async function attempt(key: string, w: Wait): Promise<boolean> {
+  try {
+    await w.save();
+  } catch {
+    w.failed = true;
+    timer ??= setTimeout(tryAgain, AGAIN_MS);
+    tell();
+    return false;
+  }
+  if (waiting.get(key) === w) forget(key);
+  // There's room again, maybe for the rest too.
+  void tryAgain();
+  return true;
+}
+
+/** One at a time: what fits goes in, and the rest is tried again later. */
+async function tryAgain() {
+  clearTimeout(timer);
+  timer = undefined;
+  if (trying) return;
+  trying = true;
+  for (const [key, w] of [...waiting]) if (w.failed && waiting.get(key) === w) await attempt(key, w);
+  trying = false;
+  if (isUnsaved()) timer ??= setTimeout(tryAgain, AGAIN_MS);
+}
+// Back from making room, or about to be put away.
+globalThis.document?.addEventListener('visibilitychange', () => void tryAgain());
+
+/** For a save made anywhere else. What waited for the same thing until now is older, so once this is in, it's done with. */
+export async function saving<T>(key: string, save: Promise<T>): Promise<T> {
+  const was = waiting.get(key);
+  const out = await save;
+  if (was && waiting.get(key) === was) forget(key);
+  return out;
+}

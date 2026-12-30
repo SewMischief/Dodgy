@@ -5,7 +5,8 @@ import { newVersion } from '../../scripts/test-device.mjs';
 
 const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 globalThis.document = doc as unknown as Document;
-const { holdUpdates, startUpdates, wouldLose } = await import('./update.ts');
+const { holdUpdates, startUpdates } = await import('./update.ts');
+const { wouldLose } = await import('./wouldLose.ts');
 const { addSlide, clearSlides } = await import('../slides/store.ts');
 
 startUpdates();

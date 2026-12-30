@@ -4,13 +4,13 @@ import { Circle, Line, Arrow } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout, newId } from '../lib/store';
-import { useKeep } from '../lib/update';
+import { useKeep } from '../lib/wouldLose';
 import { Sheet, TextPrompt, Toast } from '../components/Sheet';
 import { MenuDrop } from '../components/DodgyMenu';
 import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
-import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
+import { addBreakouts, keepMatch, loadBreakouts, loadMatch, loadTournaments } from './store';
 import { withNames } from './takenOff';
 import { PRACTICE_ID } from './liveGame';
 import BroadcastFields from './BroadcastFields';
@@ -42,6 +42,7 @@ import { StaffSheet } from './TrackHome';
 import { hintWords, splitCalls, type Ctx, type VoicePlayer } from './voice';
 import BunkerNames from './BunkerNames';
 import { loadMine, saveMine, tagsOf, type Mine } from './myNames';
+import { NOT_SAVED, useUnsaved } from './unsaved';
 import { numbered, spokenPlaces, withMine } from './voicePlaces';
 import { planTalk, withTalk, type PlanRow } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
@@ -116,7 +117,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [past, setPast] = useState<Match[]>([]);
   const [future, setFuture] = useState<Match[]>([]);
   const [pop, setPop] = useState<Popover | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  /** `saved`: it says something is saved, so it's never up while something isn't. */
+  const [toast, setToast] = useState<{ text: string; saved: boolean } | null>(null);
+  const unsaved = useUnsaved();
   const [live, setLive] = useState<{ key?: string; mode: Gesture['mode']; pts: number[]; shooting: boolean } | null>(null);
   const [ink, setInk] = useState<number[][]>([]);
   /** The selected player (tap them): marks drawn anywhere go to them, and the bar shows their actions. */
@@ -210,8 +213,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     };
   }, []);
 
-  const flash = (t: string) => {
-    setToast(t);
+  const flash = (text: string, saved = false) => {
+    setToast({ text, saved });
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2200);
   };
@@ -227,17 +230,17 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setFuture([]);
     setMatch(next);
     matchRef.current = next;
-    void saveMatch(next);
+    void keepMatch(next);
   }, []);
 
-  /** Game over (Plan B step 2): saved on this device first, then this game opens in Review. */
+  /** Game over (Plan B step 2): saved on this device first, then this game opens in Review. With no room to save it, Review says so. */
   const gameOver = async () => {
     const m = matchRef.current;
     if (!m) return;
     const next = { ...m, endedAt: Date.now(), updatedAt: Date.now() };
     matchRef.current = next;
     setMatch(next);
-    await saveMatch(next);
+    await keepMatch(next);
     setMenu(false);
     go({ name: 'stats', matchId: next.id, tourId: next.tournamentId, ended: true, back: { name: 'match', id: next.id } });
   };
@@ -259,7 +262,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setFuture([match, ...future]);
     setMatch(prev);
     matchRef.current = prev;
-    void saveMatch({ ...prev, updatedAt: Date.now() });
+    void keepMatch({ ...prev, updatedAt: Date.now() });
     if (pi >= prev.points.length) setPi(prev.points.length - 1);
   };
   const redo = () => {
@@ -270,7 +273,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setPast([...past, match]);
     setMatch(nxt);
     matchRef.current = nxt;
-    void saveMatch({ ...nxt, updatedAt: Date.now() });
+    void keepMatch({ ...nxt, updatedAt: Date.now() });
     // A point's end again: on to the next point, as the first time.
     if (nxt.points.length > match.points.length) {
       setPointSheet(false);
@@ -316,7 +319,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const next = { ...m, gameClock: c, points: m.points.map((p) => (isOwn(p) && p.started && !p.done && !p.film ? touchClock(p, m.gameClock, c) : p)) };
     matchRef.current = next;
     setMatch(next);
-    void saveMatch(next);
+    void keepMatch(next);
   };
   /** Flicked to a time: fixed live, or rewound; the field follows to the moment going on at that time. */
   const scrubTo = (ms: number) => {
@@ -983,7 +986,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     // A point still going asks how it ended, as a tap would.
     if (here0?.plan.winner && !point?.done) setEnding({ winner: here0.plan.winner });
     const n = (s: PlanRow['status']) => rows.filter((r) => r.status === s).length;
-    flash(`${[n('add') && `Added ${n('add')}`, n('fix') && `changed ${n('fix')}`].filter(Boolean).join(', ') || 'Notes saved'}`);
+    const did = [n('add') && `Added ${n('add')}`, n('fix') && `changed ${n('fix')}`].filter(Boolean).join(', ');
+    flash(did || 'Notes saved', !did);
     void endTalk(t, lines);
   };
   /** A note as a talk to check. Its calls wait for that, also when the game is left first. */
@@ -994,7 +998,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   };
   /** A typed general note goes through the same check, so fixes in it are offered too. */
   const typedNote = (n: GameNote) => {
-    if (!n.check) return flash('Saved');
+    if (!n.check) return flash('Saved', true);
     setTalks((ts) => [...ts, talkOf(n)]);
     setTalkOpen(true);
   };
@@ -1193,11 +1197,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       flash('No breakout moves logged yet this point.');
       return;
     }
-    const next = [...breakouts, ...made];
-    setBreakouts(next);
-    void saveBreakouts(lid!, next);
+    setBreakouts([...breakouts, ...made]);
+    void addBreakouts(lid!, made);
     setMenu(false);
-    flash(`Saved: ${made.map(breakoutTeam).join(' and ')}${isOwn(point) ? ', runs only' : ''}`);
+    flash(`Saved: ${made.map(breakoutTeam).join(' and ')}${isOwn(point) ? ', runs only' : ''}`, true);
   };
   const backToPicking = () => {
     setPoint((p) => {
@@ -1373,6 +1376,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         </div>
         )}
         {slim && slimRow}
+        {unsaved && <span className="bk-said on bad not-saved" role="status">{NOT_SAVED}</span>}
         {teamCol(other(leftK), 'right')}
         {pickOpen && (
           <PickPanel
@@ -1810,9 +1814,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         </MenuDrop>
       )}
       {naming && layout && (
-        <BunkerNames layout={layout} library={library} mine={mine} onMine={(m) => { setMine(m); saveMine(layout.id, m); }} onClose={() => setNaming(false)} />
+        <BunkerNames layout={layout} library={library} mine={mine} onMine={(m) => { setMine(m); void saveMine(layout.id, m); }} onClose={() => setNaming(false)} />
       )}
-      {noteOpen && <NoteSheet where={here()} onSaved={() => (setMenu(false), flash('Saved'))} onClose={() => setNoteOpen(false)} />}
+      {noteOpen && <NoteSheet where={here()} onSaved={() => (setMenu(false), flash('Saved', true))} onClose={() => setNoteOpen(false)} />}
       {generalNote && (
         <NoteSheet
           where={generalNote === 'match' ? { ...here(), pointId: '', phase: 0, beat: 0 } : here()}
@@ -1853,7 +1857,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       {staffOpen && <StaffSheet prefs={prefs} onPrefs={onPrefs} onClose={() => setStaffOpen(false)} />}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
       {/* The Out sheet says who's out itself, and the message would cover it. */}
-      <Toast text={pop?.kind === 'out' ? '' : toast} />
+      <Toast text={pop?.kind === 'out' || !toast || (toast.saved && unsaved) ? '' : toast.text} />
     </div>
   );
 }

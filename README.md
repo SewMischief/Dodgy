@@ -69,6 +69,7 @@ node scripts/e2e/profile.mjs                          # Import, storage meter, a
 node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
 node scripts/e2e/voice.mjs                            # hold to talk (fake mic), typed and attached notes, backups with or without clips
 node scripts/e2e/voicecheck.mjs                       # what the voice check offers, and calls not checked yet still wait, also when Dodgy closes the moment they show up
+node scripts/e2e/fulldevice.mjs                       # scouting on a device that's out of room: "Not saved" shows on every page, on no button, until all of it is in
 node scripts/e2e/idcheck.mjs                          # step 4 dry run: the ID move report, and nothing changes
 node scripts/e2e/ids.mjs                              # step 4: the ID move runs once with a safety copy; Undo and Redo; waits while Live
 node scripts/e2e/pbl.mjs                              # step 5: PBLeagues numbers (first 5 digits only), search, ask-first merges, Undo

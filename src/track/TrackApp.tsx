@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BunkerType } from '../lib/types';
 import type { TrackPrefs } from './types';
-import { loadPrefs, savePrefs } from './store';
+import { keepPrefs, loadPrefs } from './store';
 import TrackHome from './TrackHome';
 import TournamentScreen from './TournamentScreen';
 import MatchScreen from './MatchScreen';
@@ -40,7 +40,7 @@ export default function TrackApp({ library, start, title, onScreen, onExit }: { 
   const updatePrefs = (p: TrackPrefs) => {
     setPrefs(p);
     outdoorChanged(!!p.highContrast);
-    void savePrefs(p);
+    void keepPrefs(p);
   };
 
   const go = setScreen;
