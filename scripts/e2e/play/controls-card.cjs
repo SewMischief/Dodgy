@@ -121,13 +121,13 @@ async function device(browser, a, b) {
   check(Math.abs((await page.evaluate(PLACES)).run[0] - (a - mine.run[0])) <= 2 && !(await page.evaluate(LOOK)).length, `${name}: Swap thumbs mirrors them`);
   await page.evaluate('opt.swap=false;menu()');
 
-  // Removing one leaves the others following the settings: Peek comes back when Shoot or leaning stops doing its job
+  // Removing one leaves the others following the settings: Post Up comes back when Shoot or leaning stops doing its job
   await page.evaluate('BT=noChanges(false);opt.all=false;opt.snap=opt.sideLean=true;menu();setPause(true);setCard();openCtl()');
   await page.evaluate(`$('cc').style.pointerEvents='none'`); // on the smallest iPhone the card starts over some buttons
   await page.click('.rm[data-rm=bZ]');
   const peek = [];
   for (const [snap, lean] of [[true, true], [false, true], [true, false], [true, true]]) peek.push(await page.evaluate(`(opt.snap=${snap},opt.sideLean=${lean},menu(),!!btnSpot('bP')&&!btnSpot('bZ')&&!btnSpot('bL'))`));
-  check(peek.join() === 'false,true,true,false', `${name}: with Zoom removed, Peek still comes and goes with the settings: ${peek}`);
+  check(peek.join() === 'false,true,true,false', `${name}: with Zoom removed, Post Up still comes and goes with the settings: ${peek}`);
   await page.evaluate('opt.snap=false;menu();ctlUI()');
   await page.click('.rm[data-rm=bP]');
   check(!(await page.evaluate(`!!btnSpot('bP')`)), `${name}: and stays gone once you remove it yourself`);
