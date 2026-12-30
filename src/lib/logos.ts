@@ -18,15 +18,26 @@ export interface LogoPic {
   /** It went to the team from this device, so it stays here if someone else removes it for the team. */
   sent?: boolean;
 }
+/** The bunkers' look: the normal clean ones, worn, or worn with DBS logos (Goldy, Dec 29). */
+export const KITS = { normal: 'Normal', worn: 'Worn', dbs: 'Worn DBS' };
+export type Kit = keyof typeof KITS;
 /** What a field (or a whole event) wears. */
 export interface LogoPicks {
   /** Checked logos: mixed across the bunkers. */
   on: string[];
   /** Bunkers with a pick of their own, by bunker id: a logo, or NO_LOGO. */
   own: Record<string, string>;
+  /** The bunker kit picked for this field. With none, the theme decides. */
+  kit?: Kit;
 }
 export const NO_LOGO = 'none';
 export const NO_PICKS: LogoPicks = { on: [], own: {} };
+/** Worn DBS is the DBS theme's own. Any other theme has the normal one, until a field picks. */
+export const kitOf = (p: LogoPicks, look: string | undefined): Kit => p.kit ?? (look === 'dbs' ? 'dbs' : 'normal');
+/** Worn DBS comes with DBS logos, unless some are checked. A bunker keeps its own pick. */
+export const kitPicks = (p: LogoPicks, kit: Kit): LogoPicks => (kit === 'dbs' && !p.on.length ? { ...p, on: ['dbs'] } : p);
+/** Where the kit's own DBS logos go: the cans, the Maya temples, and the giant bricks (Goldy, Dec 29). */
+const KIT_WEARS = /^(can|maya|giantbrick)$/;
 /** The logos share one picture, so more of them means each is less sharp. */
 export const MAX_LOGOS = 16;
 
@@ -64,9 +75,11 @@ export const takesLogo = (b: Pick<PlacedBunker, 'typeId' | 'orientation'>) => lo
 /**
  * Which logo each bunker wears. The checked ones go around in turn, each half of the field starting one further along,
  * so both ends get a fair mix. A logo that's gone from this device leaves its bunker plain.
+ * With the Worn DBS kit and none checked, it's DBS on the few that wear it.
  */
-export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: string) => boolean): Record<string, string> {
-  const on = picks.on.filter(has).slice(0, MAX_LOGOS);
+export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: string) => boolean, kit: Kit = 'normal'): Record<string, string> {
+  const on = kitPicks(picks, kit).on.filter(has).slice(0, MAX_LOGOS);
+  const few = kit === 'dbs' && !picks.on.length;
   const out: Record<string, string> = {};
   const seen = new Set<string>();
   const wear = (b: PlacedBunker, id: string) => {
@@ -82,7 +95,7 @@ export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: s
     const own = picks.own[b.id];
     if (own) {
       if (own !== NO_LOGO && has(own)) wear(b, own);
-    } else if (on.length) wear(b, on[n % on.length]);
+    } else if (on.length && (!few || KIT_WEARS.test(b.typeId))) wear(b, on[n % on.length]);
   }
   return out;
 }
@@ -108,10 +121,10 @@ const picksKey = (l: Pick<Layout, 'id' | 'eventId'>) => (l.eventId ? `logos:even
 
 export async function loadPicks(l: Pick<Layout, 'id' | 'eventId'>): Promise<LogoPicks> {
   const p = (await get(picksKey(l))) as Partial<LogoPicks> | undefined;
-  return { on: p?.on ?? [], own: p?.own ?? {} };
+  return { on: p?.on ?? [], own: p?.own ?? {}, ...(p?.kit && { kit: p.kit }) };
 }
 export async function savePicks(l: Pick<Layout, 'id' | 'eventId'>, p: LogoPicks): Promise<void> {
-  if (!p.on.length && !Object.keys(p.own).length) await del(picksKey(l));
+  if (!p.on.length && !Object.keys(p.own).length && !p.kit) await del(picksKey(l));
   else await set(picksKey(l), p);
 }
 /** A change to the picks, whatever they are by then. */
