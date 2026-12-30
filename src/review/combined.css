@@ -24,8 +24,11 @@
 /* The whole cell is the target, not only the circle. */
 .cg-grid :is(td, th):has(.cg-q) { position: relative; }
 .cg-grid button.cg-q::after { content: ''; position: absolute; inset: 0; }
-.cg-key { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }
-.cg-key .cg-q { width: 20px; min-width: 20px; height: 20px; margin-left: 10px; font-size: 13px; }
+.cg-hit { margin-right: 2px; color: var(--danger); }
+.cg-hit svg { stroke-width: 3.2; }
+.cg-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.cg-key .cg-q { width: 20px; min-width: 20px; height: 20px; font-size: 13px; }
+.cg-key :is(.cg-q, .cg-hit) { margin: 0 0 0 10px; }
 .cg-field { position: relative; width: 100%; aspect-ratio: 5 / 4; max-height: 62vh; border-radius: 12px; overflow: hidden; }
 .cg-one .cg-field { margin-top: 6px; }
 .cg-when { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }

@@ -17,7 +17,7 @@ import { loadAllEvents } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import { formatDates } from '../lib/marks';
 import type { BunkerType } from '../lib/types';
-import { parsePbLeagues } from '../track/pbleagues';
+import { addPasted, parsePbLeagues } from '../track/pbleagues';
 import { Sheet } from '../components/Sheet';
 import { DEFAULT_TEMPLATES, DIVISIONS, divisionOf, deleteTeam, loadTeams, loadTemplates, newId, saveTeam, saveTemplates } from './store';
 import type { EventTemplate, LibraryTeam } from './types';
@@ -307,13 +307,12 @@ function TeamEditor({ team, onSave, onDelete, onBack, onTeamPage }: { team: Libr
       {player && <PlayerSheet player={player} pbl onChange={putPlayer} onDelete={() => { setT({ ...t, players: t.players.filter((x) => x.id !== player.id) }); setPlayer(null); }} onClose={() => setPlayer(null)} />}
       {paste && <PasteSheet onClose={() => setPaste(false)} onPaste={(text) => {
         const r = parsePbLeagues(text);
-        const have = new Set(t.players.map((p) => norm(p.name)));
         const merge = (a: string[] = [], b: string[]) => [...a, ...b.filter((n) => !a.some((x) => norm(x) === norm(n)))];
         setT({
           ...t,
           name: t.name || r.team,
           home: t.home || r.home || undefined,
-          players: [...t.players, ...r.players.filter((p) => !have.has(norm(p.name))).map((p) => ({ id: newId(), ...p }))],
+          players: addPasted(t.players, r.players),
           coaches: merge(t.coaches, r.coaches),
           staff: merge(t.staff, r.staff),
         });

@@ -57,7 +57,7 @@ test('a game saved with someone out twice counts them out once', () => {
   const tour = { id: 't', name: 'T', teams: [{ id: 'A', name: 'A', players: [] }, { id: 'B', name: 'B', players: [] }], createdAt: 1, updatedAt: 1 } as unknown as Tournament;
   assert.deepEqual(computeStats([{ match, tour }], { teamId: 'A' }).team!.lostByPhase, [0, 2, 0]);
   assert.equal(computeStats([{ match, tour }], { teamId: 'A' }).team!.aliveAtPhase[2].sum, 3);
-  assert.deepEqual(computeStats([{ match, tour }], { teamId: 'B' }).team!.killedByPhase, [0, 2, 0]);
+  assert.deepEqual(computeStats([{ match, tour }], { teamId: 'B' }).team!.killedByPhase, [0, 1, 0], 'being pulled on a penalty is a player lost, not one the other team eliminated');
 });
 
 test('and once on the card of the bunker they were in', () => {

@@ -1,10 +1,11 @@
-import { del, get, set } from 'idb-keyval';
+import { del, get, set, update } from 'idb-keyval';
 import type { Breakout, Match, Tournament, TrackPrefs } from './types';
 import { loadLayout } from '../lib/store';
 import { marksOf } from '../lib/marks';
 import { dropOldFields } from './oldFields';
 import { PRACTICE_ID } from './liveGame';
 import { type Span, spansOf } from './sameGame';
+import { keepPast, leftOf } from './takenOff';
 
 // Everything stays on this device (IndexedDB) so tracking works with no signal.
 const K_TOURS = 'track:tournaments';
@@ -38,8 +39,11 @@ export interface MatchSummary {
 }
 
 
-/** Every real tournament. Pass `practice` to include the practice one (screens that open a game by id). */
-export async function loadTournaments(practice = false): Promise<Tournament[]> {
+/**
+ * Every real tournament. Pass `practice` to include the practice one (screens that open a game by id), and `gone` for what's
+ * left of deleted ones, when all that's needed is who was in a game (withNames in takenOff.ts).
+ */
+export async function loadTournaments(practice = false, gone = false): Promise<Tournament[]> {
   let t = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
   // A damaged file brought in before v3.81 left a tournament with no teams list, which every list of teams crashed on.
   if (t.some((x) => !Array.isArray(x.teams))) {
@@ -55,17 +59,23 @@ export async function loadTournaments(practice = false): Promise<Tournament[]> {
       return main ? { ...x, layoutId: main } : x;
     });
   }
-  return t.filter((x) => practice || x.id !== PRACTICE_ID).map(dropOldFields).sort((a, b) => b.updatedAt - a.updatedAt);
+  return t.filter((x) => (practice || x.id !== PRACTICE_ID) && (gone || !x.gone)).map(dropOldFields).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+const scouted = async () => ((await get(K_MATCH_INDEX)) as MatchSummary[] | undefined) ?? [];
+
 export async function saveTournament(t: Tournament): Promise<void> {
-  const all = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
-  await set(K_TOURS, [...all.filter((x) => x.id !== t.id), t]);
+  const games = await scouted();
+  const { past: _past, ...now } = t;
+  await update<Tournament[]>(K_TOURS, (all = []) => {
+    const past = keepPast(all.find((x) => x.id === t.id), t, games);
+    return [...all.filter((x) => x.id !== t.id), { ...now, ...(past && { past }) }];
+  });
 }
 
 export async function deleteTournament(id: string): Promise<void> {
-  const all = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
-  await set(K_TOURS, all.filter((x) => x.id !== id));
+  const games = await scouted();
+  await update<Tournament[]>(K_TOURS, (all = []) => all.flatMap((t) => (t.id === id ? leftOf(t, games) : [t])));
 }
 
 export function summarize(m: Match): MatchSummary {
@@ -131,8 +141,11 @@ export async function saveMatch(m: Match): Promise<void> {
 
 export async function deleteMatch(id: string): Promise<void> {
   await del(matchKey(id));
-  const idx = ((await get(K_MATCH_INDEX)) as MatchSummary[] | undefined) ?? [];
+  const idx = await scouted();
   await set(K_MATCH_INDEX, idx.filter((s) => s.id !== id));
+  // With the last game of a deleted tournament, what was kept of it goes too.
+  const tour = idx.find((s) => s.id === id)?.tournamentId;
+  if (((await get(K_TOURS)) as Tournament[] | undefined)?.some((t) => t.gone && t.id === tour)) await deleteTournament(tour!);
 }
 
 /** The breakouts drawn in Plan for this layout show up here as one Seattle Uprising breakout. */

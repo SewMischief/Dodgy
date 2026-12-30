@@ -202,7 +202,24 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
 @media (max-width: 900px) {
   .sc-game { grid-template-columns: 70px 1fr 70px 1fr; }
   .sc-game .sc-field, .sc-game .ro-tag { display: none; }
-  .sc-game.edit { grid-template-columns: 84px 72px 1fr 1fr 44px; }
+}
+/* Where its nine boxes don't fit side by side: when and where on top, the teams under it. */
+@media (max-width: 1000px) {
+  .sc-game.edit { grid-template: 'time day field field round round del' 'a a a sa sb b b' / 84px 72px 1fr 54px 54px 1fr 44px; }
+  .sc-in.time { grid-area: time; }
+  .sc-in.day { grid-area: day; }
+  .sc-in.field { grid-area: field; }
+  .sc-in.round { grid-area: round; }
+  .sc-in.a { grid-area: a; }
+  .sc-in.b { grid-area: b; }
+  .sc-in.sa { grid-area: sa; }
+  .sc-in.sb { grid-area: sb; }
+  .sc-del { grid-area: del; }
+}
+/* A phone: each team on its own line, its score beside it. */
+@media (max-width: 560px) {
+  .sc-game.edit { grid-template: 'time day field round round round' 'a a a a sa del' 'b b b b sb del' / 80px 58px 68px 1fr 46px 40px; }
+  .sc-in { padding: 0 6px; }
 }
 .tp-edit-btn { margin-left: 10px; vertical-align: middle; font-size: 13px; min-height: 36px; }
 .tp-older { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }

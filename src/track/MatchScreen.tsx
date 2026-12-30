@@ -11,6 +11,7 @@ import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
+import { withNames } from './takenOff';
 import { PRACTICE_ID } from './liveGame';
 import BroadcastFields from './BroadcastFields';
 import HoldToTalk from './HoldToTalk';
@@ -163,9 +164,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     void (async () => {
       const m = await loadMatch(id);
       if (!m) return;
-      const tours = await loadTournaments(true);
-      const t = tours.find((x) => x.id === m.tournamentId) ?? null;
-      setTour(t);
+      const t = (await loadTournaments(true, true)).find((x) => x.id === m.tournamentId) ?? null;
+      setTour(t && withNames(t, [m]));
       const lid = m.layoutId ?? t?.layoutId;
       setLid(lid);
       if (lid) {
@@ -1225,7 +1225,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   ));
   /** Whole lines for the next point, offered once a team has run another five. Until then, the two Save buttons do it all. */
   const lineTeams = ending && pi === match.points.length - 1
-    ? (ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => ({ k, name: shortTeam(teamOf(k)?.name ?? k), color: colors[k], fives: nextFives(match, pi, k, (teamOf(k)?.players ?? []).map((x) => x.id)) }))
+    ? (ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => ({ k, name: shortTeam(teamOf(k)?.name ?? k), color: colors[k], fives: nextFives(match, pi, k, (teamOf(k)?.players ?? []).flatMap((x) => (x.off ? [] : [x.id]))) }))
     : [];
   const offered = lineTeams.some((t) => t.fives.before.length > 0);
   const unpicked = lineTeams.filter((t) => !ending?.next?.[t.k]);

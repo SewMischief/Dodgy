@@ -27,6 +27,8 @@ export interface Player {
   notes?: string;
   /** Small photo (data URL), picked from the iPad's camera or Photos. */
   photo?: string;
+  /** Taken off this roster since: named where they played, and offered nowhere. Only on screen (putBack in takenOff.ts). */
+  off?: true;
 }
 
 export interface Team {
@@ -113,6 +115,10 @@ export interface Tournament {
   got?: Record<string, Said>;
   /** Every team, player, and game this device ever sent or got in such a file: one it no longer has was taken off here, so it doesn't come back. */
   had?: string[];
+  /** Teams and players taken off since, that a scouted game may still name: only who they were. See takenOff.ts. */
+  past?: Team[];
+  /** Deleted, and kept only for those names. loadTournaments leaves it out. */
+  gone?: true;
   createdAt: number;
   updatedAt: number;
 }

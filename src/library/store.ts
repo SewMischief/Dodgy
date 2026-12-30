@@ -1,7 +1,7 @@
 // Library storage on the iPad (IndexedDB), and keeping open events' rosters in step with it.
 import { get, set } from 'idb-keyval';
 import { norm } from '../lib/names';
-import type { Tournament } from '../track/types';
+import type { Player, Tournament } from '../track/types';
 import { loadAllEvents, saveEvent } from '../events/store';
 import { isPro } from '../events/pro';
 import { needsLink, teamsNamed } from './roster';
@@ -28,6 +28,19 @@ export async function loadTeams(): Promise<LibraryTeam[]> {
   return [...t].sort((a, b) => Number(!!b.ours) - Number(!!a.ours) || a.name.localeCompare(b.name));
 }
 
+/** The Library's roster for a tournament. Whoever was on the one there keeps their id: it's how scouted games know them. */
+function withTheirIds(roster: Player[], there: Player[]): Player[] {
+  const ids = new Map<Player, string>();
+  // By their id first, so nobody else gets it, then by who they are, then by a name that only one player there has.
+  for (const same of [(p: Player, q: Player) => q.id === p.id, (p: Player, q: Player) => q.pid === (p.pid ?? p.id), (p: Player, q: Player) => !!norm(p.name) && norm(p.name) === norm(q.name)]) {
+    for (const p of roster) {
+      const [q, ...more] = ids.has(p) ? [] : there.filter((x) => same(p, x) && ![...ids.values()].includes(x.id));
+      if (q && !more.length) ids.set(p, q.id);
+    }
+  }
+  return roster.map((p) => ({ ...p, id: ids.get(p) ?? p.id, pid: p.pid ?? p.id }));
+}
+
 /**
  * Saves a Library team and sends its roster to every event that is still open (setting up or live), so Track and
  * Rosters use it. Closed events keep the roster they were played with.
@@ -43,20 +56,20 @@ export async function saveTeam(team: LibraryTeam): Promise<void> {
   if (!open.length) return;
   const tours = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
   const openTours = new Set(open.map((e) => e.tournamentId));
-  let changed = false;
-  const updated = tours.map((t) => {
-    if (!openTours.has(t.id) || !isPro(t)) return t;
+  const { saveTournament } = await import('../track/store');
+  for (const t of tours) {
+    if (!openTours.has(t.id) || !isPro(t)) continue;
+    let changed = false;
     const teams = t.teams.map((tm) => {
       // By its link, or by name when it has none, but never as a guess between two of the same name.
       const linked = !!tm.lib && ids.has(tm.lib);
       const named = pro && !linked && [next.key, team.key].includes(norm(tm.name)) && !(needsLink(tm) && teamsNamed(tm.name, all).length > 1);
       if (tm.lib !== next.id && !named) return tm;
       changed = true;
-      return { ...tm, lib: next.id, name: next.name, ours: next.ours, players: next.players.map((p) => ({ ...p, pid: p.pid ?? p.id })), home: next.home ?? tm.home, coaches: next.coaches ?? tm.coaches, staff: next.staff ?? tm.staff };
+      return { ...tm, lib: next.id, name: next.name, ours: next.ours, players: withTheirIds(next.players, tm.players), home: next.home ?? tm.home, coaches: next.coaches ?? tm.coaches, staff: next.staff ?? tm.staff };
     });
-    return teams === t.teams ? t : { ...t, teams, updatedAt: Date.now() };
-  });
-  if (changed) await set(K_TOURS, updated);
+    if (changed) await saveTournament({ ...t, teams, updatedAt: Date.now() });
+  }
   for (const e of open) {
     const entries = (e.entries ?? []).map((x) => (x.teamId === team.id ? { ...x, roster: next.players } : x));
     if (JSON.stringify(entries) !== JSON.stringify(e.entries ?? [])) await saveEvent({ ...e, entries });

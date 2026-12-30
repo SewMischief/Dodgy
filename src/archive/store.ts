@@ -9,6 +9,7 @@ import type { Layout } from '../lib/types';
 import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
 import { plainMarks } from '../lib/marks';
 import { isPlanBreakout, listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
+import { keepPast } from '../track/takenOff';
 import type { Breakout, Match, Tournament } from '../track/types';
 import { cleanNotes, type PackedNote } from '../track/gameNotes';
 import { markPacked, markUnpacked, packNotes, restoreNotes } from '../track/gameNotesStore';
@@ -31,7 +32,7 @@ export interface ArchivePack {
   matches: Match[];
   /** The games' talk and notes, with clip audio (Plan B step 3a; missing on older packs). */
   notes?: PackedNote[];
-  /** Its layouts are in Fields, so those are the ones that count (missing on packs from before v4.08, which took them out). */
+  /** Its layouts are in Fields, so those are the ones that count, like its tournament and games in Scout (missing on packs from before v4.08, which took the layouts out). */
   out?: true;
 }
 
@@ -45,15 +46,26 @@ export interface ArchiveRow {
   size: number; // bytes of text
   layouts: number;
   teams: number;
+  /** Games with a score. */
   games: number;
   matches: number;
-  /** Our record that weekend, e.g. "3–2", or '' when we didn't play. */
+  /** Our record that weekend, e.g. "3–2", or "3–2–1" with a tie, or '' when we didn't play. */
   record: string;
+  /** Its tournament (missing on older rows). */
+  tour?: string;
 }
 
+const index = async () => ((await get(K_INDEX)) as ArchiveRow[] | undefined) ?? [];
+
+/** Every closed event, with its scores and games as they are now. */
 export async function listArchive(): Promise<ArchiveRow[]> {
-  const idx = ((await get(K_INDEX)) as ArchiveRow[] | undefined) ?? [];
-  return [...idx].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''));
+  const [rows, events, tours, games] = await Promise.all([index(), loadAllEvents(), loadTournaments(), listMatches()]);
+  const now = rows.map((r) => {
+    const id = r.tour ?? events.find((e) => e.id === r.id)?.tournamentId;
+    const tour = tours.find((t) => t.id === id);
+    return { ...r, ...(tour && scoresOf(tour)), ...(id && { matches: games.filter((m) => m.tournamentId === id).length }) };
+  });
+  return now.sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''));
 }
 
 export async function loadPack(id: string): Promise<ArchivePack | undefined> {
@@ -61,7 +73,7 @@ export async function loadPack(id: string): Promise<ArchivePack | undefined> {
   if (!text) return undefined;
   const p = JSON.parse(text) as ArchivePack;
   if (!p.out) return p;
-  // Drawn on, added to, or renamed since it closed: as they are in Fields now.
+  // Drawn on, scouted, added to, or renamed since it closed: as it all is on this device now.
   const event = (await loadEvent(id)) ?? p.event;
   const layouts: Layout[] = [];
   const breakouts: ArchivePack['breakouts'] = {};
@@ -73,7 +85,20 @@ export async function loadPack(id: string): Promise<ArchivePack | undefined> {
     const b = live ? await loadBreakouts(lid) : (p.breakouts[lid] ?? []);
     if (b.length) breakouts[lid] = b;
   }
-  return { ...p, event, layouts, breakouts, made: made(Object.values(breakouts).flat(), p.matches) };
+  const games = await gamesNow(p, event.tournamentId);
+  return { ...p, event, layouts, breakouts, ...games, made: made(Object.values(breakouts).flat(), games.matches) };
+}
+
+/** A pack's tournament with its games and notes, as they are in Scout now. What was deleted there since stays deleted, but for the tournament: the pack has the only one. */
+async function gamesNow(p: ArchivePack, eventTour?: string): Promise<Pick<ArchivePack, 'tournament' | 'matches' | 'notes'>> {
+  const id = p.tournament?.id ?? eventTour;
+  const inPack = new Set(p.matches.map((m) => m.id));
+  const matches = await loadMatches((await listMatches()).filter((m) => m.tournamentId === id || inPack.has(m.id)).map((m) => m.id));
+  const live = (await loadTournaments(false, true)).find((t) => t.id === id);
+  const tournament = live?.gone ? p.tournament && { ...p.tournament, past: keepPast(live, p.tournament, matches) } : live ?? p.tournament;
+  // Recordings the pack has can be cleared from the device.
+  const audio = new Map(p.notes?.flatMap((n) => (n.audio ? [[n.note.id, n.audio] as const] : [])));
+  return { tournament, matches, notes: await packNotes(matches.map((m) => m.id), audio) };
 }
 
 /** A pack's own text, just as it's kept. */
@@ -85,29 +110,27 @@ export async function packToShare(id: string): Promise<string | undefined> {
   return p && JSON.stringify({ ...p, event: { ...p.event, notes: undefined, trip: undefined, checklist: [] }, layouts: p.layouts.map(toShare), notes: undefined });
 }
 
-function recordOf(t?: Tournament): string {
-  const ours = t?.teams.find((x) => x.ours)?.id;
-  if (!t || !ours) return '';
-  const games = (t.games ?? []).filter((g) => !g.upcoming && (g.a === ours || g.b === ours));
-  if (!games.length) return '';
-  const won = games.filter((g) => (g.a === ours ? g.sa > g.sb : g.sb > g.sa)).length;
-  return `${won}–${games.length - won}`;
+/** Its teams and scores, and how we did. */
+function scoresOf(t?: Tournament): Pick<ArchiveRow, 'teams' | 'games' | 'record'> {
+  const games = (t?.games ?? []).filter((g) => !g.upcoming);
+  const us = t?.teams.find((x) => x.ours)?.id;
+  const by = games.flatMap((g) => (us === g.a ? [g.sa - g.sb] : us === g.b ? [g.sb - g.sa] : []));
+  const [won, lost, tied] = [by.filter((n) => n > 0).length, by.filter((n) => n < 0).length, by.filter((n) => n === 0).length];
+  return { teams: t?.teams.length ?? 0, games: games.length, record: by.length ? [won, lost, ...(tied ? [tied] : [])].join('–') : '' };
 }
 
 function rowOf(p: ArchivePack, size: number): ArchiveRow {
   const e = p.event;
   return {
     id: e.id, name: e.name, place: e.place, start: e.start, end: e.end, packedAt: p.packedAt, size,
-    layouts: p.layouts.length, teams: p.tournament?.teams.length ?? 0, games: p.tournament?.games?.length ?? 0, matches: p.matches.length,
-    record: recordOf(p.tournament),
+    layouts: p.layouts.length, matches: p.matches.length, ...scoresOf(p.tournament), tour: p.tournament?.id,
   };
 }
 
 async function putPack(p: ArchivePack): Promise<void> {
   const text = JSON.stringify(p);
   await set(packKey(p.event.id), text);
-  const idx = ((await get(K_INDEX)) as ArchiveRow[] | undefined) ?? [];
-  await set(K_INDEX, [...idx.filter((r) => r.id !== p.event.id), rowOf(p, text.length)]);
+  await set(K_INDEX, [...(await index()).filter((r) => r.id !== p.event.id), rowOf(p, text.length)]);
 }
 
 /** Packs one closed event. Its layouts stay in Fields. */
@@ -131,7 +154,7 @@ export async function packEvent(e: DodgyEvent): Promise<void> {
 
 /** Packs every closed event that isn't packed yet. Safe to run any time. */
 export async function packClosedEvents(): Promise<number> {
-  const idx = new Set(((await get(K_INDEX)) as ArchiveRow[] | undefined)?.map((r) => r.id) ?? []);
+  const idx = new Set((await index()).map((r) => r.id));
   let n = 0;
   for (const e of await loadAllEvents()) {
     if (e.status !== 'closed' || idx.has(e.id)) continue;
@@ -199,7 +222,7 @@ async function layoutsOut(p: ArchivePack): Promise<void> {
 /** Events closed before v4.08 had their layouts taken out of Fields: this brings them back. Safe to run any time. */
 export async function closedLayoutsOut(): Promise<void> {
   let failed: unknown;
-  for (const { id } of await listArchive()) {
+  for (const { id } of await index()) {
     try {
       const p = await loadPack(id);
       // One whose event was deleted, or is open here, stays as it is.
@@ -223,8 +246,7 @@ async function unpack(id: string): Promise<ArchivePack | undefined> {
     throw new Error('It couldn’t be reopened. Everything is still safe in the Archive. This device may be out of room: free some up, then try again.', { cause });
   }
   // The pack goes last: until everything is back, it's the only whole copy.
-  const idx = ((await get(K_INDEX)) as ArchiveRow[] | undefined) ?? [];
-  await set(K_INDEX, idx.filter((r) => r.id !== id));
+  await set(K_INDEX, (await index()).filter((r) => r.id !== id));
   await del(packKey(id));
   return p;
 }

@@ -19,7 +19,8 @@ import { TeamBadge } from '../track/badges';
 import { fieldOn, loadCopies } from '../track/combineSaved';
 import { iconName, iconPlan } from '../track/iconShape';
 import { TEAM_COLOR, score, teamSide } from '../track/logic';
-import { combine, type Combined, type Conflict, type ConflictOption } from '../track/merge';
+import { begun, combine, type Combined, type Conflict, type ConflictOption } from '../track/merge';
+import { brokeTo } from '../track/ownSteps';
 import { type Pt, spot } from '../track/runs';
 import { TOO_LITTLE } from '../track/scoutLogs';
 import { matchParts, say } from '../track/sameGame';
@@ -97,7 +98,8 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
   // Answers go on the first copy, with any fixes the others already had.
   const base: Match = { ...c.copies[0], fixes: c.match.fixes };
   const left = toSettle(c, team);
-  const p = c.match.points[Math.min(at, c.match.points.length - 1)];
+  const points = begun(c.match.points);
+  const p: Point | undefined = points[Math.min(at, points.length - 1)];
   const look: Look = { layout: data.layout, library, colors, ink, who, num, text, team: teamName };
 
   if (asks) {
@@ -146,7 +148,7 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
     return (
       <div className="stats-page combined">
         <PageHead title={title} sub={<PageUp to="Combined game" onClick={() => setView('game')} />} />
-        <div className="pad"><Replay match={c.match} tour={data.tour} layout={data.layout} library={library} colors={TEAM_COLOR} first={c.match.points.indexOf(p)} /></div>
+        <div className="pad"><Replay match={c.match} tour={data.tour} layout={data.layout} library={library} colors={TEAM_COLOR} first={points.indexOf(p)} /></div>
       </div>
     );
 
@@ -154,7 +156,7 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
     setUndo([]);
     setAsks({ list, at: 0 });
   };
-  const logged = c.match.points.filter((q) => q.events.length).length;
+  const logged = points.filter((q) => q.events.length).length;
   const names = c.logs.filter((l) => !l.off).map((l) => l.name);
   const here = c.conflicts.filter((k) => c.match.points[k.pointIndex] === p && (!team || !k.team || k.team === team));
   const lost = c.unplaced.filter((u) => c.match.points[u.pointIndex] === p && (!team || u.team === team));
@@ -173,18 +175,18 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
         {gameKey === PRACTICE_KEY && <p className="muted small cg-made">Practice: six made-up scouts. Nothing here is saved.</p>}
         <div className="cg-top">
           {left.length > 0 ? <button className="btn primary" onClick={() => settle(left)}>{left.length} to settle</button> : <b>Nothing to settle</b>}
-          <span>{logged} of {c.match.points.length} points logged</span>
+          <span>{logged} of {points.length} points logged</span>
           <button className="pg-link" onClick={() => setScouts(true)}>{names.length > 3 ? `${names.slice(0, 2).join(', ')}, and ${names.length - 2} more` : names.join(', ')} ›</button>
         </div>
         <div className="seg-group cg-teams" role="group" aria-label="Which team">
           {[undefined, ...TEAMS].map((k) => <button key={k ?? 'all'} className={'btn seg' + (team === k ? ' on' : '')} onClick={() => setTeam(k)}>{k ? teamName(k) : 'Both teams'}</button>)}
         </div>
         <div className="cg-cols">
-          <Grid c={c} teams={team ? [team] : TEAMS} at={at} onPoint={setAt} name={teamName} who={who} place={(x, y) => field?.name(x, y)} onAsk={(k) => settle([{ kind: 'spot', id: k.id }])} />
+          <Grid c={c} points={points} teams={team ? [team] : TEAMS} at={at} onPoint={setAt} name={teamName} who={who} place={(x, y) => field?.name(x, y)} onAsk={(k) => settle([{ kind: 'spot', id: k.id }])} />
           {p && (
             <section className="cg-point">
               <div className="cg-top">
-                <h3>Point {c.match.points.indexOf(p) + 1}</h3>
+                <h3>Point {points.indexOf(p) + 1}</h3>
                 <span className="muted small">{p.winner === 'A' || p.winner === 'B' ? `${teamName(p.winner)} won` : p.tied ? 'Scouts disagree who won' : p.done ? 'No point' : ''}</span>
                 <button className="btn cg-play" onClick={() => setView('play')}><Ic n="play" /> Play</button>
               </div>
@@ -237,8 +239,7 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
 }
 
 /** Where each player broke to, in every point. */
-function Grid({ c, teams, at, onPoint, name, who, place, onAsk }: { c: Combined; teams: TeamKey[]; at: number; onPoint: (i: number) => void; name: (k: TeamKey) => string; who: (k: TeamKey, id: string) => string; place: (x: number, y: number) => string | undefined; onAsk: (k: Conflict) => void }) {
-  const points = c.match.points;
+function Grid({ c, points, teams, at, onPoint, name, who, place, onAsk }: { c: Combined; points: Point[]; teams: TeamKey[]; at: number; onPoint: (i: number) => void; name: (k: TeamKey) => string; who: (k: TeamKey, id: string) => string; place: (x: number, y: number) => string | undefined; onAsk: (k: Conflict) => void }) {
   return (
     <div className="cg-grid">
       <table>
@@ -265,10 +266,15 @@ function Grid({ c, teams, at, onPoint, name, who, place, onAsk }: { c: Combined;
                     const cls = (p.events.length ? '' : 'none') + (i === at ? ' now' : '');
                     if (!p.events.length || !(k === 'A' ? p.lineupA : p.lineupB).includes(id)) return <td key={p.id} className={cls} />;
                     const ask = c.conflicts.find((q) => q.pointIndex === i && q.team === k && q.player === id && !q.settled);
-                    const e = p.events.find((q) => q.kind === 'move' && q.phase === 0 && q.team === k && q.player === id);
+                    const broke = brokeTo(p, { team: k, player: id });
                     return (
                       <td key={p.id} className={cls}>
-                        {ask ? <button className="cg-q" onClick={() => onAsk(ask)} aria-label={`Scouts disagree about ${who(k, id)} in point ${i + 1}`}>?</button> : <button onClick={() => onPoint(i)}>{e ? shortPlace(place(e.x, e.y)) : <i className="cg-no" role="img" aria-label="Not seen" />}</button>}
+                        {ask ? <button className="cg-q" onClick={() => onAsk(ask)} aria-label={`Scouts disagree about ${who(k, id)} in point ${i + 1}`}>?</button> : (
+                          <button onClick={() => onPoint(i)}>
+                            {broke?.short && <i className="cg-hit" role="img" aria-label="Hit on the way to"><Ic n="cross" /></i>}
+                            {broke ? shortPlace(place(broke.run.x, broke.run.y)) : <i className="cg-no" role="img" aria-label="Not seen" />}
+                          </button>
+                        )}
                       </td>
                     );
                   })}
@@ -278,7 +284,7 @@ function Grid({ c, teams, at, onPoint, name, who, place, onAsk }: { c: Combined;
           );
         })}
       </table>
-      <p className="cg-key muted small"><i className="cg-no" /> Not seen <i className="cg-q">?</i> Scouts disagree</p>
+      <p className="cg-key muted small"><i className="cg-no" /> Not seen <i className="cg-hit"><Ic n="cross" /></i> Hit on the way <i className="cg-q">?</i> Scouts disagree</p>
     </div>
   );
 }
@@ -294,20 +300,24 @@ interface Look {
   team: (k: TeamKey) => string;
 }
 
-/** Everyone in a point, where they broke to. Someone nobody logged waits in the start box, faded. */
+/**
+ * Everyone in a point, where they broke to. Someone nobody logged waits in the start box, faded. Someone hit on the way
+ * lies partway along their run, marked ?, as in Scout.
+ */
 function Players({ p, look, r, faded, skip }: { p: Point; look: Look; r: number; faded?: boolean; skip?: string }) {
   return (
     <>
       {TEAMS.flatMap((k) =>
         (k === 'A' ? p.lineupA : p.lineupB).map((id, i, all) => {
           if (skip === `${k}:${id}`) return null;
-          const e = p.events.find((q) => q.kind === 'move' && q.phase === 0 && q.team === k && q.player === id);
+          const { run, short = false } = brokeTo(p, { team: k, player: id }) ?? {};
           const side = teamSide(p, k);
-          const [x, y] = e ? [e.x, e.y] : startSpot(side, i, all.length);
+          const start = startSpot(side, i, all.length);
+          const [x, y] = !run ? start : short ? spot(run.path ? pairs(run.path) : [start, [run.x, run.y]], 0.5) : [run.x, run.y];
           return (
-            <Group key={k + id} opacity={faded || !e ? 0.35 : 1}>
-              {e?.path && !faded && <RunLine path={pairs(e.path)} color={look.colors[k]} />}
-              <PlayerMark x={x} y={y} r={r} plan={iconPlan(undefined, side === 'left' ? 0 : 180)} alive color={look.colors[k]} ink={look.ink[k]} number={look.num(k, id)} name={faded || !e ? undefined : look.who(k, id)} />
+            <Group key={k + id} opacity={faded || !run ? 0.35 : 1}>
+              {run?.path && !faded && <RunLine path={pairs(run.path)} color={look.colors[k]} />}
+              <PlayerMark x={x} y={y} r={r} plan={iconPlan(undefined, side === 'left' ? 0 : 180)} alive={!short} color={look.colors[k]} ink={look.ink[k]} number={look.num(k, id)} name={faded || !run ? undefined : look.who(k, id) + (short ? ' ?' : '')} />
             </Group>
           );
         }),

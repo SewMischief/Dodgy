@@ -148,6 +148,15 @@ function GameList({ tour, onTour }: { tour: Tournament; onTour?: (t: Tournament)
                   </div>
                 );
               }
+              const team = (k: 'a' | 'b') => (
+                <select className={`sc-in team ${k}${res(k)}`} value={g[k]} onChange={(e) => set(i, { [k]: e.target.value })} aria-label="Team">
+                  {/* One that isn't in the tournament any more is never shown as another team. */}
+                  {!tour.teams.some((t) => t.id === g[k]) && <option value={g[k]}>{name(g[k])}</option>}
+                  {tour.teams.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </select>
+              );
               return (
                 <div key={i} className={'sc-game edit' + (us ? ' ours' : '')}>
                   <input className="sc-in time" value={g.time ?? ''} placeholder="Time" onChange={(e) => set(i, { time: e.target.value || undefined })} aria-label="Time" />
@@ -159,18 +168,10 @@ function GameList({ tour, onTour }: { tour: Tournament; onTour?: (t: Tournament)
                   </select>
                   <input className="sc-in field" value={g.field ?? ''} placeholder="Field" onChange={(e) => set(i, { field: e.target.value || undefined })} aria-label="Field" />
                   <input className="sc-in round" list="sc-rounds" value={g.round} onChange={(e) => set(i, { round: e.target.value })} aria-label="Round" />
-                  <select className={'sc-in team' + res('a')} value={g.a} onChange={(e) => set(i, { a: e.target.value })} aria-label="Team">
-                    {tour.teams.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </select>
-                  <input className="sc-in score" inputMode="numeric" value={g.upcoming ? '' : String(g.sa)} placeholder="–" onChange={(e) => set(i, scorePatch(g, 'sa', e.target.value))} aria-label="Score" />
-                  <input className="sc-in score" inputMode="numeric" value={g.upcoming ? '' : String(g.sb)} placeholder="–" onChange={(e) => set(i, scorePatch(g, 'sb', e.target.value))} aria-label="Score" />
-                  <select className={'sc-in team' + res('b')} value={g.b} onChange={(e) => set(i, { b: e.target.value })} aria-label="Team">
-                    {tour.teams.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </select>
+                  {team('a')}
+                  <input className="sc-in score sa" inputMode="numeric" value={g.upcoming ? '' : String(g.sa)} placeholder="–" onChange={(e) => set(i, scorePatch(g, 'sa', e.target.value))} aria-label="Score" />
+                  <input className="sc-in score sb" inputMode="numeric" value={g.upcoming ? '' : String(g.sb)} placeholder="–" onChange={(e) => set(i, scorePatch(g, 'sb', e.target.value))} aria-label="Score" />
+                  {team('b')}
                   <button className="btn ghost danger-text sc-del" onClick={() => onTour({ ...tour, games: (tour.games ?? []).filter((_, j) => j !== i) })} aria-label="Delete game"><Ic n="cross" /></button>
                 </div>
               );

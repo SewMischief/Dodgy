@@ -7,8 +7,8 @@ const archive = await import('./store.ts');
 const { deleteLayout, listLayouts, loadLayout, loadPhoto, saveLayout, savePhoto } = await import('../lib/store.ts');
 const { deleteEvent, forgetLayout, listEvents, loadEvent, saveEvent } = await import('../events/store.ts');
 const { leadEvent, pickEvent } = await import('../events/pick.ts');
-const { loadBreakouts, saveBreakouts } = await import('../track/store.ts');
-const { clipAudio, listNotes } = await import('../track/gameNotesStore.ts');
+const { deleteMatch, deleteTournament, listMatches, loadBreakouts, loadTournaments, saveBreakouts, saveMatch, saveTournament } = await import('../track/store.ts');
+const { addNote, clearAudio, clipAudio, deleteGameNotes, listNotes } = await import('../track/gameNotesStore.ts');
 const { cleanupPlan, clipKey } = await import('../track/gameNotes.ts');
 
 beforeEach(() => clear());
@@ -269,4 +269,117 @@ test('a deleted closed event’s layout stays in the Archive', async () => {
   await archive.closedLayoutsOut();
   assert.equal((await listLayouts()).length, 0);
   assert.equal((await archive.loadPack('e1'))!.layouts.length, 1);
+});
+
+// ---- What's scouted after it closed ------------------------------------------------------------
+
+const person = (id: string, name: string) => ({ id, name, number: '7' });
+const cup = (more = {}) => ({
+  id: 't1', name: 'Cup 2026', createdAt: 1, updatedAt: 1,
+  teams: [{ id: 'us', name: 'Seattle Uprising', ours: true, players: [person('ann', 'Ann'), person('bo', 'Bo')] }, { id: 'heat', name: 'Heat', players: [person('dee', 'Dee')] }],
+  games: [{ round: 'Prelims', a: 'us', b: 'heat', sa: 4, sb: 2 }, { round: 'Prelims', a: 'heat', b: 'us', sa: 5, sb: 1 }, { round: 'Prelims', a: 'us', b: 'heat', sa: 0, sb: 0, upcoming: true }],
+  ...more,
+});
+const game = (id: string, more = {}) => ({
+  id, key: id, tournamentId: 't1', teamA: 'us', teamB: 'heat', pitA: 'left', timeoutsA: 0, timeoutsB: 0, createdAt: 1, updatedAt: 1,
+  points: [{ id: 'p' + id, sideA: 'left', lineupA: ['ann', 'bo'], lineupB: ['dee'], beats: [1, 0, 0], done: true, winner: 'A', events: [] }],
+  ...more,
+});
+/** A closed event with one scouted game, m1. */
+async function played(more = {}) {
+  await saveTournament(cup(more) as never);
+  await saveMatch(game('m1') as never);
+  await saveEvent({ ...event, layoutIds: [], tournamentId: 't1' } as never);
+  await archive.packClosedEvents();
+}
+const sent = async () => JSON.parse((await archive.packToShare('e1'))!);
+const ids = (list: Array<{ id: string }>) => list.map((x) => x.id).sort();
+
+test('a log that comes in after closing is in the Archive’s list and its shared file', async () => {
+  await played();
+  await saveMatch(game('m2', { staffName: 'Bo', imported: true }) as never);
+  await saveMatch(game('other', { tournamentId: 't2' }) as never);
+  assert.deepEqual(ids((await sent()).matches), ['m1', 'm2']);
+  assert.equal((await archive.listArchive())[0].matches, 2);
+});
+
+test('so is what changed in its games, rosters, and scores', async () => {
+  await played();
+  await saveMatch(game('m1', { label: 'Friday' }) as never);
+  const t = cup();
+  await saveTournament({ ...t, games: [...t.games.slice(0, 2), { ...t.games[2], sa: 3, sb: 3, upcoming: undefined }] } as never);
+  const file = await sent();
+  assert.deepEqual([file.matches[0].label, file.tournament.games[2].sa], ['Friday', 3]);
+  const [row] = await archive.listArchive();
+  assert.deepEqual([row.record, row.games], ['1–1–1', 3], 'a tie is a tie, and a game with no score isn’t one');
+});
+
+test('only games with a score count as scores', async () => {
+  await played();
+  const [row] = await archive.listArchive();
+  assert.deepEqual([row.record, row.games, row.teams], ['1–1', 2, 2]);
+});
+
+test('a game deleted while it’s closed doesn’t come back with Reopen, or its notes', async () => {
+  await saveMatch(game('m2') as never);
+  const kept = await addNote({ kind: 'text', matchId: 'm1', pointId: 'p', phase: 0, beat: 0, at: 1, text: 'Kept' });
+  await addNote({ kind: 'text', matchId: 'm2', pointId: 'p', phase: 0, beat: 0, at: 2, text: 'Gone' });
+  await played();
+  await deleteMatch('m2');
+  await deleteGameNotes(['m2']);
+  assert.deepEqual(ids((await sent()).matches), ['m1']);
+  await archive.reopen('e1');
+  assert.deepEqual(ids(await listMatches()), ['m1']);
+  assert.deepEqual(ids(await listNotes()), [kept.id]);
+});
+
+test('a tournament deleted while it’s closed comes back with Reopen, and everyone scouted since keeps their name', async () => {
+  await played();
+  const t = cup();
+  await saveTournament({ ...t, teams: [t.teams[0], { ...t.teams[1], players: [person('dee', 'Dee'), person('eve', 'Eve')] }] } as never);
+  await saveMatch(game('m2') as never);
+  await deleteTournament('t1');
+  assert.deepEqual(await loadTournaments(), []);
+  const file = await sent();
+  assert.deepEqual([file.matches.length, file.tournament.teams.length, file.tournament.past[0].players.map((p: { name: string }) => p.name)], [2, 2, ['Eve']]);
+  await archive.reopen('e1');
+  const [back] = await loadTournaments();
+  assert.deepEqual([back.teams.map((x) => x.players.length), back.past?.map((x) => x.players.map((p) => p.name))], [[2, 1], [['Eve']]]);
+  assert.equal(back.games?.length, 3);
+});
+
+test('who was taken off comes along in the Archive’s file, for the games they’re in', async () => {
+  await played();
+  const t = cup();
+  await saveTournament({ ...t, teams: [{ ...t.teams[0], players: [t.teams[0].players[0]] }, t.teams[1]] } as never);
+  const file = JSON.stringify(await sent());
+  await clear();
+  await archive.importPack(file);
+  const [there] = await loadTournaments();
+  assert.deepEqual([there.teams[0].players.map((p) => p.name), there.past?.[0].players.map((p) => p.name)], [['Ann'], ['Bo']]);
+  // Damaged, or marked as a deleted one: neither can hide a tournament or crash a screen.
+  await clear();
+  await archive.importPack(JSON.stringify({ ...JSON.parse(file), tournament: { ...cup(), gone: true, past: [5, { id: 'x' }, { id: 'y', name: 'Odd', players: 'none' }] } }));
+  assert.deepEqual((await loadTournaments()).map((x) => [x.gone, x.past]), [[undefined, [{ id: 'y', name: 'Odd', players: [] }]]]);
+});
+
+const clip = { kind: 'clip', pointId: 'p', phase: 0, beat: 0, at: 1, bytes: 9 } as const;
+
+test('a voice clip is in the pack also when it was made after closing, or its audio was cleared from the device', async () => {
+  const [first, spare] = [await addNote({ ...clip, matchId: 'm1' }, 'data:audio/mp4;base64,AA'), await addNote({ ...clip, matchId: 'm1' }, 'data:audio/mp4;base64,BB')];
+  await played();
+  await clearAudio([first.id]);
+  await addNote({ ...clip, matchId: 'm1', at: 5 }, 'data:audio/mp4;base64,CC');
+  assert.deepEqual((await archive.loadPack('e1'))!.notes!.map((n) => n.audio?.slice(-2)), ['AA', 'BB', 'CC']);
+  await archive.reopen('e1');
+  assert.deepEqual([await clipAudio(first.id), await clipAudio(spare.id)].map((a) => a?.slice(-2)), ['AA', 'BB']);
+});
+
+test('a clip the device lost comes back with Reopen, even one nobody cleared', async () => {
+  const note = await addNote({ ...clip, matchId: 'm1' }, 'data:audio/mp4;base64,AA');
+  await played();
+  // Put back from a backup made without recordings: the note is there, and its audio isn't.
+  await delMany([clipKey(note.id)]);
+  await archive.reopen('e1');
+  assert.equal(await clipAudio(note.id), 'data:audio/mp4;base64,AA');
 });

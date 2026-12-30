@@ -171,16 +171,21 @@ export function cleanLayout<T>(v: T): T | undefined {
 
 const named = (v: unknown): v is Record<string, unknown> & { id: string; name: string } => isObj(v) && typeof v.id === 'string' && typeof v.name === 'string';
 
+const cleanTeams = (v: unknown[]): Team[] => v.filter(named).map((tm) => ({ ...tm, players: list(tm.players).filter(named) as unknown as Player[] }) as Team);
+
 /** A tournament from a file. Undefined when it's damaged: every screen that lists teams would crash on one without them. */
 export function cleanTournament(v: unknown): Tournament | undefined {
   if (!named(v) || !Array.isArray(v.teams)) return undefined;
   const t: Record<string, unknown> = {
     ...v,
-    teams: v.teams.filter(named).map((tm) => ({ ...tm, players: list(tm.players).filter(named) as unknown as Player[] }) as Team),
+    teams: cleanTeams(v.teams),
     createdAt: num(v.createdAt, 1e13) ? v.createdAt : Date.now(),
     updatedAt: num(v.updatedAt, 1e13) ? v.updatedAt : Date.now(),
   };
   delete t.had;
+  // An event sent is never a deleted one. A log's can be: see importAny in io.ts.
+  delete t.gone;
+  if (v.past !== undefined) t.past = cleanTeams(list(v.past));
   const got = Object.entries(isObj(v.got) ? v.got : {}).filter((e) => isObj(e[1]) && num(e[1].at, 1e13) && isObj(e[1].players) && Array.isArray(e[1].games) && Object.values(e[1].players).every(Array.isArray));
   if (got.length) t.got = Object.fromEntries(got);
   else delete t.got;

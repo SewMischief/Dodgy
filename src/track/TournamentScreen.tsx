@@ -17,6 +17,9 @@ import { deleteGameNotes } from './gameNotesStore';
 import { exportMatch, exportTournament } from './io';
 import { withHad } from '../events/fromFile';
 import { matchKey, newPoint } from './logic';
+import { stampSchedule } from './mixSchedules';
+import { askPlayer, askTeam, keepPast, teamIn, withoutTeam } from './takenOff';
+import { addPasted, parseRoster } from './pbleagues';
 import type { TrackScreen } from './screen';
 import { eventOfTour } from '../events/store';
 import type { DodgyEvent } from '../events/types';
@@ -55,7 +58,8 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const update = (patch: Partial<Tournament>) => {
     setTour((t) => {
       if (!t) return t;
-      const next = { ...t, ...patch, updatedAt: Date.now() };
+      const now = stampSchedule(t, { ...t, ...patch, updatedAt: Date.now() }, Date.now());
+      const next = { ...now, past: keepPast(t, now, matches) };
       void saveTournament(next);
       return next;
     });
@@ -109,7 +113,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   return (
     <div className={'home' + (phone ? ' tour-phone' : '')}>
       {tab === 'matches' && <MatchesTab head={head} tour={tour} start={event?.start} layoutId={layoutId} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
-      {tab === 'teams' && <TeamsTab head={head} tour={tour} start={event?.start} onTeams={(teams) => update({ teams })} phone={phone} />}
+      {tab === 'teams' && <TeamsTab head={head} tour={tour} start={event?.start} matches={matches} onTour={update} phone={phone} />}
       {tab === 'breakouts' && <BreakoutsTab head={head} tour={tour} start={event?.start} layoutId={layoutId} go={go} back={back} phone={phone} />}
       <Toast text={toast} />
     </div>
@@ -122,7 +126,7 @@ function MatchesTab({ head, tour, start, layoutId, matches, prefs, go, back, ref
   const [creating, setCreating] = useState<{ game?: Game } | null>(null);
   const [toDelete, setToDelete] = useState<MatchSummary | null>(null);
   const [rowMenu, setRowMenu] = useState<MatchGroup | null>(null);
-  const teamName = (tid: string) => tour.teams.find((t) => t.id === tid)?.name ?? 'Unknown team';
+  const teamName = (tid: string) => teamIn(tour, tid)?.name ?? 'Unknown team';
   const shortName = (tid: string) => shortTeam(teamName(tid));
 
   // Group copies of the same match from different staff.
@@ -366,12 +370,14 @@ function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onOpen, onC
 
 // ---------------------------------------------------------------------------
 
-function TeamsTab({ head, tour, start, onTeams, phone }: { head: Head; tour: Tournament; start?: string; onTeams: (t: Team[]) => void; phone: boolean }) {
+function TeamsTab({ head, tour, start, matches, onTour, phone }: { head: Head; tour: Tournament; start?: string; matches: MatchSummary[]; onTour: (t: Partial<Tournament>) => void; phone: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Team | null>(null);
+  const [off, setOff] = useState<{ t: Team; p: Player } | null>(null);
   const teams = tour.teams;
+  const onTeams = (teams: Team[]) => onTour({ teams });
   // Seattle Uprising is always ours (Goldy, Dec 17: "We know our team"), so nobody marks it.
   const setTeam = (t: Team) => onTeams(teams.map((x) => (x.id === t.id ? { ...t, ours: isUprising(t.name) } : x)));
   const addTeam = () => {
@@ -382,21 +388,34 @@ function TeamsTab({ head, tour, start, onTeams, phone }: { head: Head; tour: Tou
     setAllOpen(true);
   };
 
+  const takeOff = (t: Team, p: Player) => setTeam({ ...t, players: t.players.filter((x) => x.id !== p.id) });
   const editor = (t: Team) => (
     <>
       <input className="name-input" value={t.name} placeholder="Team name" onChange={(e) => setTeam({ ...t, name: e.target.value })} autoFocus={!t.name} />
-      <RosterEditor team={t} onChange={setTeam} onDone={() => setEditId(null)} onDelete={() => setToDelete(t)} />
+      <RosterEditor team={t} onChange={setTeam} onRemove={(p) => (p.number || p.name ? setOff({ t, p }) : takeOff(t, p))} onDone={() => setEditId(null)} onDelete={() => setToDelete(t)} />
     </>
   );
   const header = head({ label: 'New team', onClick: addTeam, disabled: teams.length >= 128 });
-  const confirm = toDelete && (
+  const confirm = off ? (
     <Confirm
-      title="Delete team?"
-      message={`Remove “${toDelete.name || 'this team'}” from this tournament?`}
+      title={`Delete ${off.p.name || 'this player'}?`}
+      message={askPlayer(off.t)}
       okLabel="Delete"
       danger
       onOk={() => {
-        onTeams(teams.filter((x) => x.id !== toDelete.id));
+        takeOff(off.t, off.p);
+        setOff(null);
+      }}
+      onClose={() => setOff(null)}
+    />
+  ) : toDelete && (
+    <Confirm
+      title="Delete team?"
+      message={askTeam(tour, toDelete, matches)}
+      okLabel="Delete"
+      danger
+      onOk={() => {
+        onTour(withoutTeam(tour, toDelete.id));
         setToDelete(null);
         setOpenId(null);
         setEditId(null);
@@ -483,30 +502,9 @@ function TeamsTab({ head, tour, start, onTeams, phone }: { head: Head; tour: Tou
   );
 }
 
-/** "Red Legion" -> "RL", for the team's square in the phone list. */
-/** Read lines like "12 John Smith" or "#12, John Smith" or "John Smith 12". */
-export function parseRoster(text: string): Array<Pick<Player, 'number' | 'name'>> {
-  const out: Array<Pick<Player, 'number' | 'name'>> = [];
-  for (const raw of text.split(/\n|;/)) {
-    const line = raw.replace(/\t/g, ' ').trim();
-    if (!line) continue;
-    let m = line.match(/^#?\s*(\d{1,3})[\s,.:-]+(.+)$/);
-    if (m) {
-      out.push({ number: m[1], name: m[2].trim() });
-      continue;
-    }
-    m = line.match(/^(.+?)[\s,#-]+(\d{1,3})$/);
-    if (m) {
-      out.push({ number: m[2], name: m[1].trim() });
-      continue;
-    }
-    out.push({ number: '', name: line });
-  }
-  return out;
-}
-
-function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChange: (t: Team) => void; onDone: () => void; onDelete: () => void }) {
+function RosterEditor({ team, onChange, onRemove, onDone, onDelete }: { team: Team; onChange: (t: Team) => void; onRemove: (p: Player) => void; onDone: () => void; onDelete: () => void }) {
   const [paste, setPaste] = useState('');
+  const [said, setSaid] = useState('');
   const setPlayer = (p: Player) => onChange({ ...team, players: team.players.map((x) => (x.id === p.id ? p : x)) });
   return (
     <div className="roster">
@@ -514,20 +512,24 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
         <div key={p.id} className="row gap-s roster-row">
           <input className="text-input num-in" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => setPlayer({ ...p, number: e.target.value })} />
           <input className="text-input slim" value={p.name} placeholder="Player name" onChange={(e) => setPlayer({ ...p, name: e.target.value })} />
-          <button className="btn ghost danger-text" onClick={() => onChange({ ...team, players: team.players.filter((x) => x.id !== p.id) })} aria-label="Remove player"><Ic n="cross" /></button>
+          <button className="btn ghost danger-text" onClick={() => onRemove(p)} aria-label="Remove player"><Ic n="cross" /></button>
         </div>
       ))}
       <button className="btn" onClick={() => onChange({ ...team, players: [...team.players, { id: newId(), number: '', name: '' }] })}>+ Player</button>
       <label className="field-label">Or paste a list, one player per line (like “12 John Smith”)</label>
-      <textarea className="text-input" rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} />
+      <textarea className="text-input" rows={3} value={paste} onChange={(e) => (setPaste(e.target.value), setSaid(''))} />
+      {said && <p className="muted small" role="status">{said}</p>}
       <div className="row gap">
         <button
           className="btn"
           disabled={!paste.trim()}
           onClick={() => {
-            const add = parseRoster(paste).map((p) => ({ id: newId(), ...p }));
-            onChange({ ...team, players: [...team.players, ...add] });
+            const list = parseRoster(paste);
+            const players = addPasted(team.players, list);
+            const added = players.length - team.players.length;
+            onChange({ ...team, players });
             setPaste('');
+            setSaid(`${added} added${added < list.length ? `, ${list.length - added} already there` : ''}`);
           }}
         >
           Add these players

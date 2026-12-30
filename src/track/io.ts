@@ -14,6 +14,7 @@ import { cleanNotes, type PackedNote } from './gameNotes';
 import { packNotes, restoreNotes } from './gameNotesStore';
 import { matchKey } from './keys';
 import { fillSchedule, mixSchedules } from './mixSchedules';
+import { offIn, offTeams } from './takenOff';
 import type { Breakout, Match, Player, Said, Team, Tournament } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
 
@@ -101,9 +102,11 @@ const about = (tour: Tournament, events: DodgyEvent[]) => {
   return { trip: e?.teamTrip?.id, start: e?.start };
 };
 
-export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[], notes: PackedNote[] = []): MatchFile => ({
-  dodgy: 'match', v: 1, match, tournament: { ...tournament, got: undefined, had: undefined }, ...about(tournament, events), ...(notes.length && { notes }),
-});
+/** A log says who in its game was taken off (`past`), so it never puts them back on anyone's roster. `tournament`: as it's saved, not as a screen shows it (withNames). */
+export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[], notes: PackedNote[] = []): MatchFile => {
+  const past = offIn(tournament, [match]);
+  return { dodgy: 'match', v: 1, match, tournament: { ...tournament, past: past.length ? past : undefined, got: undefined, had: undefined }, ...about(tournament, events), ...(notes.length && { notes }) };
+};
 
 /** `backup`: for this person to keep, so its notes and recordings go in. A log for others never has them. */
 export async function exportMatch(m: Match, t: Tournament, backup = false): Promise<string> {
@@ -126,7 +129,7 @@ export async function exportTournament(t: Tournament): Promise<string> {
   const breakouts = t.layoutId ? await loadBreakouts(t.layoutId) : [];
   const events = await loadAllEvents();
   const event = sentEvent(events.find((e) => e.tournamentId === t.id));
-  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: { ...t, had: undefined }, ...about(t, events), event, layout: layout && toShare(layout), breakouts };
+  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: { ...t, had: undefined, past: undefined }, ...about(t, events), event, layout: layout && toShare(layout), breakouts };
   const res = await shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
   if (res !== 'cancelled') await saveTournament(withHad(t));
   return res;
@@ -186,7 +189,9 @@ export async function importAny(text: string): Promise<string> {
       if (was) updated++;
       else tours++;
     } else if (it.dodgy === 'match' && sent) {
-      const m = inTour(sent, (await mergeTournament(t, it, events)).ids);
+      // Deleted where the log was made: it comes only for its names, and isn't put on a list here.
+      const { ids, tour } = await mergeTournament(it.tournament.gone ? { ...t, gone: true } : t, it, events);
+      const m = inTour(sent, ids);
       // Also with a game that's already here: notes this device doesn't have are added, and none is changed.
       await restoreNotes(cleanNotes(it.notes).filter((n) => n.note.matchId === m.id).map((n) => ({ ...n, note: { ...n.note, packed: undefined } })));
       const here = await loadMatch(m.id);
@@ -205,6 +210,7 @@ export async function importAny(text: string): Promise<string> {
       // Game over, once tapped on my own, stays tapped.
       await saveMatch({ ...(here ? keepAnswers(here, m) : m), ...(here && !here.imported && { endedAt: m.endedAt ?? here.endedAt }), imported: here ? here.imported : true });
       matches++;
+      if (tour.gone) news.add(`${tour.name} was deleted, so its games are in Stats, All tournaments`);
     }
   }
   if (!matches && !tours && !updated && !skipped && damaged) throw new Error('That file is damaged, so nothing was added. Ask for it again.');
@@ -283,14 +289,21 @@ function pairs<T>(theirs: T[], mine: T[], ways: Same<T>[]): Array<[T, T]> {
   return out;
 }
 
+/** First only those on both lists, then with whoever was taken off one (`off`): they never stand in the way of someone who's still on it. */
+const offLast = <T,>(ways: Same<T>[], off: (x: T) => boolean): Same<T>[] => [false, true].flatMap((any) => ways.map((same): Same<T> => (a, b) => (off(a) || off(b)) === any && same(a, b)));
+
 /** The ids my copy of a tournament has for what's in theirs. */
 export function idsHere(theirs: Tournament, mine: Tournament, library: Library, players = PLAYER): Ids {
-  const teams = pairs(theirs.teams, mine.teams, teamIs(library));
-  const same = [[theirs, mine], ...teams, ...teams.flatMap(([a, b]) => pairs(a.players, b.players, players))];
+  const past = new Set<Team | Player>([theirs, mine].flatMap((t) => (t.past ?? []).flatMap((x) => [x, ...x.players])));
+  const off = (x: Team | Player) => past.has(x);
+  const [theirTeams, myTeams] = [theirs, mine].map((t) => [...t.teams, ...offTeams(t)]);
+  const teams = pairs(theirTeams, myTeams, offLast(teamIs(library), off));
+  const everyone = (t: Tournament, { id }: Team) => [...t.teams, ...(t.past ?? [])].flatMap((x) => (x.id === id ? x.players : []));
+  const same = [[theirs, mine], ...teams, ...teams.flatMap(([a, b]) => pairs(everyone(theirs, a), everyone(mine, b), offLast(players, off)))];
   const ids: Ids = new Map(same.filter(([a, b]) => a.id !== b.id).map(([a, b]) => [a.id, b.id]));
   // A new team whose id is another team's here gets its own, the same one each time it comes.
-  for (const t of theirs.teams) {
-    if (!teams.some(([a]) => a === t) && mine.teams.some((m) => m.id === t.id)) ids.set(t.id, `${t.id}-${norm(t.name).replace(/[^a-z0-9]/g, '')}`);
+  for (const t of theirTeams) {
+    if (!teams.some(([a]) => a === t) && myTeams.some((m) => m.id === t.id)) ids.set(t.id, `${t.id}-${norm(t.name).replace(/[^a-z0-9]/g, '')}`);
   }
   return ids;
 }
@@ -340,7 +353,7 @@ async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFi
   if (!mine) {
     const tour = { ...theirs, layoutId, got: undefined };
     await saveTournament(tour);
-    if (event) {
+    if (event && !tour.gone) {
       event.tournamentId = theirs.id;
       await saveEvent(event);
     }
@@ -369,6 +382,7 @@ async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFi
   const tour: Tournament = {
     ...mine,
     teams,
+    past: [...(mine.past ?? []), ...(t.past ?? [])],
     ...plan.next,
     layoutId: mine.layoutId ?? layoutId,
     updatedAt: Date.now(),

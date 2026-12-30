@@ -50,7 +50,8 @@ export default function PickPanel({
   const named = namedIn(ids);
   const unk = unknownCount(ids);
   const players = team?.players ?? [];
-  const free = players.filter((p) => !ids.includes(p.id));
+  const roster = players.filter((p) => !p.off);
+  const free = roster.filter((p) => !ids.includes(p.id));
   const b = breakouts.find((x) => x.id === bo);
   const numOf = (pid: string) => {
     const p = players.find((x) => x.id === pid);
@@ -100,15 +101,13 @@ export default function PickPanel({
             </div>
           )}
           <div className="pk-list">
-            {players
-              .filter((p) => !ids.includes(p.id))
-              .map((p) => (
-                <button key={p.id} className="pk-row" disabled={ids.length >= max && !unk} onClick={() => pick(togglePlayer(ids, p.id, max))}>
-                  <span className="pk-num" style={{ borderColor: color }}>{p.number || initials(p.name)}</span>
-                  <span className="pk-name">{p.name}</span>
-                </button>
-              ))}
-            {players.length === 0 && <p className="muted small">No roster for this team yet. Add players in the tournament's Teams tab, or use I don't know.</p>}
+            {free.map((p) => (
+              <button key={p.id} className="pk-row" disabled={ids.length >= max && !unk} onClick={() => pick(togglePlayer(ids, p.id, max))}>
+                <span className="pk-num" style={{ borderColor: color }}>{p.number || initials(p.name)}</span>
+                <span className="pk-name">{p.name}</span>
+              </button>
+            ))}
+            {roster.length === 0 && <p className="muted small">No roster for this team yet. Add players in the tournament's Teams tab, or use I don't know.</p>}
           </div>
           <div className="pk-opts">
             <span className="muted small">Starting short</span>

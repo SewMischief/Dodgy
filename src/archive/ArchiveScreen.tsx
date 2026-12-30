@@ -145,8 +145,8 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
               {pack?.layouts[0] ? <FieldThumb id={pack.layouts[0].id} layout={pack.layouts[0]} className="arc-thumb" /> : <div className="arc-thumb arc-nofield muted">No field drawn for this event</div>}
               <ul className="arc-kept">
                 <li><Ic n="check" /> {row.layouts ? `${row.layouts === 1 ? 'Layout' : `${row.layouts} layouts`}, layers, and breakouts, also in Fields` : 'No layout'}</li>
-                <li><Ic n="check" /> {row.games} scores{row.matches ? ` and ${row.matches} tracked matches` : ''}</li>
-                <li><Ic n="check" /> {row.teams} rosters as they were that weekend</li>
+                <li><Ic n="check" /> {[some(row.games, 'score') || 'No scores', some(row.matches, 'tracked match', 'tracked matches')].filter(Boolean).join(' and ')}</li>
+                <li><Ic n="check" /> {some(row.teams, 'roster') || 'No rosters'} from that weekend</li>
                 {pack?.event.notes && <li className="muted arc-notes">{pack.event.notes}</li>}
               </ul>
               <p className="muted small">Packed {new Date(row.packedAt).toLocaleDateString()} · {size(row.size)} of text. The shared file leaves out field photos, recordings, to-dos, and any notes that aren’t the team’s.</p>
@@ -204,9 +204,9 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
   );
 }
 
-function kept(r: ArchiveRow): string {
-  const parts = [r.layouts ? (r.layouts === 1 ? 'Layout' : `${r.layouts} layouts`) : '', r.teams ? `${r.teams} rosters` : '', r.games ? `${r.games} scores` : '', r.matches ? `${r.matches} tracked matches` : ''];
-  return parts.filter(Boolean).join(', ') || '—';
-}
+const some = (n: number, one: string, many = one + 's') => (n ? `${n} ${n === 1 ? one : many}` : '');
+
+const kept = (r: ArchiveRow) =>
+  [r.layouts === 1 ? 'Layout' : some(r.layouts, 'layout'), some(r.teams, 'roster'), some(r.games, 'score'), some(r.matches, 'tracked match', 'tracked matches')].filter(Boolean).join(', ') || '—';
 
 const size = (n: number) => (n < 1024 ? `${n} B` : `${Math.max(1, Math.round(n / 1024))} KB`);
