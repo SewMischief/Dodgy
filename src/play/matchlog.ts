@@ -15,9 +15,9 @@ export interface Runner {
   /** When you carried on as this player. */
   you?: number;
 }
-export interface Point { secs: number; won: number; players: Runner[]; shots: Shots[] }
+export interface Point { secs: number; won: number; players: Runner[]; shots: Shots[]; /** The opponent's level, which can change between points. */ level?: string }
 export interface GameLog<B = unknown> {
-  id: string; at: number; layout: string; size: number; level: string; score: number[];
+  id: string; at: number; layout: string; size: number; /** Every level played, like 'D3 and Pro'. */ level: string; score: number[];
   /** The bunkers as they stood, so a saved game still draws after its field changes. */
   bunkers: B[];
   points: Point[];
