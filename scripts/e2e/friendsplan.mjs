@@ -1,9 +1,9 @@
 // A plan someone sends opens with everything drawn on it, in Field Day and in Dodgy's Fields, on the built apps (run after
 // `npm run build` and `npm run build:field`):
 //   node scripts/e2e/friendsplan.mjs [--app=field|dodgy] [--shots=<folder>]
-// One device draws a lane on World Cup 2026 and sends a pack (a slide and the layout file). Another, which has its own
-// World Cup 2026 with nothing on it, opens that pack: before Dec 29 the lane was dropped, and nothing said so. Then it
-// goes to Build, and takes a slide and a picture of the layout there.
+// One device draws a lane on World Cup 2026 and sends a pack: a slide, and the layout file, which has Dodgy's saved
+// breakouts in it. Another, which has its own World Cup 2026 with nothing on it, opens that pack: before Dec 29 the lane
+// was dropped, and nothing said so. Then it goes to Build, and takes a slide and a picture of the layout there.
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,10 +51,18 @@ for (const { app, key, dir, db, event } of APPS) {
       v.onsuccess = () => {
         const all = k.result.map((key, i) => [String(key), v.result[i]]);
         const layers = all.find(([key]) => key === 'settings')?.[1]?.layers ?? {};
-        done({ layers, list: all.filter(([key, l]) => key.startsWith('layout:') && !l.eventId).map(([, l]) => ({ id: l.id, name: l.name, lines: l.marks?.length ?? 0 })) });
+        done({ layers, list: all.filter(([key, l]) => key.startsWith('layout:') && !l.eventId).map(([, l]) => ({ id: l.id, name: l.name, lines: l.marks?.length ?? 0, breakouts: (all.find(([key]) => key === 'track:breakouts:' + l.id)?.[1] ?? []).map((b) => b.name).join() })) });
       };
     };
   }), db);
+  /** Dodgy's breakouts, saved with a field. Field Day has none. */
+  const saveBreakout = (page, layoutId, name) => page.evaluate(([db, layoutId, name]) => new Promise((done) => {
+    indexedDB.open(db).onsuccess = (e) => {
+      const t = e.target.result.transaction('keyval', 'readwrite');
+      t.objectStore('keyval').put([{ id: name, layoutId, name, slots: [{ label: 'Snake', steps: [{ beat: 1, x: 40, y: 100 }] }], updatedAt: 1 }], 'track:breakouts:' + layoutId);
+      t.oncomplete = done;
+    };
+  }), [db, layoutId, name]);
   const menu = async (page) => {
     await page.waitForTimeout(400);
     if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
@@ -93,8 +101,10 @@ for (const { app, key, dir, db, event } of APPS) {
 
   // Theirs: a lane on World Cup 2026, sent as a pack.
   const a = await open();
-  if (event) await go(a.page, { id: event, mode: 'plan' });
-  else await a.page.locator('.fh-modes .btn', { hasText: 'Plan' }).click();
+  if (event) {
+    await saveBreakout(a.page, event, 'Fast snake');
+    await go(a.page, { id: event, mode: 'plan' });
+  } else await a.page.locator('.fh-modes .btn', { hasText: 'Plan' }).click();
   await a.page.locator('.fm-plan-add', { hasText: 'Lane' }).click();
   const box = await a.page.locator('.field-wrap canvas').first().boundingBox();
   const at = (fx, fy) => [box.x + box.width * fx, box.y + box.height * fy];
@@ -132,10 +142,13 @@ for (const { app, key, dir, db, event } of APPS) {
   const theirs = now.list.find((l) => l.id !== mine.id);
   ok(theirs?.lines === 1, `their lane is here after opening the file (${now.list.map((l) => `${l.name}: ${l.lines} lines`).join(', ')})`);
   ok(now.layers.lane === true, 'and lanes are showing');
+  if (event) ok(theirs?.breakouts === 'Fast snake', `the breakout saved with it came too (${theirs?.breakouts || 'none'})`);
   await shot(page, 'opened');
   ok(now.list.find((l) => l.id === mine.id).lines === 0 && theirs?.name === 'World Cup 2026 (2)', 'my own is as it was, and theirs has its own name');
   await bring(page, pack);
-  ok((await fields(page)).list.length === now.list.length, 'the whole pack opens the same one, not another copy');
+  const after = (await fields(page)).list;
+  ok(after.length === now.list.length, 'the whole pack opens the same one, not another copy');
+  if (event) ok(after.find((l) => l.id === theirs?.id)?.breakouts === 'Fast snake', 'with its breakout in there once');
   await menu(page);
   ok((await page.locator('.fm-sheet').innerText()).includes(theirs?.name), `the slide opens on their layout (${theirs?.name})`);
   await shot(page, 'pack');
