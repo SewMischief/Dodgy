@@ -11,7 +11,8 @@ export interface Saver<T> {
   stop: () => void;
 }
 
-export function makeSaver<T>(save: (v: T) => void, wait = 300): Saver<T> {
+/** A save that answers false didn't land (the device is full): its value waits for the next chance, unless there's a newer one. */
+export function makeSaver<T>(save: (v: T) => unknown, wait = 300): Saver<T> {
   let waiting: { v: T } | null = null;
   let h: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -21,7 +22,11 @@ export function makeSaver<T>(save: (v: T) => void, wait = 300): Saver<T> {
     if (!waiting) return;
     const { v } = waiting;
     waiting = null;
-    save(v);
+    const did = save(v);
+    if (did instanceof Promise)
+      void did.then((ok) => {
+        if (ok === false && !waiting && !stopped) waiting = { v };
+      });
   };
   return {
     later: (v) => {

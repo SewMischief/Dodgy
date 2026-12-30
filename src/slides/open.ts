@@ -2,7 +2,7 @@
 // Layout files are added to Fields (once: a field that already has everything in the file is used, not copied again).
 // Each slide's QR code says which layout and where the camera stood, so the first slide opens on its spot.
 import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from '../lib/importCheck';
-import { codeToLayout } from '../lib/share';
+import { addSentBreakouts, codeToLayout } from '../lib/share';
 import { loadLayout, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { listFields } from '../sandbox/store';
@@ -67,7 +67,8 @@ function hasAll(mine: Layout, file: Layout): boolean {
 
 /**
  * The field to open for a layout someone sent: it's added to Fields, unless one there already has everything in it. It's
- * theirs to look at, so an event's own field never stands in for it, and it never changes one of yours.
+ * theirs to look at, so an event's own field never stands in for it, and it never changes one of yours. Its breakouts
+ * come in next (addSentBreakouts), beside any that field has.
  */
 export async function openSent(file: Layout): Promise<string> {
   const { free } = await listFields();
@@ -98,14 +99,17 @@ export async function openFiles(files: File[]): Promise<Opened> {
   const sent: Array<{ id: string; key: string }> = [];
   let error: string | undefined;
   for (const f of files.filter(isLayoutFile)) {
-    let l;
+    let l, text;
     try {
-      l = codeToLayout(await f.text());
+      text = await f.text();
+      l = codeToLayout(text);
     } catch (e) {
       error ??= (e as Error).message;
       continue;
     }
-    sent.push({ id: await openSent(l), key: layoutKey(l) });
+    const id = await openSent(l);
+    await addSentBreakouts(id, text);
+    sent.push({ id, key: layoutKey(l) });
   }
   let spot: Spot | null = null;
   for (const f of files.filter((x) => !isLayoutFile(x))) {

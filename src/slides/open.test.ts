@@ -2,11 +2,13 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
 import type { Layout } from '../lib/types';
+import type { Breakout } from '../track/types';
 
 const { clear } = await import('idb-keyval');
 const { listLayouts, loadLayout, saveLayout } = await import('../lib/store.ts');
 const { layoutFile } = await import('../lib/share.ts');
 const { openFiles } = await import('./open.ts');
+const { loadBreakouts } = await import('../track/store.ts');
 const { exampleLayouts } = await import('../field/examples.ts');
 
 beforeEach(() => clear());
@@ -66,6 +68,20 @@ test('an updated plan opens as sent when only a line moved, a name changed, or a
   const i = turned.bunkers.findIndex((b) => b.typeId === 'giantwedge');
   turned.bunkers[i].orientation = turned.bunkers[i].orientation === 'lying' ? 'upright' : 'lying';
   assert.equal((await opened(turned)).bunkers[i].orientation, turned.bunkers[i].orientation);
+});
+
+test('the breakouts in a file come with it, on a new field or one that’s already here, and only once', async () => {
+  const run = (id: string, x = 40): Breakout => ({ id, layoutId: 'theirs', name: id, slots: [{ label: 'Snake', steps: [{ beat: 1, x, y: 100 }] }], updatedAt: 1 });
+  const theirs = { ...worldCup(), marks: [lane('a')] };
+  const open = async (...b: Breakout[]) => (await openFiles([layoutFile(theirs, b)])).id!;
+  const here = async (id: string) => (await loadBreakouts(id)).map((b) => b.name);
+  await saveLayout(worldCup());
+  const id = await open(run('Fast snake'));
+  assert.notEqual(id, worldCup().id);
+  assert.deepEqual(await here(id), ['Fast snake']);
+  assert.equal(await open(run('Fast snake'), run('Slow snake', 60)), id);
+  assert.deepEqual(await here(id), ['Fast snake', 'Slow snake']);
+  assert.deepEqual(await here(worldCup().id), [], 'yours stays as it was');
 });
 
 test('fields with no bunkers are told apart', async () => {

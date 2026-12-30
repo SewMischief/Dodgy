@@ -2,6 +2,7 @@
 import { listLayouts, listTeamCopies, loadLayout, loadPhoto, newId, savePhoto, saveLayout, type LayoutSummary } from '../lib/store';
 import { loadAllEvents } from '../events/store';
 import type { Layout } from '../lib/types';
+import { copyBreakouts } from '../track/store';
 import { eventFieldsOf, type EventField } from './fields';
 export type { EventField };
 
@@ -50,5 +51,6 @@ export async function copyToSandbox(id: string): Promise<string | undefined> {
     }
   }
   await saveLayout(copy);
+  await copyBreakouts(id, copy.id);
   return copy.id;
 }

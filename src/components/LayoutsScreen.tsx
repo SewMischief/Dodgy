@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EventInfo, Layout } from '../lib/types';
 import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
-import { codeToLayout, shareLayoutFile } from '../lib/share';
+import { addSentBreakouts, codeToLayout, shareLayoutFile } from '../lib/share';
 import { Confirm, Sheet, TextPrompt, useToast } from './Sheet';
 import { formatDates } from '../lib/marks';
 import PageHead from './PageHead';
@@ -12,6 +12,7 @@ import { pickEvent } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 import EventSheet, { STATUS } from './EventSheet';
 import { NAMES } from '../lib/names';
+import { copyBreakouts } from '../track/store';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -126,6 +127,7 @@ export default function LayoutsScreen({
     }
     delete copy.eventId;
     await saveLayout(copy);
+    if (!clean) await copyBreakouts(s.id, copy.id);
     // A copy stays in the same event as the original.
     if (l.eventId) await moveLayout(copy.id, l.eventId);
     refresh();
@@ -166,6 +168,7 @@ export default function LayoutsScreen({
     try {
       const l = codeToLayout(text);
       await saveLayout(l);
+      await addSentBreakouts(l.id, text);
       setImporting(false);
       onOpen(l.id, !l.bunkers.length);
     } catch (e) {
