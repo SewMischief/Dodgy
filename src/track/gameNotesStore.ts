@@ -1,46 +1,63 @@
 // Saves game notes on this device (IndexedDB). Audio is kept as a data URL string, so backups and Close out packs
 // carry it as plain text with no special handling.
-import { createStore, del, get, getMany, keys, promisifyRequest, set, update as change } from 'idb-keyval';
+import { del, get, getMany, keys, set, update as change } from 'idb-keyval';
 import { newId } from '../lib/store';
 import { NOTES_INDEX, clipKey, type GameNote, type PackedNote } from './gameNotes';
+import { forget, keep, waitingFor, waitingIn } from './unsaved';
+
+/** A new note with its sound, and what changed about it since, or only that for one saved before. */
+interface Late {
+  id: string;
+  note?: GameNote;
+  audio?: string;
+  changes?: Partial<GameNote>;
+}
+const LATE = 'note:';
+const withLate = (all: GameNote[], { id, note, changes }: Late) => [...all, ...(note && !all.some((n) => n.id === id) ? [note] : [])].map((n) => (n.id === id ? { ...n, ...changes } : n));
 
 export async function listNotes(): Promise<GameNote[]> {
-  return ((await get(NOTES_INDEX)) as GameNote[] | undefined) ?? [];
+  return waitingIn<Late>(LATE).reduce(withLate, ((await get(NOTES_INDEX)) as GameNote[] | undefined) ?? []);
 }
 
 /** In one step, so a note saved while another changes isn't lost. */
 const update = (fn: (all: GameNote[]) => GameNote[]) => change<GameNote[]>(NOTES_INDEX, (all) => fn(all ?? []));
 
-/** Where all of this is kept, for saving two things in one step. */
-const box = createStore('keyval-store', 'keyval');
+/** Saves a note and its audio in one step, so closing Dodgy in the middle never leaves one without the other. With no room for it, it waits (unsaved.ts). */
+const save = (late: Late) =>
+  keep(LATE + late.id, late, { ...(late.audio && { [clipKey(late.id)]: late.audio }), [NOTES_INDEX]: (all: GameNote[] = []) => withLate(all, late) });
 
-/** Saves a note, with its audio for a clip. In one step, so closing Dodgy in the middle never leaves one without the other. */
+/** Saves a note, with its audio for a clip. */
 export async function addNote(n: Omit<GameNote, 'id'>, audio?: string): Promise<GameNote> {
   const note = { ...n, id: newId() } as GameNote;
-  await box('readwrite', (store) => {
-    if (audio) store.put(audio, clipKey(note.id));
-    const all = store.get(NOTES_INDEX) as IDBRequest<GameNote[] | undefined>;
-    all.onsuccess = () => store.put([...(all.result ?? []), note], NOTES_INDEX);
-    return promisifyRequest(store.transaction);
-  });
+  await save({ id: note.id, note, audio });
   return note;
 }
 
-export const patchNote = (id: string, p: Partial<GameNote>) => update((all) => all.map((n) => (n.id === id ? { ...n, ...p } : n)));
+const lateFor = (id: string) => waitingFor<Late>(LATE + id);
+
+export const patchNote = (id: string, p: Partial<GameNote>) => {
+  const late = lateFor(id);
+  return save({ id, ...late, changes: { ...late?.changes, ...p } });
+};
 
 /** A deleted game's notes and recordings. */
 export async function deleteGameNotes(matchIds: Iterable<string>): Promise<void> {
   const ids = new Set(matchIds);
   const out = (await listNotes()).filter((n) => ids.has(n.matchId));
+  for (const n of out) forget(LATE + n.id);
   await Promise.all(out.map((n) => del(clipKey(n.id))));
   if (out.length) await update((all) => all.filter((n) => !ids.has(n.matchId)));
 }
 
-export const clipAudio = (id: string) => get(clipKey(id)) as Promise<string | undefined>;
+export const clipAudio = async (id: string) => lateFor(id)?.audio ?? ((await get(clipKey(id))) as string | undefined);
 
 /** Clears clips' audio from this device (their notes and words stay). */
 export async function clearAudio(ids: string[]): Promise<void> {
-  for (const id of ids) await del(clipKey(id));
+  for (const id of ids) {
+    const late = lateFor(id);
+    if (late?.audio) await save({ ...late, audio: undefined, changes: { ...late.changes, cleared: true } });
+    await del(clipKey(id));
+  }
   const gone = new Set(ids);
   await update((all) => all.map((n) => (gone.has(n.id) ? { ...n, cleared: true } : n)));
 }
@@ -51,7 +68,7 @@ export async function packNotes(matchIds: string[], packed: ReadonlyMap<string, 
   const notes = (await listNotes()).filter((n) => ids.has(n.matchId));
   const rest = notes.filter((n) => !packed.has(n.id));
   const read = await getMany<string | undefined>(rest.map((n) => clipKey(n.id)));
-  const audio = new Map(rest.map((n, i) => [n.id, read[i]]));
+  const audio = new Map(rest.map((n, i) => [n.id, lateFor(n.id)?.audio ?? read[i]]));
   return notes.map((note) => ({ note, audio: packed.get(note.id) ?? audio.get(note.id) }));
 }
 

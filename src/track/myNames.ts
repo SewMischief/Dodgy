@@ -1,6 +1,7 @@
 // A scout's own names for bunkers (Goldy, Dec 29: read our codes, "but also add their own that they're used to").
 // They stay on this device, by layout, and never touch the layout or our codes.
 import type { Layout, PlacedBunker } from '../lib/types';
+import { keep, waitingFor } from './unsaved';
 
 const KEY = 'dodgy:mynames';
 export const MINE_MAX = 24;
@@ -15,8 +16,9 @@ const all = (): Record<string, Mine> => {
     return {};
   }
 };
-export const loadMine = (layoutId: string): Mine => all()[layoutId] ?? {};
-export const saveMine = (layoutId: string, m: Mine) => localStorage.setItem(KEY, JSON.stringify({ ...all(), [layoutId]: m }));
+export const loadMine = (layoutId: string): Mine => waitingFor<Mine>(KEY + layoutId) ?? all()[layoutId] ?? {};
+/** With no room for them, they wait (unsaved.ts). */
+export const saveMine = (layoutId: string, m: Mine) => keep(KEY + layoutId, m, () => localStorage.setItem(KEY, JSON.stringify({ ...all(), [layoutId]: m })));
 
 /** Names a bunker and its mirrored twin. An empty name takes it off. */
 export function nameMine(m: Mine, b: Pick<PlacedBunker, 'id' | 'twinId'>, name: string): Mine {
