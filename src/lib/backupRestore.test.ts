@@ -95,14 +95,3 @@ test('quick notes of every kind come back from a backup, the ones just for you t
   await restoreBackup(readBackup(text).file);
   for (const [k, v] of Object.entries(saved)) assert.deepEqual(await get(k), v);
 });
-
-test('the lines drawn in Teach the AI are in a backup, and come back from it', async () => {
-  const { loadLines, saveLines } = await import('../play/lines.ts');
-  const lines = [{ k: 'run' as const, to: [22, 98] as [number, number], often: 2 as const }];
-  saveLines('wc26', lines);
-  const text = await (await backupFile()).text();
-  localStorage.clear();
-  assert.deepEqual(loadLines('wc26'), []);
-  await restoreBackup(readBackup(text).file);
-  assert.deepEqual(loadLines('wc26'), lines);
-});

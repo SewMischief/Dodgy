@@ -13,8 +13,8 @@ import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import { NOT_SAVED, useUnsaved } from './unsaved';
 import { type Played, asOneRun, lastBeat, looking, moveOf, onTheirOwn, poseAt, spotAfter, stepAt, timeline, withMove } from './breakoutPlay';
-import { type Move, type Pt, firstTarget, shotFrom, spot } from './runs';
-import { Ball, EDITING, PAINT, PICKED, RUN, RunLine, SHOT, ShootingFrom, LookLine } from './RunMarks';
+import { FAN, type Move, type Pt, firstTarget, shotFrom, spot } from './runs';
+import { Ball, EDITING, Fan, PAINT, PICKED, RUN, RunLine, SHOT, ShootingFrom, LookLine } from './RunMarks';
 import type { PlacedOutline } from './select';
 import { useRunDrags } from './useRunDrags';
 import { type Zoom, pinched, zoomed } from './zoom';
@@ -37,7 +37,7 @@ interface Past {
   edit: boolean;
 }
 
-export default function BreakoutEditor({ layoutId, id, library, look, onBack }: { layoutId: string; id: string; library: BunkerType[]; /** Only to look at: a teammate's plan. */ look?: boolean; onBack: () => void }) {
+export default function BreakoutEditor({ layoutId, id, library, look, teach, onBack }: { layoutId: string; id: string; library: BunkerType[]; /** Only to look at: a teammate's plan. */ look?: boolean; /** For Play's computer players: a shot is the way they usually face, as a fan. */ teach?: boolean; onBack: () => void }) {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [b, setB] = useState<Played | null>(null);
   /** The highlighted player, or -1. */
@@ -261,6 +261,12 @@ export default function BreakoutEditor({ layoutId, id, library, look, onBack }: 
     save(withMove({ ...b, ...(own && { own: true }) }, slot, at[slot], m, look));
     say(text);
   };
+  /** The tapped shot's fan, a step wider or narrower. It stays picked, for another tap. */
+  const fan = sel && sel.n >= 0 && sel.i === slot && teach ? mine.shots[sel.n] : undefined;
+  const widen = (by: number) => {
+    const wide = Math.min(FAN.most, Math.max(FAN.least, (fan!.fan ?? FAN.usual) + by));
+    save(withMove({ ...b, ...(own && { own: true }) }, slot, at[slot], { ...mine, shots: mine.shots.map((s) => (s === fan ? { ...s, fan: wide } : s)) }));
+  };
   /** Saves the highlighted player's step and readies only them for the next one. */
   const set = () => {
     if (drags.busy) return;
@@ -313,7 +319,7 @@ export default function BreakoutEditor({ layoutId, id, library, look, onBack }: 
         {m.path.length > 1 && <RunLine path={m.path} picked={picked && !faint} dash={!!st?.shooting && !st.burst && !st.shots} />}
         {!faint && m.path.length > 1 && m.shots.map((s, n) => (s.still && !picked ? null : <ShootingFrom key={n} path={m.path} a={s.a} b={s.b} />))}
         {!faint && looking(st) && <LookLine from={end} to={[st.tx, st.ty]} />}
-        {!faint && !playing && m.shots.map((s, n) => <ShotLine key={'l' + n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />)}
+        {!faint && !playing && m.shots.map((s, n) => (teach ? <Fan key={'l' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} wide={s.fan ?? FAN.usual} picked={picked && !faint} sel={picked && sel?.n === n} /> : <ShotLine key={'l' + n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />))}
       </Group>
     );
   };
@@ -415,7 +421,12 @@ export default function BreakoutEditor({ layoutId, id, library, look, onBack }: 
               </QuickButton>
             ))}
           </div>
-          {editing ? (
+          {editing && fan ? (
+            <div className="bk-row bk-acts">
+              <QuickButton className="btn" disabled={(fan.fan ?? FAN.usual) <= FAN.least} onTap={() => widen(-FAN.step)}>Narrower</QuickButton>
+              <QuickButton className="btn" disabled={(fan.fan ?? FAN.usual) >= FAN.most} onTap={() => widen(FAN.step)}>Wider</QuickButton>
+            </div>
+          ) : editing ? (
             <div className="bk-row bk-acts">
               <QuickButton className="btn" disabled={!here || locked(slot)} onTap={() => change({ path: [], shots: [] }, `${b.slots[slot].label} cleared`, false)}>Clear</QuickButton>
               <QuickButton className={'btn' + (onRun ? ' on' : '')} disabled={mine.path.length < 2 || locked(slot)} onTap={() => {

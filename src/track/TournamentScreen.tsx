@@ -10,7 +10,7 @@ import { shortTeam } from './shortTeam';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
 import { isPlanBreakout } from './store';
 import { UPRISING, breakoutTeam, isUprising, sameTeam } from './logic';
-import { routeOf } from './breakoutPlay';
+import { BreakoutLines } from './BreakoutLines';
 import { TeamBadge, TeamLogo } from './badges';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
 import { deleteGameNotes } from './gameNotesStore';
@@ -654,27 +654,6 @@ function BreakoutsTab({ head, tour, start, layoutId, go, back, phone }: { head: 
       </ul>
       {confirm}
     </>
-  );
-}
-
-const RUNNER = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#0891b2'];
-
-/** Each runner's path in a breakout, in field feet, with a dot where they end up. */
-function BreakoutLines({ b }: { b: Breakout }) {
-  return (
-    <g>
-      {b.slots.map((s, i) => {
-        const pts = [...s.steps].sort((x, y) => x.beat - y.beat);
-        if (!pts.length) return null;
-        const end = pts[pts.length - 1];
-        return (
-          <g key={i}>
-            {(pts.length > 1 || routeOf(pts[0])) && <polyline points={pts.map((p) => routeOf(p)?.join(' ') ?? `${p.x},${p.y}`).join(' ')} fill="none" stroke={RUNNER[i % 5]} strokeWidth={1.4} strokeLinejoin="round" />}
-            <circle cx={end.x} cy={end.y} r={2.4} fill={RUNNER[i % 5]} stroke="#fff" strokeWidth={0.6} />
-          </g>
-        );
-      })}
-    </g>
   );
 }
 
