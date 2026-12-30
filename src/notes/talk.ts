@@ -60,7 +60,13 @@ async function listen(key: string, { audio, names }: Talk): Promise<string | und
   const tries = Number(localStorage.getItem(TRIED + key));
   if (tries >= TRIES.length) return GAVE_UP;
   if (tries) await pause(TRIES[tries]);
-  const count = (on = document.visibilityState === 'visible') => localStorage.setItem(TRIED + key, String(tries + Number(on)));
+  const count = (on = document.visibilityState === 'visible') => {
+    try {
+      localStorage.setItem(TRIED + key, String(tries + Number(on)));
+    } catch {
+      /* no room: this try isn't counted */
+    }
+  };
   const over = new AbortController();
   const { signal } = over;
   count();

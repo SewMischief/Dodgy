@@ -2,7 +2,7 @@
 import { beforeEach, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
-import { fullAfter, roomAgain, voice } from '../../scripts/test-device.mjs';
+import { fullAfter, roomAgain, settingsLimit, voice } from '../../scripts/test-device.mjs';
 import type { Layout, LayoutNote } from '../lib/types';
 
 /** The open page. A new start gets a new one: nothing of the last start goes on. */
@@ -238,6 +238,15 @@ for (const [what, listening] of [['closes Dodgy', never], ['fails', () => Promis
     }
     assert.equal(localStorage.length, 0);
   });
+
+test('with no room to count a try, it’s still written down', async (t) => {
+  await say(note('g'), 'Bring pods');
+  settingsLimit.chars = 0;
+  await opens(t);
+  settingsLimit.chars = Infinity;
+  await soon(0, left);
+  assert.deepEqual(await general(), ['Bring pods']);
+});
 
 test('waiting for an open note box doesn’t count', async (t) => {
   await say(note('g'), 'Bring pods');
