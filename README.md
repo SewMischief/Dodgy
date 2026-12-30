@@ -48,7 +48,7 @@ Checks on simulated devices (Chromium, from the machine's Playwright), run after
 ```
 node scripts/e2e/planonend.mjs                        # Plan's 2D field on end on an upright iPhone: bigger, clear of the tools, and fingers land right
 node scripts/e2e/namecards.mjs                        # every button on a bunker's or zone's name card can be tapped, in Dodgy and Field Day (build:field first)
-node scripts/e2e/covered.mjs                          # Plan's cards and the "couldn't finish" notice cover no button, on iPads and sideways iPhones
+node scripts/e2e/covered.mjs                          # Plan's cards, Redo, and the "couldn't finish" notice cover no button, on iPads and sideways iPhones
 node scripts/e2e/openfail.mjs                         # a step that fails as Dodgy opens anywhere but Home says so, and unread settings are never saved over
 node scripts/e2e/finished.mjs                         # a finished event leaves Now and Next up, unless it's picked again or reopened
 node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and download size
@@ -59,6 +59,8 @@ node scripts/e2e/screens.mjs                          # every section opens on i
 node scripts/e2e/homescreen.mjs                       # the Home Screen app: top buttons clear of iOS's blur, and nothing moves in Safari
 node scripts/e2e/bubbles.mjs                          # the buttons beside the logo never sit on a page's tabs or header, on 19 pages
 node scripts/e2e/fieldscroll.mjs                      # Fields scrolls to its end by finger, in Field Day (build:field first) and Dodgy
+node scripts/e2e/fieldhome.mjs                        # Field Day's home (build:field first): whole names, the Guide's first step, Start over, and nothing to hold a bunker for
+node scripts/e2e/slides.mjs [--app=field|dodgy]       # nothing covers the field on its slide, and the slide tray covers no button, in Field Day (build:field first) and Dodgy
 node scripts/e2e/friendsplan.mjs                      # a plan someone sends opens with everything on it, in Field Day (build:field first) and Dodgy; slides and pictures from Build
 node scripts/e2e/newversion.mjs                       # a new version waits for a match, a scouted game, or slides not sent yet, and a first visit opens everything
 node scripts/e2e/gameover.mjs                         # Game over saves, opens Review, and Back to Live is one tap

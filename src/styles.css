@@ -1409,14 +1409,19 @@ html .st-actions .btn { white-space: nowrap; }
 .st-chip b { margin-left: 4px; }
 html.phone .st-thumb img { width: 96px; height: 54px; }
 html.phone .st-row { max-width: 62vw; }
-/* In 3D the tray moves only where it's clear: under the Bunkers button on an upright iPhone, and beside the minimap sideways. */
-@media (orientation: portrait) {
-  html.phone:not(.tablet) .view3d .fc-zone.z-slides { top: calc(var(--safe-top) + 120px); }
-}
+/* The tray is in the top row, right of the logo and Note, and left of Undo, Redo, the draw buttons, and a sideways iPhone's
+   minimap. It steps aside while something else has the top: a line's card, a drawing tip, naming, or a note. */
+.fc-zone.z-slides { position: fixed; z-index: 12; top: calc(var(--safe-top) + 8px); left: calc(env(safe-area-inset-left) + 190px); right: calc(env(safe-area-inset-right) + 216px); }
+body:has(.mark-card, .hint, .walk-draft, .nt-box) .z-slides { visibility: hidden; }
+/* An upright iPhone has no room there: it's under them all, Redo and the Bunkers button too. */
+@media (orientation: portrait) { html.phone:not(.tablet) .fc-zone.z-slides { top: calc(var(--safe-top) + 136px); left: 12px; right: 12px; } }
 @media (orientation: landscape) {
-  html.phone .view3d .z-slides { right: 176px; }
-  html.phone .view3d.swap .z-slides { left: 176px; right: 12px; }
-  html.phone:not(.tablet) .z-slides .st-row { max-width: 236px; }
+  html.phone:not(.tablet) .fc-zone.z-slides { left: calc(env(safe-area-inset-left) + 136px); right: calc(env(safe-area-inset-right) + 176px); }
+  /* With the sticks swapped, the minimap and the draw buttons are on the left. */
+  html.phone:not(.tablet) .view3d.swap .fc-zone.z-slides { left: calc(env(safe-area-inset-left) + 176px); right: calc(env(safe-area-inset-right) + 76px); }
+  /* In one row, it ends above the sticks. */
+  html.phone:not(.tablet) .z-slides .st-body { flex-direction: row; align-items: center; padding: 0 2px 2px; }
+  html.phone:not(.tablet) .z-slides .st-row { flex: 1; min-width: 0; max-width: 236px; }
 }
 
 /* Bunker card (list item A4): hold a bunker in Plan or Review. */
@@ -1640,6 +1645,8 @@ html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; 
   html.phone:not(.tablet) body:has(.nt-box):has(.plan-field) :is(.fm-plan.flat .fm-plan-tools, .fm-plan.flat .fm-plan-done, .fit-bar) { visibility: hidden; }
 }
 @media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } }
+/* Held sideways, Redo shows up where the top tool is, so that one steps to its left until it's gone. */
+@media (orientation: landscape) { html.phone body:has(.ur-c.redo) .fm-plan.flat .fm-plan-tools > :last-child { position: relative; right: 72px; } }
 .fm-plan-done { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: #2e7d4f; color: #fff; font: 700 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
 .fm-plan-done svg { width: 24px; height: 24px; }
 .fm-plan-done:active { transform: scale(.97); }

@@ -1148,10 +1148,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <span>{pub ? 'Strangers see these. Tap a bunker to change one.' : 'Tap a bunker to name it.'}</span>
             </div>
           )}
-          {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} onNote={SOLO ? undefined : () => openNote(about('bunker', cardId))} />}
+          {/* Field Day has no games to tell of. */}
+          {!SOLO && inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} onNote={() => openNote(about('bunker', cardId))} />}
 
           {inWalk && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
-          {!(view3d || fieldMake) && <SlideTray zoneClass="z-field" />}
+          {!(view3d || fieldMake) && <SlideTray />}
 
           <input
             ref={photoInput}

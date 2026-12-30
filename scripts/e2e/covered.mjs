@@ -1,6 +1,6 @@
 // Nothing in Plan's 2D field sits on a button (Dec 29), on the built app (run after `npm run build`):
 //   node scripts/e2e/covered.mjs [--shots=/some/folder]
-// The card of a new lane, bounce, or breakout, a line picked while naming, and a bunker's name card, on iPads and iPhones both ways.
+// The card of a new lane, bounce, or breakout, Redo, a line picked while naming, and a bunker's name card, on iPads and iPhones both ways.
 // Then the notice that something couldn't finish as Dodgy opened: only on Home, off every button, and it closes.
 import { chromium, devices, serveDist, spotOnGlass } from './serve.mjs';
 
@@ -86,6 +86,11 @@ async function plan(device) {
   }
   check(await page.locator('.fm-dim').isVisible(), `${device}: and Set brings everything back`);
   say(await under(page), 'with nothing covered');
+  await btn('Undo').click();
+  await btn('Redo').waitFor();
+  say(await under(page), 'Redo shows up on no button');
+  await shot('redo');
+  await btn('Redo').click();
 
   await add('Names', 'Add Names');
   await page.waitForTimeout(300);
@@ -145,7 +150,7 @@ async function notice(device) {
 }
 
 const all = [
-  ...['iPad Pro 11', 'iPad Mini', 'iPad Pro 11 landscape', 'iPhone 15 landscape', 'iPhone SE (3rd gen) landscape', 'iPhone 15'].map((d) => () => plan(d)),
+  ...['iPad Pro 11', 'iPad Mini', 'iPad Pro 11 landscape', 'iPad Mini landscape', 'iPhone 15 landscape', 'iPhone SE (3rd gen) landscape', 'iPhone 15'].map((d) => () => plan(d)),
   ...['iPhone SE (3rd gen)', 'iPhone 15 landscape', 'iPad Pro 11'].map((d) => () => notice(d)),
 ];
 const failed = (e) => check(false, `stopped: ${e.message.split('\n').slice(0, 3).join(' ')}`);
