@@ -1,4 +1,5 @@
 import { uiFont } from './font';
+import { wearBunker, WORN_FRAGMENT, WORN_FRAGMENT_HEAD, WORN_VERTEX, WORN_VERTEX_HEAD } from './wear';
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -419,10 +420,12 @@ export function patchBunkerMaterial(mat: THREE.Material, own?: { body: { value: 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uBody = own?.body ?? bodyColor;
     shader.uniforms.uCapColor = own?.cap ?? capColor;
+    if (mat.userData.wear) shader.uniforms.tWear = mat.userData.wear;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
+${WORN_VERTEX_HEAD}
 attribute vec4 aBunker;
 varying vec3 vObjN;
 varying float vObjX;
@@ -435,12 +438,14 @@ varying float vObjH;`,
 vObjN = normal;
 vObjH = position.y / max(aBunker.y, 0.001);
 vObjX = position.x;
-vCap = vec2(aBunker.x, aBunker.w);`,
+vCap = vec2(aBunker.x, aBunker.w);
+${WORN_VERTEX}`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
+${WORN_FRAGMENT_HEAD}
 uniform vec3 uBody;
 uniform vec3 uCapColor;
 varying vec3 vObjN;
@@ -461,10 +466,11 @@ varying float vObjH;`,
     : vCap.x > 1.5 ? smoothstep(0.5, 0.6, n.z) : vCap.x * smoothstep(0.5, 0.6, n.y);
   float end = step(vCap.y, abs(vObjX)) * smoothstep(0.55, 0.65, abs(n.x));
   diffuseColor.rgb = mix(uBody, uCapColor, max(top, end));
-}`,
+}
+${WORN_FRAGMENT}`,
       );
   };
-  mat.customProgramCacheKey = () => 'dodgy-bunker-v4';
+  mat.customProgramCacheKey = () => 'dodgy-bunker-v5';
   return mat;
 }
 
@@ -825,6 +831,8 @@ export interface FieldScene {
   /** The field: brings the bunkers in line with the layout. Removed bunkers are heaved over the net. */
   /** Which bunkers wear a logo (their names move out of its way). */
   setWorn: (ids: Set<string>) => void;
+  /** The worn kit on every bunker, or the normal one. `onReady` hears when its picture is in. */
+  setKit: (worn: boolean, onReady: () => void) => void;
   syncBunkers: (bunkers: PlacedBunker[]) => void;
   /** Runs the flying bunkers; true while any are still in the air. */
   tick: (dt: number) => boolean;
@@ -1434,6 +1442,11 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     worn = ids;
     for (const m of bunkerMeshes) if (was.has(m.userData.bunkerId) !== ids.has(m.userData.bunkerId)) relabel(m);
   };
+  let kit: { worn: boolean; onReady: () => void } = { worn: false, onReady: () => {} };
+  const setKit = (on: boolean, onReady: () => void) => {
+    kit = { worn: on, onReady };
+    for (const m of bunkerMeshes) wearBunker(m, on, onReady);
+  };
   const relabel = (m: THREE.Mesh) => {
     const p = m.userData.placed as { b: PlacedBunker; t: BunkerType } | undefined;
     if (!p) return;
@@ -1541,6 +1554,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
       const air = (m.material as THREE.Material).userData.air as { value: number } | undefined;
       if (air) air.value = b.air ?? airAll;
       m.userData.placed = { b, t };
+      wearBunker(m, kit.worn, kit.onReady);
       bunkerMeshes.push(m);
       scene.add(m);
       relabel(m);
@@ -1619,6 +1633,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     handles,
     setNames,
     setWorn,
+    setKit,
     pickables: bunkerMeshes,
     syncBunkers,
     tick,
