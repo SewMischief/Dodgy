@@ -148,10 +148,13 @@ export const keepMatch = (m: Match) => keep(matchKey(m.id), m, gamePuts(m));
 export async function deleteMatch(id: string): Promise<void> {
   forget(matchKey(id));
   await del(matchKey(id));
-  const idx = await scouted();
-  await set(K_MATCH_INDEX, idx.filter((s) => s.id !== id));
+  let tour: string | undefined;
+  // In one step, so another game that gets in meanwhile stays in the list.
+  await update<MatchSummary[]>(K_MATCH_INDEX, (all = []) => {
+    tour = all.find((s) => s.id === id)?.tournamentId;
+    return all.filter((s) => s.id !== id);
+  });
   // With the last game of a deleted tournament, what was kept of it goes too.
-  const tour = idx.find((s) => s.id === id)?.tournamentId;
   if (((await get(K_TOURS)) as Tournament[] | undefined)?.some((t) => t.gone && t.id === tour)) await deleteTournament(tour!);
 }
 

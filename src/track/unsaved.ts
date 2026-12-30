@@ -31,6 +31,8 @@ interface Wait {
   save: Puts | (() => void);
   /** It didn't go in, so far. */
   failed?: boolean;
+  /** How many newer ones are on their way in from elsewhere (`saving`). It isn't tried again meanwhile, or it could go in over them. */
+  newer?: number;
 }
 /** By what it is, like one game. What's on its way in is here too. */
 const waiting = new Map<string, Wait>();
@@ -90,7 +92,7 @@ async function tryAgain() {
   timer = undefined;
   if (trying) return;
   trying = true;
-  for (const [key, w] of [...waiting]) if (w.failed && waiting.get(key) === w) await attempt(key, w);
+  for (const [key, w] of [...waiting]) if (w.failed && !w.newer && waiting.get(key) === w) await attempt(key, w);
   trying = false;
   if (isUnsaved()) timer ??= setTimeout(tryAgain, AGAIN_MS);
 }
@@ -100,9 +102,15 @@ globalThis.document?.addEventListener('visibilitychange', () => void tryAgain())
 /** For a save made anywhere else. What waited for the same thing until now is older, so once this is in, it's done with. */
 export async function saving<T>(key: string, save: Promise<T>): Promise<T> {
   const was = waiting.get(key);
-  const out = await save;
-  if (was && waiting.get(key) === was) forget(key);
-  return out;
+  if (!was) return save;
+  was.newer = (was.newer ?? 0) + 1;
+  try {
+    const out = await save;
+    if (waiting.get(key) === was) forget(key);
+    return out;
+  } finally {
+    was.newer--;
+  }
 }
 
 /** What waits, by the key it's saved under, for a backup of everything. */

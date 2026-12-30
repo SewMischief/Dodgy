@@ -173,6 +173,40 @@ test('what changes the game elsewhere meanwhile isn’t undone', async () => {
   assert.equal((await inMatch())!.label, 'settled in Review');
 });
 
+test('an older one isn’t tried again over a newer one from elsewhere that’s on its way in', async () => {
+  fullAfter(0);
+  await keepMatch(game('waits'));
+  roomAgain();
+  const elsewhere = saveMatch(game('settled in Review'));
+  await comeBack();
+  await elsewhere;
+  assert.deepEqual([isUnsaved(), (await inMatch())!.label], [false, 'settled in Review']);
+  // If the newer one doesn't fit after all, the older one still waits.
+  fullAfter(0);
+  await keepMatch(game('waits again'));
+  await Promise.all([assert.rejects(saveMatch(game('doesn’t fit'))), comeBack()]);
+  assert.equal(isUnsaved(), true);
+  roomAgain();
+  await comeBack();
+  assert.deepEqual([isUnsaved(), (await inMatch())!.label], [false, 'waits again']);
+});
+
+test('a game that gets in just as another is deleted stays in the list', async () => {
+  await keepMatch(game('one', 'g1'));
+  fullAfter(0);
+  await keepMatch(game('two', 'g2'));
+  roomAgain();
+  const { get: read } = IDBObjectStore.prototype;
+  IDBObjectStore.prototype.get = function (key) {
+    IDBObjectStore.prototype.get = read;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    return read.call(this, key);
+  };
+  await deleteMatch('g1');
+  await settle();
+  assert.deepEqual([isUnsaved(), (await get('track:matches')).map((m: Match) => m.id)], [false, ['g2']]);
+});
+
 test('a game deleted meanwhile stays deleted, with its notes', async () => {
   await keepMatch(game('was here'));
   fullAfter(0);
