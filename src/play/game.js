@@ -32,7 +32,7 @@ const DEF={all:!PHONE,layout:0,mode:'match',dk:'hits',bopp:true,size:5,div:0,mar
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
    each way; premium here is .28, and standard .41. The bouncing is a guess. Opps and teammates shoot AIPAINT, which none of this changes. */
 const PAINT=[{n:'Practice',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Standard',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.55,t:'Breaks the easiest, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
-let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];if(o.v!==2){opt.help=0;opt.v=2}if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(![0,1,2].includes(opt.fog))opt.fog=0}catch(e){}
+let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];if(o.v!==2){opt.help=0;opt.v=2}if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(![0,1,2].includes(opt.fog))opt.fog=0;opt.vs=Math.abs(opt.vs)}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
@@ -739,17 +739,18 @@ function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fov
   rush+=((calm||third()||phase!=='live'?0:clamp((sp-16)/14,0,1))-rush)*(1-Math.exp(-dt*4));fov=2*Math.atan(Math.tan((fov+rush*6)*DEG/2)/lerp(1,ZOOM,zoomK))/DEG}
  if(!over&&third())[x,y,z,yaw,pitch]=boom(x,y,z,yaw,pitch,dt,(phase==='look'?ease(phT/2):1)*(1-ease(zoomK)));else tpK=0;
  cam.fov=fov;cam.position.set(x,z,y);cam.rotation.set(pitch,-yaw-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.f=[Math.cos(yaw),Math.sin(yaw)]}
-/* Third person. The camera rides behind your shoulder and well above your head, so it looks over bunkers and down the field.
+/* Third person. The camera rides behind the shoulder you shoot from, swinging across when you
+   switch hands (opt.vs is how wide), and well above your head, so it looks over bunkers and down the field.
    Your barrel still shoots from your own eye line, exactly as in first person, and the camera is turned so that line runs
    just above the middle of the picture, with more field below it than sky above. Anything solid between you and the camera lifts it over first, and only then
    pulls it in. Zoom brings it down to your own eyes. It can back up as far as the walls (OUT3), and whichever net and boards it
    goes behind are left out of the picture. A camera set high and close tips down to keep you in view, by the sliders alone. */
-const FAR3=95,OUT3=28;let tpK=0,tpIn=1,tpUp=0,tpS=null;
-function boomAt(x,y,z,yaw,pitch,up){const D=opt.vd*Math.cos(pitch*.6),c=Math.cos(yaw),s=Math.sin(yaw);return[x-c*D-s*opt.vs,y-s*D+c*opt.vs,Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*opt.vd*.45+up)]}
+const FAR3=95,OUT3=28;let tpK=0,tpIn=1,tpUp=0,tpS=null,tpH=1;
+function boomAt(x,y,z,yaw,pitch,up){const D=opt.vd*Math.cos(pitch*.6),c=Math.cos(yaw),s=Math.sin(yaw);return[x-c*D-s*opt.vs*tpH,y-s*D+c*opt.vs*tpH,Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*opt.vd*.45+up)]}
 const tip3=()=>{const h=(fovs()+opt.vw)*DEG/2;return clamp(Math.atan2(opt.vh,opt.vd)-h*.8-.25,0,Math.max(0,Math.atan(Math.tan(h)*.7)-(tall?.15:.11)))};
 // how much of the way from your head to the camera is open, with room around it
 function boomFree(a,b){const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.4);for(let i=1;i<=n;i++){const k=i/n,x=lerp(a[0],b[0],k),y=lerp(a[1],b[1],k),z=lerp(a[2],b[2],k),r=.25+.35*k;for(const[u,v,w]of[[0,0,-r],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0]])if(solid(x+u,y+v,z+w))return Math.max(0,(i-1)/n)}return 1}
-function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1; // leaning moves the camera gently, not with a jerk
+function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=((me.hd||1)-tpH)*(dt?1-Math.exp(-dt*7):1); // leaning moves the camera gently, not with a jerk
  if(!tpS||!dt||hyp(tpS[0]-me.lx,tpS[1]-me.ly)>4)tpS=[me.lx,me.ly];tpS[0]+=(me.lx-tpS[0])*K;tpS[1]+=(me.ly-tpS[1])*K;const ax=x-me.lx+tpS[0],ay=y-me.ly+tpS[1],head=[ax,ay,Math.max(z,2.2)+.7];
  let up=0,f=0,b=null;for(const u of[0,1.5,3,5,7]){const c=boomAt(ax,ay,z,yaw,pitch,u);c[0]=clamp(c[0],-OUT3,FW+OUT3);c[1]=clamp(c[1],-OUT3,FH+OUT3);const g=boomFree(head,c);if(g>f+.02){f=g;up=u;b=c}if(g===1)break}
  tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,pitch,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));
@@ -984,7 +985,7 @@ const IC={close:'<path d="M6 6l12 12M18 6L6 18"/>',plans:'<path d="M9 4h6v3H9zM9
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>',tile=(k,n,at)=>`<button class="tile" ${at}>${ic(k)}${n}</button>`,line=(k,n,at)=>`<button class="li" ${at}>${ic(k)}${n}</button>`;
 const togBtn=([k,n])=>`<button class="tog" data-t="${k}" aria-pressed="${opt[k]}">${n}</button>`,MAPS=[['map','Minimap'],['mapUs','Team'],['mapOpp','Opps'],['mapDead','Dead zones']];
 function mapTogs(){return'<div class="mtog">'+MAPS.map(([k,n])=>tile(k,n,`data-t="${k}" aria-pressed="${opt[k]}"`)).join('')+'</div>'}
-const SL=[['vd','Distance',3,30,.5,v=>v+' ft'],['vh','Height',-3,25,.5,v=>v+' ft'],['vs','Side',-12,12,.2,v=>Math.abs(v)<.05?'Middle':Math.abs(v).toFixed(1)+(v<0?' left':' right')],['vw','Width',-20,40,1,v=>v===0?'Normal':(v>0?'+':'')+v]];
+const SL=[['vd','Distance',3,30,.5,v=>v+' ft'],['vh','Height',-3,25,.5,v=>v+' ft'],['vs','Swing',0,12,.2,v=>v<.05?'Middle':v.toFixed(1)+' ft'],['vw','Width',-20,40,1,v=>v===0?'Normal':(v>0?'+':'')+v]];
 function viewCtl(){return seg('view3','View',[[0,'First person'],[1,'Third person']]).replace('<b>View</b>','')+SL.filter(q=>opt.view3||q[0]==='vw').map(([k,n,a,b,s,f])=>`<label class="sl"><b>${n}</b><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}" value="${opt[k]}" style="--at:${(opt[k]-a)/(b-a)}"><output>${f(opt[k])}</output></label>`).join('')+(SL.some(q=>opt[q[0]]!==DEF[q[0]])?'<button class="plain" data-a="viewreset">Back to normal</button>':'')}
 $('vb').onclick=()=>{if(!paused)setPause(true);if(paused)viewCard()};
 function viewShow(){$('hud').classList.toggle('tp',!!opt.view3);if($('card').classList.contains('sheet')&&!$('card').hidden)viewCard();if(!$('menu').hidden)$('views').innerHTML=viewCtl();still3=0}
