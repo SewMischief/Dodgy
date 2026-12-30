@@ -99,7 +99,7 @@ async function run(device) {
   const seen = {};
   for (const id of ['bF', 'bZ', 'bL', 'bD', 'bP', 'vb', 'bR', 'pause', 'mini']) seen[id] = await frame.locator('#' + id).isVisible();
   ok(seen.bF && seen.bZ && seen.bR && seen.pause && seen.mini, 'Shoot, Zoom, paint, Pause, and the minimap are on screen');
-  ok(['bL', 'bD', 'bP', 'vb'].every((id) => seen[id] !== phone), phone ? 'Crouch, Dive, Peek, and View start hidden' : 'Crouch, Dive, Peek, and View are there');
+  ok(['bL', 'bD', 'bP', 'vb'].every((id) => seen[id] !== phone), phone ? 'Crouch, Dive, Post Up, and View start hidden' : 'Crouch, Dive, Post Up, and View are there');
   await shot('play');
   await frame.locator('#pause').tap();
   await frame.locator('#card').waitFor();
