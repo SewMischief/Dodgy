@@ -176,7 +176,7 @@ export function cleanTournament(v: unknown): Tournament | undefined {
     updatedAt: num(v.updatedAt, 1e13) ? v.updatedAt : Date.now(),
   };
   delete t.had;
-  // A file is never of a deleted one.
+  // An event sent is never a deleted one. A log's can be: see importAny in io.ts.
   delete t.gone;
   if (v.past !== undefined) t.past = cleanTeams(list(v.past));
   const got = Object.entries(isObj(v.got) ? v.got : {}).filter((e) => isObj(e[1]) && num(e[1].at, 1e13) && isObj(e[1].players) && Array.isArray(e[1].games) && Object.values(e[1].players).every(Array.isArray));

@@ -31,8 +31,8 @@ export async function loadTeams(): Promise<LibraryTeam[]> {
 /** The Library's roster for a tournament. Whoever was on the one there keeps their id: it's how scouted games know them. */
 function withTheirIds(roster: Player[], there: Player[]): Player[] {
   const ids = new Map<Player, string>();
-  // By who they are first, then by a name that only one player there has.
-  for (const same of [(p: Player, q: Player) => q.id === p.id || q.pid === (p.pid ?? p.id), (p: Player, q: Player) => !!norm(p.name) && norm(p.name) === norm(q.name)]) {
+  // By their id first, so nobody else gets it, then by who they are, then by a name that only one player there has.
+  for (const same of [(p: Player, q: Player) => q.id === p.id, (p: Player, q: Player) => q.pid === (p.pid ?? p.id), (p: Player, q: Player) => !!norm(p.name) && norm(p.name) === norm(q.name)]) {
     for (const p of roster) {
       const [q, ...more] = ids.has(p) ? [] : there.filter((x) => same(p, x) && ![...ids.values()].includes(x.id));
       if (q && !more.length) ids.set(p, q.id);

@@ -1,9 +1,10 @@
 // What stays with scouted games, on the built app (run after `npm run build`):
 //   node scripts/e2e/kept.mjs [--shots=<folder>]
 // A deleted team's games on the schedule go with it, and the question says so. Its scouted games stay, with everyone's
-// name in them, on every screen that shows them. The same when a player or the whole tournament is deleted. In the
-// Archive, what's scouted after closing counts, and is in the file that's shared. Scout's own team page adds nobody
-// twice, and asks before it removes a player.
+// name in them, on every screen that shows them. The same when a player or the whole tournament is deleted, and in logs
+// sent after that: opened here or by a teammate, they put nobody back on a list. In the Archive, what's scouted after
+// closing counts, and is in the file that's shared. Scout's own team page adds nobody twice, and asks before it removes a
+// player.
 import { readFileSync } from 'node:fs';
 import { chromium, devices, openMode, openPage, serveDist } from './serve.mjs';
 
@@ -39,8 +40,8 @@ const addCup = () => {
   return { cup, logs: [log('ann', { staffName: 'Ann' }), log('bo', { staffName: 'Bo', imported: true }), next], notes };
 };
 
-/** A page on one device with the made-up tournament on it, and what every job below needs. */
-const on = async (device) => {
+/** A page on one device with the made-up tournament on it (or nothing yet), and what every job below needs. */
+const on = async (device, { cup: has = true } = {}) => {
   const check = (ok, m) => {
     console.log(`${ok ? 'PASS' : 'FAIL'}: ${device}: ${m}`);
     if (!ok) failures++;
@@ -92,6 +93,34 @@ const on = async (device) => {
     await page.locator('.sheet .btn.danger').last().click();
     await page.waitForTimeout(400);
   };
+  /** Deletes a team, or one of its players, in Rosters. `asked` sees the question. */
+  const remove = async (team, player, asked) => {
+    await rosters('list');
+    await page.locator('.ro-team', { hasText: team }).click();
+    if (player) {
+      const row = await soon(() => page.locator('.ro-pname').evaluateAll((all, name) => all.findIndex((i) => i.value === name), player), (i) => i >= 0);
+      await page.locator('.ro-more').nth(row).click();
+      await page.locator('.sheet .danger-text, .sheet .danger').filter({ hasText: /Delete|Remove/ }).first().click();
+    } else await page.locator('.ro-panel .danger-text', { hasText: 'Delete' }).click();
+    await asked?.();
+    await sure();
+    const there = (c) => c.teams.some((t) => t.name === team && (!player || t.players.some((p) => p.name === player)));
+    return soon(cup, (c) => !there(c)).then((c) => !there(c) && c);
+  };
+  /** The file Stats makes of this device's own logs. `tourId`: none for all tournaments. */
+  const logs = async (tourId) => {
+    await open(track({ name: 'stats', tab: 'export', tourId }));
+    if (!tourId) await page.getByLabel('Event', { exact: true }).selectOption('', { force: true });
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Share my match logs with the other staff' }).click()]);
+    return readFileSync(await file.path(), 'utf8');
+  };
+  /** Opens such a file in Scout, and gives back what it says. */
+  const bring = async (text) => {
+    await open(track({ name: 'home' }));
+    await page.locator('.home input[type=file]').setInputFiles({ name: 'logs.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await page.locator('.toast').waitFor();
+    return page.locator('.toast').innerText();
+  };
   /** Every word on the page, also in its pickers. */
   const said = () => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('select')].flatMap((s) => [...s.options].map((o) => o.text))].join('\n'));
   const track = (start) => ({ name: 'track', start, title: 'Scout' });
@@ -136,13 +165,13 @@ const on = async (device) => {
 
   await page.goto(server.url);
   await page.waitForSelector('.start-modes');
-  await store((db, put, { cup, logs, notes }) => {
+  if (has) await store((db, put, { cup, logs, notes }) => {
     put('gamenotes:index', [...(db['gamenotes:index'] ?? []), ...notes]);
     put('track:tournaments', [...db['track:tournaments'], cup]);
     put('track:matches', [...(db['track:matches'] ?? []), ...logs.map(({ points: _, ...m }) => m)]);
     for (const m of logs) put('track:match:' + m.id, m);
   }, addCup());
-  return { check, page, pic, store, open, soon, cup, rosters, sure, said, track, named };
+  return { check, page, pic, store, open, soon, cup, rosters, sure, said, track, named, remove, logs, bring };
 };
 
 const JOBS = [
@@ -169,16 +198,13 @@ const JOBS = [
     await pic('schedule');
   },
   // Deleting a team.
-  async ({ check, page, pic, open, soon, cup, rosters, sure, named }) => {
-    await rosters('list');
-    await page.locator('.ro-team', { hasText: 'Rivertown Hornets' }).click();
-    await page.locator('.ro-panel .danger-text', { hasText: 'Delete' }).click();
-    const ask = await page.locator('.sheet').innerText();
-    check(ask.includes('Its 2 games on the schedule go too, scores and all. Its scouted games stay in Stats.'), `the question says what goes and what stays ("${ask.replace(/\s+/g, ' ')}")`);
-    await pic('ask');
-    await sure();
-    const left = await soon(cup, (c) => c.teams.length === 2);
-    check(left.teams.length === 2 && left.games.length === 2 && left.games.every((g) => g.a !== 'hor' && g.b !== 'hor'), 'the team and its games are gone');
+  async ({ check, page, pic, open, named, remove }) => {
+    const left = await remove('Rivertown Hornets', '', async () => {
+      const ask = await page.locator('.sheet').innerText();
+      check(ask.includes('Its 2 games on the schedule go too, scores and all. Its scouted games stay in Stats.'), `the question says what goes and what stays ("${ask.replace(/\s+/g, ' ')}")`);
+      await pic('ask');
+    });
+    check(left && left.teams.length === 2 && left.games.length === 2 && left.games.every((g) => g.a !== 'hor' && g.b !== 'hor'), 'the team and its games are gone');
     await named('no Hornets', {
       'the match list': ['Hornets'], 'the game': ['Rivertown Hornets', 'Gil Grove', 'Hal Hazel'], Stats: ['Rivertown Hornets', 'Hal Hazel', 'Kay Kelp'], 'the replay': ['Rivertown Hornets'],
       'the combined game': ['Rivertown Hornets', 'Hazel', 'Kelp'], 'our team page': ['Rivertown Hornets'], Review: ['Rivertown Hornets'],
@@ -193,21 +219,31 @@ const JOBS = [
     check((await row.innerText()).includes('Seattle Uprising vs Rivertown Hornets'), `and a note made in it says which game (${(await row.innerText()).replace(/\s+/g, ' ')})`);
   },
   // Deleting a player.
-  async ({ check, page, pic, open, soon, cup, rosters, sure, said, track, named }) => {
-    await rosters('list');
-    await page.locator('.ro-team', { hasText: 'Seattle Uprising' }).click();
-    const cy = await soon(() => page.locator('.ro-pname').evaluateAll((all) => all.findIndex((i) => i.value === 'Cy Cedar')), (i) => i >= 0);
-    await page.locator('.ro-more').nth(cy).click();
-    await page.locator('.sheet .danger-text, .sheet .danger').filter({ hasText: /Delete|Remove/ }).first().click();
-    await sure();
-    const has = (c) => c.teams.find((t) => t.id === 'us').players.some((p) => p.id === 'us2');
-    check(!has(await soon(cup, (c) => !has(c))), 'a player deleted in Rosters is off the roster');
+  async ({ check, page, pic, open, soon, said, track, named, remove }) => {
+    check(await remove('Seattle Uprising', 'Cy Cedar'), 'a player deleted in Rosters is off the roster');
     await named('no Cedar', { 'the game': ['Seattle Uprising', 'Cy Cedar'], Stats: ['Cy Cedar'], 'the combined game': ['Cedar'] });
     await open(track({ name: 'match', id: 'next' }));
     await page.locator('.pick-hint, .pick-btn').first().tap();
     const offered = await soon(said, (t) => /Birch/.test(t));
     check(/Birch/.test(offered) && !/Cedar/.test(offered), 'and a new game doesn’t offer them');
     await pic('next game');
+  },
+  // Both, and then the logs: opened again here, and by a teammate who never had any of it.
+  async ({ check, cup, remove, logs, bring }, device) => {
+    await remove('Seattle Uprising', 'Cy Cedar');
+    await remove('Rivertown Hornets');
+    const [was, sent] = [await cup(), await logs('cup')];
+    const [game, next] = ['ann', 'next'].map((id) => JSON.parse(sent).items.find((x) => x.match.id === id).tournament);
+    const who = (teams = []) => teams.map((t) => `${t.name} ${t.players.map((p) => p.name).join(' ')}`).join(', ');
+    check(![...game.teams, ...next.teams, ...(next.past ?? [])].some((t) => /Hornets|Cedar/.test(who([t]))), `a log’s rosters have nobody who was deleted (${who(game.teams)})`);
+    check(/Hornets/.test(who(game.past)) && /Cedar/.test(who(game.past)), `it says who was, apart from them (${who(game.past)})`);
+    const lists = (c) => who(c?.teams);
+    const back = await bring(sent);
+    check(lists(await cup()) === lists(was), `opened again here, nobody is back on a list ("${back}", ${lists(await cup())})`);
+    const mate = await on(device, { cup: false });
+    const said = await mate.bring(sent);
+    check(/^Added 2 matches$/.test(said) && lists(await mate.cup()) === lists(was), `a teammate gets the games, and the rosters as they are now ("${said}", ${lists(await mate.cup())})`);
+    await mate.named('a teammate’s, no Hornets or Cedar', { 'the match list': ['Hornets'], Stats: ['Rivertown Hornets', 'Hal Hazel', 'Cy Cedar'], 'the replay': ['Rivertown Hornets'] });
   },
   // Scout's own team page: a list pasted twice adds nobody twice, and a player isn't removed without a question.
   async ({ check, page, pic, open, soon, cup, track }) => {
@@ -285,7 +321,7 @@ const JOBS = [
     check(sent.matches.map((m) => m.id).sort().join() === 'ann,bo' && sent.tournament.games[0].sa === 3, `and they’re in the file that’s shared (${sent.matches.map((m) => m.staffName).join(', ')})`);
   },
   // Deleting the whole tournament, once it's over: from the Archive's old scouting.
-  async ({ check, page, store, open, soon, rosters, sure, said, named }) => {
+  async ({ check, page, store, open, soon, rosters, sure, said, named, logs, bring }, device) => {
     await store((db, put) => {
       const e = { id: 'over', name: 'Test Cup', status: 'setup', start: '2026-01-02', end: '2026-01-04', createdAt: 1, updatedAt: 1, tournamentId: 'cup', layoutIds: [], checklist: [] };
       put('events:index', [...(db['events:index'] ?? []), e]);
@@ -301,10 +337,20 @@ const JOBS = [
     });
     await rosters('list');
     check(!(await said()).includes('Test Cup'), 'and off Rosters');
+    // Its logs, from Stats for all tournaments.
+    const sent = await logs();
+    const listed = (at) => at.store((db) => db['track:tournaments'].filter((t) => t.name === 'Test Cup' && !t.gone).length);
+    const back = await bring(sent);
+    check((await listed({ store })) === 0, `its logs opened again here don’t bring it back ("${back}")`);
+    const mate = await on(device, { cup: false });
+    const got = await mate.bring(sent);
+    check(got.startsWith('Added 2 matches') && got.includes('Test Cup was deleted, so its games are in Stats, All tournaments') && (await listed(mate)) === 0, `nor put it on a teammate’s list, and it says where its games are ("${got}")`);
+    await mate.pic('no Test Cup-the log');
+    await mate.named('a teammate’s, no Test Cup', { 'Stats for the season': ['Cy Cedar', 'Hal Hazel', 'Rivertown Hornets'], 'the replay': ['Seattle Uprising', 'Rivertown Hornets'] });
   },
 ];
 
-await Promise.all(['iPhone 15', 'iPad Pro 11'].flatMap((device) => JOBS.map(async (job) => job(await on(device)))));
+await Promise.all(['iPhone 15', 'iPad Pro 11'].flatMap((device) => JOBS.map(async (job) => job(await on(device), device))));
 await browser.close();
 server.close();
 console.log(failures ? `${failures} FAILED` : 'All passed');

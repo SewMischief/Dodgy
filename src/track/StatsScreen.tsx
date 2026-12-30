@@ -60,8 +60,10 @@ interface Props {
 }
 
 export default function StatsScreen({ library, prefs, startMatch, startTab, startTour, onBack, go, self }: Props) {
-  const [tours, setTours] = useState<Tournament[]>([]);
-  /** The same with everyone their games name, also teams and players taken off since, and deleted tournaments. */
+  /** Every tournament as it's saved, also what's left of deleted ones. */
+  const [all, setAll] = useState<Tournament[]>([]);
+  const tours = useMemo(() => all.filter((x) => !x.gone), [all]);
+  /** The same with everyone their games name, also teams and players taken off since. */
   const [named, setNamed] = useState<Tournament[]>([]);
   const [layouts, setLayouts] = useState<Record<string, Layout>>({});
   const [breakouts, setBreakouts] = useState<Breakout[]>([]);
@@ -91,8 +93,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     const idx = await listMatches(practice);
     const ms = await loadMatches(idx.map((m) => m.id));
     const all = await loadTournaments(practice, true);
-    const t = all.filter((x) => !x.gone);
-    setTours(t);
+    setAll(all);
     const named = all.map((x) => withNames(x, ms));
     setNamed(named);
     setKnown(await loadTeams());
@@ -111,7 +112,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     }
     setLayouts(lays);
     setBreakouts(bos);
-    return { t, named, ms, joined };
+    return { t: all.filter((x) => !x.gone), named, ms, joined };
   };
 
   useEffect(() => {
@@ -133,7 +134,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
 
   const tour = named.find((t) => t.id === tourId);
   // Worked out only once someone looks at every tournament.
-  const season = useMemo(() => (tourId || !games ? undefined : seasonOf(named, known)), [tourId, named, games, known]);
+  const season = useMemo(() => (tourId || !games ? undefined : seasonOf(all, known, games.flatMap((c) => c.copies))), [tourId, all, games, known]);
   // Teams by id, across tournaments (season view uses every tournament).
   const teamsById = useMemo(() => {
     const m = new Map<string, { name: string; players: Tournament['teams'][number]['players']; ours?: boolean }>();
@@ -424,7 +425,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                   flash('No matches logged on this device in this view.');
                   return;
                 }
-                const r = await exportMatches(mine, named);
+                const r = await exportMatches(mine, all);
                 if (r !== 'cancelled') flash(`${mine.length} match file${mine.length > 1 ? 's' : ''} ready to send`);
                 setGames((await reload()).joined);
               }}

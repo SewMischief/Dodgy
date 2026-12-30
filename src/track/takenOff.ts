@@ -34,15 +34,17 @@ const filledIn = (p: Player) => [p.number, p.name].some((x) => x?.trim());
 
 /**
  * Everyone taken off a tournament since it was last saved (`was`) that a scouted game may still name, and those from
- * before. What was saved counts over what comes with `now`: a screen opened earlier doesn't know who was taken off since.
+ * before. A screen opened earlier doesn't know who was taken off since, and a log can bring more of them (io.ts), so both
+ * what was saved and what comes with `now` count. Where they differ, it's what was saved.
  */
 export function keepPast(was: Tournament | undefined, now: Tournament, games: Scouted[]): Team[] | undefined {
   const scouted = new Set(games.flatMap((g) => (g.tournamentId === now.id ? [g.teamA, g.teamB] : [])));
-  const all = [...((was ?? now).past ?? []), ...(was?.teams ?? []).filter((t) => scouted.has(t.id))];
+  const all = [...(now.past ?? []), ...(was?.past ?? []), ...(was?.teams ?? []).filter((t) => scouted.has(t.id))];
   const past = [...new Set(all.map((t) => t.id))].flatMap((id) => {
     const of = all.filter((t) => t.id === id);
     const on = now.teams.find((t) => t.id === id);
-    const off = of.flatMap((t) => t.players ?? []).filter((p) => filledIn(p) && !on?.players.some((x) => x.id === p.id));
+    const everyone = of.flatMap((t) => t.players ?? []);
+    const off = everyone.filter((p, i) => filledIn(p) && ![...(on?.players ?? []), ...everyone.slice(i + 1)].some((x) => x.id === p.id));
     return on && !off.length ? [] : [team(on ?? of[of.length - 1], off)];
   });
   return past.length ? past : undefined;
@@ -57,19 +59,28 @@ export function leftOf(t: Tournament, games: Scouted[]): Tournament[] {
 
 const inGame = (m: Match) => m.points.flatMap((p) => [...p.lineupA, ...p.lineupB, ...p.events.flatMap((e) => [e.player, e.by?.player, ...(e.pulled ?? [])])]);
 
-/** A tournament with whoever was taken off since but is in these games, so nobody in them is a "?". To show or send, never to save. */
-export function withNames(t: Tournament, games: Match[]): Tournament {
-  const { past, ...rest } = t;
-  if (!past) return t;
+/** Whole teams taken off, not the ones still on it with a player taken off. */
+export const offTeams = (t: Tournament): Team[] => (t.past ?? []).filter((x) => !t.teams.some((y) => y.id === x.id));
+
+/** Whoever was taken off since but is in these games. */
+export function offIn(t: Tournament, games: Match[]): Team[] {
   const mine = games.filter((m) => m.tournamentId === t.id);
   const named = new Set(mine.flatMap(inGame));
+  const players = (t.past ?? []).filter((x) => t.teams.some((y) => y.id === x.id)).map((x) => ({ ...x, players: x.players.filter((p) => named.has(p.id)) }));
+  return [...players.filter((x) => x.players.length), ...offTeams(t).filter((x) => mine.some((m) => [m.teamA, m.teamB].includes(x.id)))];
+}
+
+/** Whoever was taken off (`past`) put back in. Only to show: saved or sent, they'd be on its lists again. */
+export function putBack({ past = [], ...t }: Tournament): Tournament {
   const teams = t.teams.map((x) => {
-    const off = past.find((y) => y.id === x.id)?.players.filter((p) => named.has(p.id)) ?? [];
+    const off = past.find((y) => y.id === x.id)?.players.filter((p) => !x.players.some((q) => q.id === p.id)) ?? [];
     return off.length ? { ...x, players: [...x.players, ...off] } : x;
   });
-  const off = past.filter((x) => !t.teams.some((y) => y.id === x.id) && mine.some((m) => [m.teamA, m.teamB].includes(x.id)));
-  return { ...rest, teams: [...teams, ...off] };
+  return { ...t, teams: [...teams, ...offTeams({ ...t, past })] };
 }
+
+/** A tournament with those who are in these games put back in, so nobody in them is a "?". */
+export const withNames = (t: Tournament, games: Match[]): Tournament => (t.past ? putBack({ ...t, past: offIn(t, games) }) : t);
 
 /** A team by its id, also one taken off since. */
 export const teamIn = (t: Tournament, id: string): Team | undefined => t.teams.find((x) => x.id === id) ?? t.past?.find((x) => x.id === id);

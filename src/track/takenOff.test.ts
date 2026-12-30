@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
 import type { Game, Match, Team, Tournament } from './types.ts';
 
-const { clear, get } = await import('idb-keyval');
+const { clear, get, set } = await import('idb-keyval');
 const { askTeam, withNames, withoutTeam } = await import('./takenOff.ts');
-const { deleteMatch, deleteTournament, loadTournaments, saveMatch, saveTournament } = await import('./store.ts');
-const { matchFile } = await import('./io.ts');
+const { deleteMatch, deleteTournament, loadMatch, loadTournaments, saveMatch, saveTournament } = await import('./store.ts');
+const { exportTournament, importAny, matchFile } = await import('./io.ts');
 const { K_TEAMS, saveTeam } = await import('../library/store.ts');
+const { blankEvent, loadEvent, saveEvent } = await import('../events/store.ts');
 
 beforeEach(() => clear());
 
@@ -138,21 +139,10 @@ test('a tournament made again after it was deleted is one again', async () => {
   assert.deepEqual(await shown(), ['Seattle Uprising: 1 Ann Ash, 3 Cy Cole, 2 Bo Birch', 'Heat: 4 Dee Dunn']);
 });
 
-test('a log sent to another scout has everyone in it, with nothing about who was taken off', async () => {
-  await saveTournament(roster());
-  await saveMatch(scouted());
-  await saveTournament(without(roster(), 'bo', 'cy'));
-  const [t] = await loadTournaments();
-  const f = matchFile(scouted(), t, []);
-  assert.deepEqual(names([f.tournament]), ['Seattle Uprising: 1 Ann Ash, 2 Bo Birch', 'Heat: 4 Dee Dunn']);
-  assert.equal(JSON.stringify(f).includes('past'), false);
-});
-
 test('a roster saved in the Library keeps who was scouted: the same person, and the ones it dropped', async () => {
-  const { set } = await import('idb-keyval');
   const lib = { id: 'lib-us', key: 'seattle uprising', name: 'Seattle Uprising', ours: true, updatedAt: 1, players: [person('L1', 'Ann Ash', '11'), { ...person('L2', 'Bo Birch', '2'), pid: 'P-bo' }, person('L4', 'Eve Elm', '5')] };
   await set(K_TEAMS, [lib]);
-  await (await import('../events/store.ts')).saveEvent({ id: 'ev', name: 'Cup', status: 'setup', createdAt: 1, updatedAt: 1, layoutIds: [], checklist: [], tournamentId: 't' });
+  await saveEvent({ id: 'ev', name: 'Cup', status: 'setup', createdAt: 1, updatedAt: 1, layoutIds: [], checklist: [], tournamentId: 't' });
   const t = roster();
   await saveTournament({ ...t, teams: t.teams.map((x) => (x.id === 'us' ? { ...x, lib: 'lib-us' } : x)) });
   await saveMatch(scouted('m', { points: [{ ...scouted().points[0], lineupA: ['ann', 'bo', 'cy'] }] }));
@@ -160,4 +150,209 @@ test('a roster saved in the Library keeps who was scouted: the same person, and 
   const [now] = await loadTournaments();
   assert.deepEqual(now.teams.find((x) => x.id === 'us')!.players.map((p) => [p.id, p.pid, p.number, p.name]), [['ann', 'L1', '11', 'Ann Ash'], ['bo', 'P-bo', '2', 'Bo Birch'], ['L4', 'L4', '5', 'Eve Elm']]);
   assert.deepEqual((await toursOf([scouted('m', { points: [{ ...scouted().points[0], lineupA: ['ann', 'bo', 'cy'] }] })]))[0].teams.find((x) => x.id === 'us')!.players.map((p) => p.name), ['Ann Ash', 'Bo Birch', 'Eve Elm', 'Cy Cole']);
+});
+
+test('and never gives two of them one id', async () => {
+  // Ann is two on the event's roster: one with her id, and one that says it's her. Bo has the name of the first.
+  const lib = { id: 'lib-us', key: 'seattle uprising', name: 'Seattle Uprising', ours: true, updatedAt: 1, players: [person('L1', 'Ann Ash'), person('L2', 'Bo Birch')] };
+  await set(K_TEAMS, [lib]);
+  await saveEvent({ id: 'ev', name: 'Cup', status: 'setup', createdAt: 1, updatedAt: 1, layoutIds: [], checklist: [], tournamentId: 't' });
+  await saveTournament(roster({ teams: [{ id: 'us', lib: 'lib-us', name: 'Seattle Uprising', players: [person('L1', 'Bo Birch'), { ...person('ann', 'A. Ash'), pid: 'L1' }] }] }));
+  await saveTeam(lib);
+  assert.deepEqual((await loadTournaments())[0].teams[0].players.map((p) => [p.id, p.name]), [['L1', 'Ann Ash'], ['L2', 'Bo Birch']]);
+});
+
+// ---- A game's own log: sent to another scout, or kept as its backup ----------------------------
+
+/** What the app would hand to the share sheet. */
+let sent = '';
+Object.defineProperty(globalThis, 'navigator', { value: { canShare: () => true, share: async ({ files }: { files: File[] }) => void (sent = await files[0].text()) }, configurable: true });
+
+const logFile = async (m = scouted()) => matchFile(m, (await loadTournaments(true, true)).find((t) => t.id === m.tournamentId)!, []);
+const logOf = async (m = scouted()) => JSON.stringify(await logFile(m));
+/** From here on it's another device, with only these on it. */
+const onAnother = async (...tours: Tournament[]) => {
+  await clear();
+  for (const t of tours) await saveTournament(t);
+};
+/** Every list on the device: its tournaments, their teams, and their players. */
+const lists = async () => names(await loadTournaments());
+/** What a saved game's screens call its two teams and who played. */
+const inIt = async (id = 'm') => {
+  const m = (await loadMatch(id))!;
+  const teams = (await toursOf([m])).find((t) => t.id === m.tournamentId)?.teams;
+  return ([[m.teamA, m.points[0].lineupA], [m.teamB, m.points[0].lineupB]] as const).map(([id, who]) => {
+    const t = teams?.find((x) => x.id === id);
+    return `${t?.name}: ${who.map((p) => t?.players.find((x) => x.id === p)?.name).join(', ')}`;
+  });
+};
+const EVERYONE = ['Seattle Uprising: Ann Ash, Bo Birch', 'Heat: Dee Dunn'];
+
+/** What's deleted, how, and what's then on a device that never had it. */
+const DELETED: Array<[string, () => Promise<void>, Tournament[]]> = [
+  ['a player', () => saveTournament(without(roster(), 'bo')), [without(roster(), 'bo')]],
+  ['a team', () => saveTournament(withoutTeam(roster(), 'heat')), [withoutTeam(roster(), 'heat')]],
+  ['the tournament', () => deleteTournament('t'), []],
+];
+
+for (const [what, remove, others] of DELETED) {
+  test(`with ${what} deleted, opening the game’s own log or backup here brings only the game back`, async () => {
+    await saveTournament(roster());
+    await saveMatch(scouted());
+    await remove();
+    const [was, log] = [await lists(), await logOf()];
+    for (const gone of [false, true]) {
+      if (gone) await deleteMatch('m');
+      assert.match(await importAny(log), gone ? /^Added 1 match/ : /^Added 1 already here$/);
+      assert.deepEqual(await lists(), was);
+      assert.deepEqual(await inIt(), EVERYONE);
+    }
+  });
+
+  test(`${what} deleted there isn’t put in anyone’s lists by the log, and its game names everyone`, async () => {
+    await saveTournament(roster());
+    await saveMatch(scouted());
+    await remove();
+    const log = await logOf();
+    await onAnother(...others);
+    const was = await lists();
+    await importAny(log);
+    assert.deepEqual(await lists(), was);
+    assert.deepEqual(await inIt(), EVERYONE);
+    // Nor by that device's own event, sent back.
+    for (const t of await loadTournaments()) {
+      await exportTournament(t);
+      assert.equal(/Bo Birch/.test(sent), JSON.stringify(others).includes('Bo Birch'));
+      assert.equal(/Dee Dunn/.test(sent), JSON.stringify(others).includes('Dee Dunn'));
+    }
+  });
+}
+
+test('a log says who was taken off apart from the roster, and only who’s in its game', async () => {
+  await saveTournament(roster());
+  await saveMatch(scouted());
+  await saveTournament(without(roster(), 'bo', 'cy'));
+  const f = await logFile();
+  assert.deepEqual(names([f.tournament]), ['Seattle Uprising: 1 Ann Ash', 'Heat: 4 Dee Dunn']);
+  assert.deepEqual(f.tournament.past, [{ id: 'us', name: 'Seattle Uprising', ours: true, players: [{ ...person('bo', 'Bo Birch', '2'), pid: 'P-bo' }] }]);
+  // Nobody was: then there's nothing about it.
+  assert.equal(JSON.stringify(matchFile(scouted(), roster(), [])).includes('past'), false);
+});
+
+test('on a device that never had the tournament, its log brings the roster as it is now', async () => {
+  await saveTournament(roster());
+  await saveMatch(scouted());
+  await saveTournament(without(roster(), 'bo'));
+  const log = await logOf();
+  await onAnother();
+  assert.equal(await importAny(log), 'Added 1 match');
+  assert.deepEqual(await lists(), ['Seattle Uprising: 1 Ann Ash, 3 Cy Cole', 'Heat: 4 Dee Dunn']);
+  assert.deepEqual(await inIt(), EVERYONE);
+});
+
+test('and with the tournament deleted there, it says where its game is', async () => {
+  await saveTournament(roster());
+  await saveMatch(scouted());
+  await deleteTournament('t');
+  const log = await logOf();
+  await onAnother();
+  assert.equal(await importAny(log), 'Added 1 match. Cup was deleted, so its games are in Stats, All tournaments');
+  // The same tournament, sent by someone who still has it, is a tournament again.
+  await importAny(JSON.stringify(matchFile(scouted('m2'), roster(), [])));
+  assert.deepEqual(await lists(), names([roster()]));
+});
+
+/** The same cup typed in on another device: the same names, and ids of its own. */
+const typedThere = (): Tournament => JSON.parse(JSON.stringify(roster()).replace(/"id":"(\w+)"/g, '"id":"my-$1"'));
+
+test('someone taken off there who’s on the roster here is that one', async () => {
+  await saveTournament(roster());
+  await saveMatch(scouted());
+  await saveTournament(without(withoutTeam(roster(), 'heat'), 'bo'));
+  const log = await logOf();
+  await onAnother(typedThere());
+  const was = await lists();
+  await importAny(log);
+  assert.deepEqual(await lists(), was);
+  const [t] = await loadTournaments();
+  assert.equal(t.past, undefined);
+  const m = (await loadMatch('m'))!;
+  assert.deepEqual([m.tournamentId, m.teamA, m.teamB, m.points[0].lineupA, m.points[0].lineupB, m.points[0].events[0].player], ['my-t', 'my-us', 'my-heat', ['my-ann', 'my-bo'], ['my-dee'], 'my-bo']);
+});
+
+test('someone typed in again after being taken off is still the one of that name here', async () => {
+  await saveTournament(roster());
+  await saveMatch(scouted());
+  const again = without(roster(), 'bo');
+  again.teams[0].players.push(person('bo-again', 'Bo Birch', '2'));
+  await saveTournament(again);
+  const log = await logOf();
+  await onAnother(typedThere());
+  const was = await lists();
+  await importAny(log);
+  assert.deepEqual(await lists(), was, 'nobody is there twice');
+  assert.deepEqual(await inIt(), EVERYONE);
+});
+
+test('someone taken off here whom a teammate still has comes back as the same one, not as a second', async () => {
+  await saveTournament(roster());
+  await saveMatch(scouted());
+  await saveTournament(without(withoutTeam(roster(), 'heat'), 'bo'));
+  const theirs = typedThere();
+  const game = JSON.parse(JSON.stringify(scouted('m2')).replace(/"(t|us|heat|ann|bo|dee)"/g, '"my-$1"')) as Match;
+  await importAny(JSON.stringify(matchFile(game, theirs, [])));
+  const [t] = await loadTournaments();
+  assert.deepEqual([names([t]), t.past], [['Seattle Uprising: 1 Ann Ash, 3 Cy Cole, 2 Bo Birch', 'Heat: 4 Dee Dunn'], undefined]);
+  const [mine, got] = [(await loadMatch('m'))!, (await loadMatch('m2'))!];
+  assert.deepEqual([got.teamA, got.teamB, got.points[0].lineupA, got.points[0].lineupB], [mine.teamA, mine.teamB, mine.points[0].lineupA, mine.points[0].lineupB]);
+});
+
+test('a trip’s event here isn’t tied to a tournament that was deleted there', async () => {
+  const event = { ...blankEvent(), id: 'ev', name: 'Cup', teamTrip: { id: 'trip', version: 1 } };
+  await saveTournament(roster());
+  await saveMatch(scouted());
+  await deleteTournament('t');
+  const [gone] = await loadTournaments(true, true);
+  const log = matchFile(scouted(), gone, [{ ...event, tournamentId: 't' }]);
+  assert.equal(log.trip, 'trip');
+  await onAnother();
+  await saveEvent(event);
+  await importAny(JSON.stringify(log));
+  assert.equal((await loadEvent('ev'))!.tournamentId, undefined);
+  assert.deepEqual(await inIt(), EVERYONE);
+  // One that's still there does become the event's.
+  await importAny(JSON.stringify({ ...log, tournament: roster() }));
+  assert.equal((await loadEvent('ev'))!.tournamentId, 't');
+});
+
+test('two scouts’ logs from a tournament that’s deleted everywhere name everyone in both games', async () => {
+  const bay: Team = { id: 'bay', name: 'Bay Nine', players: [person('lee', 'Lee Laurel', '6')] };
+  const next = scouted('m2', { key: 't:bay:us:m2', teamB: 'bay', points: [{ ...scouted().points[0], lineupB: ['lee'], events: [] }] });
+  await saveTournament(roster({ teams: [...roster().teams, bay] }));
+  await saveMatch(next);
+  await deleteTournament('t');
+  const log = await logOf(next);
+  await onAnother(roster());
+  await saveMatch(scouted());
+  await deleteTournament('t');
+  await importAny(log);
+  assert.deepEqual(await lists(), []);
+  assert.deepEqual([await inIt(), await inIt('m2')], [EVERYONE, [EVERYONE[0], 'Bay Nine: Lee Laurel']]);
+});
+
+test('a place on the list filled in as another team there never renames the one taken off here', async () => {
+  // Both devices have the trip's open place: here it was Heat, there it's Infamous.
+  await set(K_TEAMS, ['Heat', 'Infamous'].map((name) => ({ id: name, key: name.toLowerCase(), name, players: [], updatedAt: 1 })));
+  const theirs = roster();
+  theirs.teams[1] = { id: 'heat', name: 'Infamous', players: [person('ike', 'Ike Ito', '4')] };
+  const m2 = scouted('m2', { points: [{ ...scouted().points[0], lineupB: ['ike'], events: [] }] });
+  for (const there of [theirs, { ...withoutTeam(theirs, 'heat'), past: [theirs.teams[1]] }]) {
+    await saveTournament(roster());
+    await saveMatch(scouted());
+    await saveTournament(withoutTeam(roster(), 'heat'));
+    await importAny(JSON.stringify(matchFile(m2, there, [])));
+    assert.deepEqual([await inIt(), await inIt('m2')], [EVERYONE, [EVERYONE[0], 'Infamous: Ike Ito']]);
+    for (const id of ['m', 'm2']) await deleteMatch(id);
+    await deleteTournament('t');
+  }
 });
