@@ -14,6 +14,7 @@ import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
 import { kind, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, PHONE, poseOf, VINYL } from './kit';
 import { load, loadOwn } from './model';
+import { faded, WEAR_GLSL, wearAt, wearFrom, wearMap, WORN_LOGO, wrapWear } from '../lib/wear';
 
 const FF = uiFont();
 /* ---------- helpers ---------- */
@@ -26,7 +27,7 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick down to dive or lie down,
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
-const DEF={all:!PHONE,layout:0,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:1.8,vw:0,prac:'shoot',stayOut:false,seen:0,sharp:0,v:2};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:1.8,vw:0,prac:'shoot',stayOut:false,seen:0,sharp:0,v:2};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
@@ -65,8 +66,10 @@ function hAt(b,x,y){const m=b.map,dx=x-b.x,dy=y-b.y,u=dx*b.c+dy*b.s,v=(dy*b.c-dx
 const loAt=(b,x,y)=>{const m=b.map,dx=x-b.x,dy=y-b.y,i=Math.round((dx*b.c+dy*b.s-m.x0)/m.d),j=Math.round(((dy*b.c-dx*b.s)*(b.flip?-1:1)-m.y0)/m.d);return i<0||j<0||i>=m.w||j>=m.h?99:m.lo[j*m.w+i]};
 // is this spot inside a bunker? foot: is there any bunker over this spot (for where a body can go)
 function solid(x,y,z,foot){if(x<0||y<0||x>=FW||y>=FH||!occ[(y/GS|0)*GW+(x/GS|0)])return null;for(const b of B){const dx=x-b.x,dy=y-b.y;if(z<b.h&&dx*dx+dy*dy<b.r*b.r&&pip(b.p,x,y)&&hAt(b,x,y)>z&&(foot||loAt(b,x,y)<=z))return b}return null}
+// A field set to normal bunkers in Build stays normal here.
+const wornKit=()=>!!opt.kit&&!LAYOUTS[opt.layout].normal;
 function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutName=LAYOUTS[i].name;layoutKey=LAYOUTS[i].key;B=[];
- for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo}));
+ for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo,wornLogo:b.wornLogo}));
  B.push(place('start',kind('start').w/2,60,90,false),place('start',FW-kind('start').w/2,60,90,false));
  grid=new Uint8Array(GW*GH);occ=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let k=0;k<GW;k++){const x=(k+.5)*GS,y=(j+.5)*GS;let bad=x<1||x>149||y<1||y>119;for(const b of B)if(hyp(x-b.x,y-b.y)<b.r+1.2){const d=pip(b.p,x,y)?0:near(b.p,x,y)[0];if(d<1.15)occ[j*GW+k]=1;if(d<1.02)bad=true}grid[j*GW+k]=bad?1:0}
  reach.fill(0);const seen=reach,q=[freeCell(cell(4,60))];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%GW;for(const n of[c-GW,c+GW,x?c-1:-1,x<GW-1?c+1:-1])if(n>=0&&n<GW*GH&&!grid[n]&&!seen[n]){seen[n]=1;q.push(n)}}buildField();$('ln').textContent=layoutName}
@@ -554,11 +557,9 @@ function shapeOf(type){if(SHAPE[type])return SHAPE[type];
   const i0=Math.max(0,Math.floor((Math.min(a[0],b[0],e[0])-mx0)/d)),i1=Math.min(w-1,Math.ceil((Math.max(a[0],b[0],e[0])-mx0)/d)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1],e[1])-my0)/d)),j1=Math.min(h-1,Math.ceil((Math.max(a[1],b[1],e[1])-my0)/d));
   for(let q=j0;q<=j1;q++)for(let r=i0;r<=i1;r++){const X=mx0+r*d,Y=my0+q*d,u=((b[1]-e[1])*(X-e[0])+(e[0]-b[0])*(Y-e[1]))/D,v=((e[1]-a[1])*(X-e[0])+(a[0]-e[0])*(Y-e[1]))/D;if(u<-.02||v<-.02||u+v>1.02)continue;const Z=u*a[2]+v*b[2]+(1-u-v)*e[2];if(Z>z[q*w+r])z[q*w+r]=Z;if(Z<lo[q*w+r])lo[q*w+r]=Z}}
  return SHAPE[type]={pos,idx,nor,look:[cap,H,end],map:{x0:mx0,y0:my0,d,w,h,z,lo:lo.map(v=>v<.4?0:v)}}}
-function buildBunkers(list,mat){const P3=[],N3=[],K=[],I=[],C1=[],C2=[],WA=[],WD=[];for(const b of list){const s=shapeOf(b.type),w=wearOver(s),u1=new THREE.Color(b.col[0]),u2=new THREE.Color(b.col[1]),o=P3.length/3,f=b.flip?-1:1,far=b.x*.37+b.y*.61;
- // each bunker takes its own part of the wear picture, and the sun has faded it, most of all on top
- const faded=(l,c,k)=>{const g=c.r*.3+c.g*.6+c.b*.1+.05;for(const q of[c.r,c.g,c.b])l.push(q+((q*.7+g*.3)*1.08+.012-q)*k)};
- w.at.forEach((q,j)=>{const i=q*3,u=s.pos[i],v=s.pos[i+1]*f,z=s.pos[i+2],nu=s.nor[i],nv=s.nor[i+1]*f,x=b.x+u*b.c-v*b.s,y=b.y+u*b.s+v*b.c,up=Math.max(0,s.nor[i+2]),e=patch(x,z,y),k=.6*clamp(.35+up*.9+(e-.5)*1.6,0,1),h=clamp((4.5-z)/4,0,1);
-  P3.push(x,z,y);N3.push(nu*b.c-nv*b.s,s.nor[i+2],nu*b.s+nv*b.c);K.push(...topsAt(s.look,nu,s.nor[i+2],s.nor[i+1],z/s.look[1],u));WA.push(w.uv[j*2]+far,w.uv[j*2+1]);WD.push((e*.4+up*.12-.42)*4.17,.5+.68*(1.2-z-(e*.4-.5)*3.2),.375*(.35+.65*h*h*(3-2*h)));faded(C1,u1,k);faded(C2,u2,k)});
+function buildBunkers(list,mat){const P3=[],N3=[],K=[],I=[],C1=[],C2=[],WA=[],WD=[];for(const b of list){const s=shapeOf(b.type),w=s.wear??=wrapWear(s.pos,s.nor,s.idx),u1=new THREE.Color(b.col[0]),u2=new THREE.Color(b.col[1]),o=P3.length/3,f=b.flip?-1:1,from=wearFrom(b.x,b.y);
+ w.at.forEach((q,j)=>{const i=q*3,u=s.pos[i],v=s.pos[i+1]*f,z=s.pos[i+2],nu=s.nor[i],nv=s.nor[i+1]*f,nz=s.nor[i+2],x=b.x+u*b.c-v*b.s,y=b.y+u*b.s+v*b.c,[k,...dirt]=wearAt(x,z,y,Math.max(0,nz)),fade=wornKit()?k:0;
+  P3.push(x,z,y);N3.push(nu*b.c-nv*b.s,nz,nu*b.s+nv*b.c);K.push(...topsAt(s.look,nu,nz,s.nor[i+1],z/s.look[1],u));WA.push(w.uv[j*2]+from,w.uv[j*2+1]);WD.push(...dirt);C1.push(...faded(u1.r,u1.g,u1.b,fade));C2.push(...faded(u2.r,u2.g,u2.b,fade))});
   // field axes are mirrored in 3D, so triangles turn the other way unless the bunker is mirrored too
   for(let i=0;i<w.idx.length;i+=3)f<0?I.push(o+w.idx[i],o+w.idx[i+1],o+w.idx[i+2]):I.push(o+w.idx[i],o+w.idx[i+2],o+w.idx[i+1])}
  const g=new THREE.BufferGeometry(),F=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));F('position',P3,3);F('normal',N3,3);F('aTops',K,4);F('aBody',C1,3);F('aCap',C2,3);F('aWear',WA,2);F('aDirt',WD,3);g.setIndex(I);return new THREE.Mesh(g,mat)}
@@ -566,28 +567,17 @@ function buildBunkers(list,mat){const P3=[],N3=[],K=[],I=[],C1=[],C2=[],WA=[],WD
 // Field Day's vinyl: body color on the sides, tops color on top and on the long bunkers' ends (patchBunkerMaterial in Dodgy)
 // Where the tops color goes is worked out at each corner (topsAt): either the first two numbers or the last two have to be above 0. Each seam blends from 0 to 1.
 const topsAt=([cap,,end],nx,ny,nz,h,x)=>[cap===3?(.65-Math.abs(nz))*10:cap===2?(nz-.5)*10:cap?(ny-.5)*10:-9,cap===4?(h-.78)/.06:cap===3?(ny+.9)*20:9,(Math.abs(nx)-.55)*10,end>99?-9:(Math.abs(x)-end)*20];
-const vinyl=()=>{const m=new THREE.MeshStandardMaterial({roughness:LOOK.roughness+.2,metalness:0,envMapIntensity:LOOK.envMap});m.onBeforeCompile=s=>{
+const vinyl=()=>{const m=new THREE.MeshStandardMaterial({roughness:LOOK.roughness,metalness:0,envMapIntensity:LOOK.envMap});m.onBeforeCompile=s=>{
  s.vertexShader='attribute vec3 aBody,aCap;attribute vec4 aTops;varying vec3 vBody,vCap;varying vec4 vTops;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTops=aTops;vBody=aBody;vCap=aCap;');
  s.fragmentShader='varying vec3 vBody,vCap;varying vec4 vTops;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 {vec4 t=smoothstep(0.,1.,vTops);diffuseColor.rgb=mix(vBody,vCap,max(t.x*t.y,t.z*t.w));}`)};return m};
 
-/* Bunkers that have been played on (Goldy's pick BW-A, Dec 29): the vinyl is faded and dusty, dirty near the turf, scuffed, and lightly creased.
-   One small picture holds dust, scuffs, and the light on the creases side by side, and they become the red, green, and blue of one that repeats every 8 ft.
-   Bunkers cover a lot of the screen, so a dot only looks at that picture once, and buildBunkers works out the rest ahead: the fade is in the colors,
-   and aDirt is how dusty, dirty, and scuffed each corner can get. The shine is duller all over, not spot by spot: that alone took as long as the rest. */
-const WEAR={value:null},patch=(x,y,z)=>.5+.12*(Math.sin(x*.31+z*.17+y*.4)+Math.sin(z*.37-x*.13+y*.25+2));
-const playedOn=m=>{const was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);if(!WEAR.value){const t=WEAR.value=new THREE.Texture(),im=new Image();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapNearestFilter;im.onload=()=>{const n=im.height,one=i=>canvas(n,n,x=>{x.drawImage(im,-i*n,0);x.globalCompositeOperation='multiply';x.fillStyle=['#f00','#0f0','#00f'][i];x.fillRect(0,0,n,n)});t.image=canvas(n,n,x=>{x.globalCompositeOperation='lighter';for(const i of[0,1,2])x.drawImage(one(i),0,0)});t.needsUpdate=true;still3=0};im.src='./bunker-wear.webp'}
- s.uniforms.tWear=WEAR;s.vertexShader='attribute vec2 aWear;attribute vec3 aDirt;varying vec2 vWearAt;varying vec3 vWear;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWearAt=aWear;vWear=aDirt;');
- s.fragmentShader='uniform sampler2D tWear;varying vec2 vWearAt;varying vec3 vWear;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-{vec3 a=texture2D(tWear,vWearAt).rgb;vec2 d=clamp(vec2(a.r*2.5,a.r*-1.31)+vWear.xy,0.,1.);
-diffuseColor.rgb=mix(mix(mix(diffuseColor.rgb*(.9+a.b*.2),vec3(.24,.19,.11),d.x*.35),vec3(.075,.07,.035),d.y*.7),vec3(.5,.42,.38),a.g*vWear.z);}`)};return m};
-/* Lays the picture over a bunker from whichever side each piece faces, and carries it on around the corners. Corners where it turns are doubled. */
-function wearOver(s){if(s.wear)return s.wear;const{pos,nor,idx}=s,at=[],uv=[],id=[],seen=new Map();let cx=0,cy=0,n=0,mx=0,my=0;
- for(let i=0;i<pos.length;i+=3){const u=Math.abs(pos[i]),v=Math.abs(pos[i+1]),a=Math.abs(nor[i]),b=Math.abs(nor[i+1]);mx=Math.max(mx,u);my=Math.max(my,v);if(Math.abs(nor[i+2])<.5&&a<b*1.3&&b<a*1.3){cx+=u;cy+=v;n++}}
- cx=n?cx/n:mx;cy=n?cy/n:my;
- for(let t=0;t<idx.length;t+=3){const N=[0,1,2].map(k=>nor[idx[t]*3+k]+nor[idx[t+1]*3+k]+nor[idx[t+2]*3+k]),A=N.map(Math.abs),f=A[2]>Math.max(A[0],A[1])?4:A[0]>A[1]?N[0]>0?0:2:N[1]>0?1:3;
-  for(let k=0;k<3;k++){const i=idx[t+k],q=i*5+f;let o=seen.get(q);if(o===undefined){seen.set(q,o=at.length);at.push(i);const u=pos[i*3],v=pos[i*3+1];uv.push((f===4?u:[v,cy+cx-u,cy*2+cx*2-v,cy*3+cx*3+u][f])/8,(f===4?v:pos[i*3+2])/8)}id.push(o)}}
- return s.wear={at,uv,idx:id}}
+/* The worn kit (src/lib/wear.ts). Bunkers cover a lot of the screen, so a dot only looks at the wear picture once, and buildBunkers works out the rest ahead:
+   the fade is in the colors, and aDirt is how dusty, dirty, and scuffed each corner can get. The shine is duller all over, not spot by spot: that alone took
+   as long as the rest. */
+const playedOn=m=>{const was=m.onBeforeCompile;m.roughness+=.2;m.onBeforeCompile=s=>{was(s);s.uniforms.tWear={value:wearMap(()=>{still3=0})};
+ s.vertexShader='attribute vec2 aWear;attribute vec3 aDirt;varying vec2 vWearAt;varying vec3 vWear;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWearAt=aWear;vWear=aDirt;');
+ s.fragmentShader='uniform sampler2D tWear;varying vec2 vWearAt;varying vec3 vWear;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+WEAR_GLSL('vWearAt','vWear'))};m.customProgramCacheKey=()=>'played on';return m};
 
 /* The field moves a little: a bunker that takes paint wobbles around that spot. */
 const WB=Array.from({length:8},()=>new THREE.Vector4(0,0,0,9)),uW={value:WB};let wbN=0;
@@ -627,7 +617,7 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
  scene.fog=new THREE.Fog(LOOK.fog,LOOK.fogNear,LOOK.fogFar);const hemi=new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity);scene.add(hemi);const sun=new THREE.DirectionalLight(LOOK.sunColor,LOOK.sunIntensity);sun.position.copy(SUN);scene.add(sun);
  // the same light on your own marker and gloves, with the sun over your shoulder
  const sun2=sun.clone();sun2.position.set(-1,2,1);handS.add(hemi.clone(),sun2);handS.fog=scene.fog; // no fog shows this close, but with it, this shares the players' shader
- MATS=[playedOn(wobbly(vinyl()))];
+ MATS=[wobbly(vinyl()),playedOn(wobbly(vinyl()))];
  const LIT={tSky,uSky:{value:LOOK.envIntensity},uDir:{value:SUN},uSun:{value:sun.color.clone().multiplyScalar(LOOK.sunIntensity/Math.PI)},uUp:{value:hemi.color.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)},uDown:{value:hemi.groundColor.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)}};
  // The grass, walls, boards, poles, and banners are flat, so the sun and the sky light every spot of one the same. Only its corners work that out. A dot adds its
  // own color, and the glare that grows as you look along it. The glare's numbers are fitted to what MeshStandardMaterial draws, which works all of it out for
@@ -654,9 +644,11 @@ vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*
  const bg=bannerGeometry();
  const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,even({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
 /* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. They are a little dusty and dull too, like the vinyl. */
-let logoG=null;async function dressBunkers(){if(!logoG&&!B.some(b=>b.logo))return;const{logoLayer}=await import('../lib/logoPaint');logoG=logoG||logoLayer(scene,wobbly(new THREE.MeshStandardMaterial({color:'#e2d9cb',roughness:LOOK.roughness+.25,envMapIntensity:LOOK.envMap})),()=>{});
- return logoG.set(B.filter(b=>b.logo).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:b.logo,at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
-function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);dressBunkers();
+const logoOf=b=>wornKit()?b.wornLogo:b.logo;
+let logoG=null,logoM=null;async function dressBunkers(){if(!logoG&&!B.some(logoOf))return;const{logoLayer}=await import('../lib/logoPaint');logoM=logoM||wobbly(new THREE.MeshStandardMaterial({envMapIntensity:LOOK.envMap}));
+ logoM.color.set(wornKit()?WORN_LOGO.color:'#fff');logoM.roughness=LOOK.roughness+(wornKit()?WORN_LOGO.dull:0);logoG=logoG||logoLayer(scene,logoM,()=>{still3=0});
+ return logoG.set(B.filter(logoOf).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:logoOf(b),at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
+function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[wornKit()?1:0])));scene.add(layoutG);dressBunkers();
  if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
 
 /* ---------- paint ---------- */
@@ -987,7 +979,7 @@ function letGo(e){const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;ctl.drag
  if(e.type==='pointerup'&&D.far>5){const taken=btnFixed();for(const id in BTN){const s=id!==D.id&&(D.id!=='run'||id==='bF')&&btnSpot(id);if(s)taken.push(s,...(id==='run'?leanSpots():[]))}
   const q=findRoom({...D.s,x:D.x,y:D.y},taken,D.room),k=tall?'up':'side';BT={...BT,[k]:{...BT[k],[D.id]:toPlace(...q,D.room)}}}ctlDid()}
 for(const t of['pointerup','pointercancel'])$('ctl').addEventListener(t,letGo);
-const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also peeks out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
+const setSegs=()=>seg('kit','Bunkers',[[1,'Worn DBS'],[0,'Normal']])+(LAYOUTS[opt.layout].normal?'<p class="nt">This field is set to Normal in Build.</p>':'')+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also peeks out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');
  $('rec').innerHTML='<dl>'+[['Matches won',RC.w+' of '+RC.m],['Points won',RC.pts],['Hits',RC.hits],['Shots per hit',RC.hits?Math.round(RC.shots/RC.hits):'None'],['Longest hit',RC.long?Math.round(RC.long)+' ft':'None'],['Most hits in 60 s',RC.drill||'None'],['Distance run',(RC.run/5280).toFixed(1)+' mi']].map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')+'</dl>';const n=loadGames().length,t=loadTimes(layoutKey).length;
  $('acts').innerHTML=tile('plans','Plays','id="plans"')+tile('tilt','Tilt to aim','id="tilt" aria-pressed="'+opt.tilt+'"')+(opt.mode==='practice'?tile('place','Place players','id="placeb"'):opt.mode==='drill'?opt.dk==='break'?tile('times','Your times'+(t?' ('+t+')':''),'id="timesb"'):'':n?tile('stats','Game stats ('+n+')','id="statsb"'):'');$('segs').innerHTML=seg('mode','Game',[['match','Match'],['drill','Drills'],['practice','Practice']],1)+(opt.mode==='drill'?'':seg('size','Players',[[1,'1v1'],[3,'3v3'],[5,'5v5']]))+(opt.mode==='match'?seg('race','Length',[[6,'Race to 6'],[0,'Unlimited']])+'<p class="nt">'+(opt.race?'First to 6 points, on a 15 minute game clock. If it’s tied when time runs out, the next point wins.':'Keeps playing points, and keeps score, until you stop.')+'</p>':opt.mode==='practice'?'<p class="nt">Put anyone anywhere, on both teams, and start from there. Or press Play for the usual start.</p>'+togBtn(['stayOut','Hit opps stay out until you win']):drillMenu())+seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]));
@@ -1012,7 +1004,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.r)v
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.a==='buttons')openCtl();else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
 function tiltNote(){opt.tilt=false;save();menu();$('tn').hidden=false}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tilt'){opt.tilt=!opt.tilt;save();menu();$('tn').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok)tiltNote()});else stopTilt();return}
- if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=isNaN(v)?v:+v;if(b.dataset.k==='stain')clearPaint();if(b.dataset.k==='size'||b.dataset.k==='color'){dress();spawn(true)}}else if(b.dataset.t){opt[b.dataset.t]=!opt[b.dataset.t];}else if(b.id==='lb'){switching($('lays').hidden);return}else if(b.dataset.lay){switching(false);goLayout(+b.dataset.lay);menu();return}else if(b.id==='placeb'){wasSize=opt.size;openPlace();return}else if(b.id==='timesb'){BK={sel:null};timesCard();return}else if(b.id==='statsb'){savedStats();return}else if(b.id==='plans'){wasSize=opt.size;openPlans();return}else if(b.id==='play'){startMatch();return}save();menu()});
+ if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=isNaN(v)?v:+v;if(b.dataset.k==='kit'){buildField();still3=0}if(b.dataset.k==='stain')clearPaint();if(b.dataset.k==='size'||b.dataset.k==='color'){dress();spawn(true)}}else if(b.dataset.t){opt[b.dataset.t]=!opt[b.dataset.t];}else if(b.id==='lb'){switching($('lays').hidden);return}else if(b.dataset.lay){switching(false);goLayout(+b.dataset.lay);menu();return}else if(b.id==='placeb'){wasSize=opt.size;openPlace();return}else if(b.id==='timesb'){BK={sel:null};timesCard();return}else if(b.id==='statsb'){savedStats();return}else if(b.id==='plans'){wasSize=opt.size;openPlans();return}else if(b.id==='play'){startMatch();return}save();menu()});
 const quit=()=>play&&dirty()?askKeep('menu'):toMenu();
 /* The bar along the top. The logo closes whatever is down: Pause goes back to the game, and the planner's opens Play's menu, which goes back
    to the planner. After a game, or with nothing behind the menu, there's nothing to go back to. */
@@ -1026,7 +1018,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('menu').addEventListener('click',e=>{const s=e.target.closest('summary');if(s)setTimeout(()=>s.parentNode.open&&s.parentNode.scrollIntoView({block:'nearest'}))});
 /* Switch: every layout, dropped open under the name, as in the app's own menu. */
 function switching(on){$('lays').hidden=!on;$('sw').textContent=on?'Close':'Switch';$('lb').setAttribute('aria-expanded',on);if(!on)return;$('lays').innerHTML=LAYOUTS.map((l,i)=>`<button class="li" data-lay="${i}" aria-pressed="${i===opt.layout}">${esc(l.name)}</button>`).join('');const c=$('lays').querySelector('[aria-pressed=true]');$('lays').scrollTop=c.offsetTop-$('lays').offsetTop-60}
-$('card').addEventListener('click',e=>{const g=e.target.closest('[data-t]'),q=e.target.closest('.seg button');if(q&&q.dataset.k!=='view3'){opt[q.dataset.k]=+q.dataset.v;if(q.dataset.k==='stain')clearPaint();if(q.dataset.k==='fog')still3=0;if(q.dataset.k==='ptype')$('cardIn').querySelector('[data-n=ptype]').textContent=PAINT[opt.ptype].t;save();menu();for(const b of q.parentNode.children)b.setAttribute('aria-pressed',b===q);return}
+$('card').addEventListener('click',e=>{const g=e.target.closest('[data-t]'),q=e.target.closest('.seg button');if(q&&q.dataset.k!=='view3'){opt[q.dataset.k]=+q.dataset.v;if(q.dataset.k==='kit'){buildField();still3=0}if(q.dataset.k==='stain')clearPaint();if(q.dataset.k==='fog')still3=0;if(q.dataset.k==='ptype')$('cardIn').querySelector('[data-n=ptype]').textContent=PAINT[opt.ptype].t;save();menu();for(const b of q.parentNode.children)b.setAttribute('aria-pressed',b===q);return}
  if(g){const k=g.dataset.t;opt[k]=!opt[k];save();if(k==='tilt'){$('tn2').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok){tiltNote();const t=$('cardIn').querySelector('[data-t=tilt]');if(t){t.setAttribute('aria-pressed',false);$('tn2').hidden=false}}});else stopTilt()}menu();g.setAttribute('aria-pressed',opt[k]);mapT=0;still3=0;map2(0);return}const a=e.target.dataset&&e.target.dataset.a;if(a==='again'){paused=false;startMatch()}else if(a==='bdel'){saveTimes(layoutKey,loadTimes(layoutKey).filter(r=>r.id!==BK.sel));BK.sel=null;BK.out=BK.first=false;menu();timesCard()}else if(a==='back'){$('card').hidden=true;menu()}else if(a==='delyes'){$('card').hidden=true;mine.splice(play.own,1);savePlays();PE.view='list';play=null;planUI()}else if(a==='finish'){paused=false;endMatch()}else if(a==='resume')setPause(false);else if(a==='rerun'){paused=false;startPlay(watch)}else if(a==='place'){paused=false;wasSize=opt.size;openPlace()}else if(a==='edit'){paused=false;const q=play;phase='demo';mode='demo';P=[];balls=[];$('hud').hidden=true;$('hud').classList.remove('rep');$('card').hidden=true;$('plan').hidden=false;watch=false;play=q;PE.view='edit';PE.msg='';planUI()}else if(a==='savep')keepPlay($('pn')?$('pn').value:null);else if(a==='askn')askName();else if(a==='drop')leavePlay();else if(a==='stay'){const m=then==='menu';then='';if(m&&$('plan').hidden)phase==='done'?endCard():pauseCard();else $('card').hidden=true}});
 $('pause').onclick=()=>setPause(true);
 // sliding a thumb off any of these buttons also looks around, so you can aim while you hold Shoot

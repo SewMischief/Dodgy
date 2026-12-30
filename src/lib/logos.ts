@@ -18,15 +18,23 @@ export interface LogoPic {
   /** It went to the team from this device, so it stays here if someone else removes it for the team. */
   sent?: boolean;
 }
+/** The bunkers' look: worn, with DBS logos, or the normal clean ones (Goldy, Dec 29). */
+export type Kit = 'dbs' | 'normal';
 /** What a field (or a whole event) wears. */
 export interface LogoPicks {
   /** Checked logos: mixed across the bunkers. */
   on: string[];
   /** Bunkers with a pick of their own, by bunker id: a logo, or NO_LOGO. */
   own: Record<string, string>;
+  /** The bunker kit picked for this field. With none, the theme decides. */
+  kit?: Kit;
 }
 export const NO_LOGO = 'none';
 export const NO_PICKS: LogoPicks = { on: [], own: {} };
+/** The worn kit is the DBS theme's own. Any other theme has the normal one, until a field picks. */
+export const kitOf = (p: LogoPicks, look: string | undefined): Kit => p.kit ?? (look === 'dbs' ? 'dbs' : 'normal');
+/** The worn kit comes with DBS logos, unless some are checked. A bunker keeps its own pick. */
+export const kitPicks = (p: LogoPicks, kit: Kit): LogoPicks => (kit === 'dbs' && !p.on.length ? { ...p, on: ['dbs'] } : p);
 /** The logos share one picture, so more of them means each is less sharp. */
 export const MAX_LOGOS = 16;
 
@@ -108,10 +116,10 @@ const picksKey = (l: Pick<Layout, 'id' | 'eventId'>) => (l.eventId ? `logos:even
 
 export async function loadPicks(l: Pick<Layout, 'id' | 'eventId'>): Promise<LogoPicks> {
   const p = (await get(picksKey(l))) as Partial<LogoPicks> | undefined;
-  return { on: p?.on ?? [], own: p?.own ?? {} };
+  return { on: p?.on ?? [], own: p?.own ?? {}, ...(p?.kit && { kit: p.kit }) };
 }
 export async function savePicks(l: Pick<Layout, 'id' | 'eventId'>, p: LogoPicks): Promise<void> {
-  if (!p.on.length && !Object.keys(p.own).length) await del(picksKey(l));
+  if (!p.on.length && !Object.keys(p.own).length && !p.kit) await del(picksKey(l));
   else await set(picksKey(l), p);
 }
 /** A change to the picks, whatever they are by then. */

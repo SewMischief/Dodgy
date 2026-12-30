@@ -4,8 +4,9 @@ import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientat
 import { FIELD_LENGTH, FIELD_WIDTH, LOOK_SPEEDS } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { nearFor } from '../lib/viewDepth';
-import type { LogoPic } from '../lib/logos';
+import type { Kit, LogoPic } from '../lib/logos';
 import type { LogoLayer, Wearer } from '../lib/logoPaint';
+import { WORN_LOGO } from '../lib/wear';
 import { addBanners } from '../lib/banners';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { sunOf } from './SunDial';
@@ -97,7 +98,7 @@ interface Props {
   /** A quick note is open: a tap on a bunker says the note is about it, and nothing is moved. */
   onTapBunker?: (id: string) => void;
   /** Logos on the bunkers: who wears which, the bunker being picked for, and the menu's tile. */
-  logos?: { worn: Record<string, string>; pics: LogoPic[]; picked: string | null; open: () => void };
+  logos?: { kit: Kit; worn: Record<string, string>; pics: LogoPic[]; picked: string | null; open: () => void };
   /** The round Undo buttons, and Build, Walk, Plan, and Play. */
   fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
@@ -276,6 +277,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const shadowFn = useRef<(on: boolean) => void>(() => {});
   const sceneRef = useRef<THREE.Scene | null>(null);
   const logoRef = useRef<LogoLayer | null>(null);
+  const logoMat = useRef<THREE.MeshStandardMaterial | null>(null);
   const figureRef = useRef<THREE.Group | null>(null);
   const worldRef = useRef<ReturnType<typeof buildFieldScene> | null>(null);
   // Draw only when something changed (saves the iPad's battery and keeps the rest of the app quick).
@@ -1548,6 +1550,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       dropBanners();
       logoRef.current?.dispose();
       logoRef.current = null;
+      logoMat.current = null;
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
@@ -1690,6 +1693,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const wornNow = useRef(logos);
   wornNow.current = logos;
   const wears = !!logos && Object.keys(logos.worn).length > 0;
+  const kit = logos?.kit ?? 'normal';
+  useEffect(() => {
+    worldRef.current?.setKit(kit === 'dbs', () => (dirtyRef.current = true));
+    dirtyRef.current = true;
+  }, [kit]);
   useEffect(() => {
     const w = worldRef.current;
     if (!w || (!wears && !logoRef.current)) return;
@@ -1698,7 +1706,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     void import('../lib/logoPaint').then(({ logoLayer }) => {
       const now = wornNow.current;
       if (!alive || worldRef.current !== w || !now) return;
-      logoRef.current ??= logoLayer(w.scene, new THREE.MeshStandardMaterial({ roughness: look.roughness, envMapIntensity: look.envMap }), () => (dirtyRef.current = true));
+      const vinyl = (logoMat.current ??= new THREE.MeshStandardMaterial({ envMapIntensity: look.envMap }));
+      vinyl.color.set(now.kit === 'dbs' ? WORN_LOGO.color : '#fff');
+      vinyl.roughness = look.roughness + (now.kit === 'dbs' ? WORN_LOGO.dull : 0);
+      logoRef.current ??= logoLayer(w.scene, vinyl, () => (dirtyRef.current = true));
       const list: Wearer[] = [];
       for (const m of w.pickables) {
         const logo = now.worn[m.userData.bunkerId as string];
@@ -1712,7 +1723,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     return () => {
       alive = false;
     };
-  }, [logos?.worn, logos?.pics, wears, layout.bunkers]);
+  }, [logos?.worn, logos?.pics, kit, wears, layout.bunkers]);
   // The bunker being picked for glows, as a picked one does in Build.
   const logoFor = logos?.picked ?? null;
   useEffect(() => {

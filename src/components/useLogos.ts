@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadOwnLogos, loadPicks, NO_PICKS, openPicks, pickLater, savePicks, SET_LOGOS, wornLogos, type ChangePicks, type LogoPic, type LogoPicks } from '../lib/logos';
+import { kitOf, kitPicks, loadOwnLogos, loadPicks, NO_PICKS, openPicks, pickLater, savePicks, SET_LOGOS, wornLogos, type ChangePicks, type LogoPic, type LogoPicks } from '../lib/logos';
 import { LOGO_UPLOADS } from '../lib/solo';
 import { usesTeam } from '../plans/gate';
 import type { Layout } from '../lib/types';
@@ -19,7 +19,7 @@ const NONE: LogoPic[] = [];
 const NOBODY: Record<string, string> = {};
 
 /** The open field's logos: what's picked, which there are, and which bunker wears which. `onPick` gets the picks from before each pick, for Undo. */
-export function useLogos(layout: Layout | null, onPick: (was: LogoPicks) => void) {
+export function useLogos(layout: Layout | null, look: string | undefined, onPick: (was: LogoPicks) => void) {
   const [picks, setPicks] = useState<LogoPicks>(NO_PICKS);
   const [own, setOwn] = useState<LogoPic[]>(NONE);
   const id = layout?.id;
@@ -72,10 +72,12 @@ export function useLogos(layout: Layout | null, onPick: (was: LogoPicks) => void
 
   const pics = useMemo(() => [...SET_LOGOS, ...own], [own]);
   const bunkers = layout?.bunkers;
+  const kit = kitOf(picks, look);
   const worn = useMemo(() => {
-    if (!bunkers || (!picks.on.length && !Object.keys(picks.own).length)) return NOBODY;
-    const w = wornLogos(bunkers, picks, (x) => pics.some((p) => p.id === x));
+    const p = kitPicks(picks, kit);
+    if (!bunkers || (!p.on.length && !Object.keys(p.own).length)) return NOBODY;
+    const w = wornLogos(bunkers, p, (x) => pics.some((p) => p.id === x));
     return Object.keys(w).length ? w : NOBODY;
-  }, [bunkers, picks, pics]);
-  return { picks, now, put, pick, pics, worn, readOwn, askTeam };
+  }, [bunkers, picks, kit, pics]);
+  return { picks, kit, now, put, pick, pics, worn, readOwn, askTeam };
 }

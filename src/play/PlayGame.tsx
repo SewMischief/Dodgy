@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
-import { loadOwnLogos, loadPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
+import { kitPicks, loadOwnLogos, loadPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
 import { LOGO_UPLOADS, SOLO } from '../lib/solo';
 import { useKeep } from '../lib/update';
 import { used } from '../lib/usage';
@@ -14,9 +14,12 @@ const isPhone = () => document.documentElement.classList.contains('phone') && !d
 
 /** A field with its logos. `pics` has every logo there is, and `used` gathers the ones a field wears. */
 async function toField(l: Layout, pics: LogoPic[], used: Set<string>): Promise<PlayField> {
-  const logos = wornLogos(l.bunkers, await loadPicks(l).catch(() => NO_PICKS), (id) => pics.some((p) => p.id === id));
-  for (const id of Object.values(logos)) used.add(id);
-  return { id: l.id, name: l.name, bunkers: l.bunkers, logos };
+  const picks = await loadPicks(l).catch(() => NO_PICKS);
+  const has = (id: string) => pics.some((p) => p.id === id);
+  // Play has its own switch between the kits, so it gets both.
+  const [logos, worn] = [picks, kitPicks(picks, 'dbs')].map((p) => wornLogos(l.bunkers, p, has));
+  for (const id of [...Object.values(logos), ...Object.values(worn)]) used.add(id);
+  return { id: l.id, name: l.name, bunkers: l.bunkers, logos, wornLogos: worn, normal: picks.kit === 'normal' };
 }
 
 /** Your other fields, to pick from the game's menu. Read only. */

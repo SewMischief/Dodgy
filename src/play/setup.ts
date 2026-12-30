@@ -6,8 +6,11 @@ export interface PlayField {
   id: string;
   name: string;
   bunkers: PlacedBunker[];
-  /** Which logo each bunker wears, by bunker id. */
+  /** Which logo each bunker wears, by bunker id, with the normal kit, and with the worn one. */
   logos?: Record<string, string>;
+  wornLogos?: Record<string, string>;
+  /** Set to the normal kit in Build, so Play keeps it that way. */
+  normal?: boolean;
 }
 
 export interface PlaySetup {
