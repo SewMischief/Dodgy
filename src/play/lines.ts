@@ -11,6 +11,8 @@ export interface Line {
   to: Spot;
   /** 0 is sometimes, 1 is often, and 2 is most of the time. */
   often: 0 | 1 | 2;
+  /** Why, or when, in your own words. The game doesn't use it. */
+  note?: string;
 }
 
 const KEY = 'dodgy:fps:lines';
