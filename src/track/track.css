@@ -451,7 +451,17 @@ html.phone:not(.tablet) .bk:not(.fixed) .bk-men, html:not(.phone) .bk-name, html
 .bk-said { position: absolute; top: 8px; left: 50%; max-width: 94%; transform: translateX(-50%); padding: 7px 14px; border-radius: 10px; background: #111; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; }
 .bk-said.on { opacity: 1; }
 .bk-said.edit { background: #f97316; color: #111; }
-.bk-said.bad { background: #b91c1c; }
+.bk-said.bad { width: max-content; background: #b91c1c; white-space: normal; text-align: center; }
+/* On the game screen it stays until all is saved (unsaved.ts), so what else shows at the top of the field moves under it. */
+.match-body > .not-saved { grid-area: field; z-index: 2; }
+.match-body:has(> .not-saved) :is(.field-wrap .bk-said, .btn.bk-fit) { top: calc(47px + var(--two-lines, 0px)); }
+.match:has(.not-saved) > .toast { top: calc(var(--safe-top) + 122px + var(--two-lines, 0px)); }
+html.tablet .match:has(.not-saved) > .toast { top: calc(var(--safe-top) * 1.4 + 146px + var(--two-lines, 0px)); }
+/* Sideways on a phone it stays over the field, off the buttons beside it. */
+@media (orientation: landscape) and (max-height: 520px) { .match:has(.not-saved) > .toast { left: calc(50% - 42px); max-width: calc(100vw - 340px); } }
+/* A narrow field, like an iPhone SE's: smaller words, and two lines of them where even those don't fit. */
+@media (max-width: 352px), (orientation: landscape) and (max-width: 685px) { .bk-said.bad { padding: 7px 9px; font-size: 12.5px; } }
+@media (orientation: landscape) and (max-width: 640px) { .match { --two-lines: 15px; } }
 .btn.bk-fit { position: absolute; top: 8px; right: 8px; z-index: 2; min-height: 44px; }
 .bk-note { align-self: center; }
 .bk-acts .btn { flex: 1 1 auto; padding: 0 4px; white-space: nowrap; font-size: 14px; min-height: 44px; }

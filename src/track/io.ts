@@ -16,7 +16,7 @@ import { matchKey } from './keys';
 import { fillSchedule, mixSchedules } from './mixSchedules';
 import { offIn, offTeams } from './takenOff';
 import type { Breakout, Match, Player, Said, Team, Tournament } from './types';
-import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
+import { keepMatch, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
 
 // Sharing between staff iPads uses plain files (AirDrop, Messages, Files): no accounts, no servers.
 
@@ -112,7 +112,7 @@ export const matchFile = (match: Match, tournament: Tournament, events: DodgyEve
 export async function exportMatch(m: Match, t: Tournament, backup = false): Promise<string> {
   const f: MatchFile = { ...matchFile(m, t, await loadAllEvents(), backup ? await packNotes([m.id]) : []), made: made([], [m]) };
   const res = await shareFile(`${safeName(t.name)}-${safeName(m.label || 'match')}${backup ? '-backup' : ''}.dodgymatch.json`, JSON.stringify(f));
-  if (res !== 'cancelled') await saveMatch({ ...m, sharedAt: Date.now() });
+  if (res !== 'cancelled') await keepMatch({ ...m, sharedAt: Date.now() });
   return res;
 }
 
