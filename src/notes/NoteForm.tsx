@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Ic } from '../lib/lineIcons';
 import { loadSettings, newId } from '../lib/store';
 import type { LayoutNote, NoteAuthor, Settings } from '../lib/types';
+import { useUnsaved } from '../track/unsaved';
 import { closeNote, notesHere, samePlace, setAbout, useHere, useNoteBox, type NotePlace } from './box';
 import { dropDraft, keepDraft, loadGeneral, saveNote } from './save';
 
@@ -17,15 +18,17 @@ function author(s: Settings): NoteAuthor | undefined {
 }
 
 /**
- * The quick note box. Typing starts at once and saves by itself. It says what the note is about, which a tap takes off,
- * and always starts as Just me; sharing is its own tap. The page stays in use around it, so a tap on the field says
- * what the note is about.
+ * The quick note box. Typing starts at once and saves by itself, and it says "Saved" only once it is. It says what the
+ * note is about, which a tap takes off, and always starts as Just me; sharing is its own tap. The page stays in use
+ * around it, so a tap on the field says what the note is about.
  */
 export default function NoteForm({ onList }: { onList: () => void }) {
   const box = useNoteBox();
   const here = useHere();
   const [text, setText] = useState('');
-  const [saved, setSaved] = useState(false);
+  /** Whether what's typed is in, once that's known. */
+  const [saved, setSaved] = useState<boolean>();
+  const unsaved = useUnsaved();
   const [place, setPlace] = useState<NotePlace | undefined>(box.edit ? box.edit.place : here?.place);
   /** The name of a player picked from the list, whose page isn't the open one. */
   const [who, setWho] = useState<string>();
@@ -46,16 +49,18 @@ export default function NoteForm({ onList }: { onList: () => void }) {
     if (!c.note.text.trim() && !c.at) return;
     const note = { ...c.note, edited: Date.now() };
     if (c.at && !samePlace(c.at.place, c.place)) void saveNote({ ...note, text: '' }, c.at.place);
-    void saveNote(note, c.place).then(() => dropDraft(note));
+    void saveNote(note, c.place).then((ok) => {
+      if (ok) dropDraft(note);
+      if (!c.dirty) setSaved(c.at && ok);
+    });
     c.at = note.text.trim() ? { place: c.place } : undefined;
-    setSaved(!!c.at);
   };
   const change = (patch: Partial<LayoutNote>, soon = false) => {
     cur.current.note = { ...cur.current.note, ...patch };
     cur.current.dirty = true;
     keepDraft(cur.current.note, cur.current.place);
     if (!soon) return flush();
-    setSaved(false);
+    setSaved(undefined);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(flush, 300);
   };
@@ -168,7 +173,8 @@ export default function NoteForm({ onList }: { onList: () => void }) {
         </button>
         <button className="nt-link" aria-expanded={picking} onClick={() => setPicking(!picking)}>Player</button>
         {onLayout && !box.about && <span className="nt-hint">or tap what it’s about</span>}
-        <span className="nt-status" role="status">{saved ? 'Saved' : ''}</span>
+        {/* One that waited for room says so once it's in. A field saves its own, and says when it can't. */}
+        <span className="nt-status" role="status">{saved === undefined ? '' : saved || (!onLayout && !unsaved) ? 'Saved' : 'Not saved'}</span>
       </div>
       {picking && (
         <Suspense fallback={null}>

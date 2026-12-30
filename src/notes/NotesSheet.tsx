@@ -5,7 +5,7 @@ import { loadLibrary } from '../lib/store';
 import type { LayoutNote, NoteAuthor } from '../lib/types';
 import { editNote, openNote, samePlace, setNoteDots, useHere, useNoteDots } from './box';
 import { findNotes, type NoteRow } from './all';
-import { loadGeneral, saveNote } from './save';
+import { dropDraft, loadGeneral, saveNote } from './save';
 
 /** The tiny "who wrote it" tag: initials plus #number for players, initials plus Staff for staff. */
 export function authorTag(by?: NoteAuthor): string {
@@ -85,7 +85,7 @@ export default function NotesSheet({ files, onClose }: { /** Sending and adding 
                   {n.team && <span className="note-tag team">{authorTag(n.by) || 'Team'}</span>}
                 </small>
               </button>
-              {!game && <button className="btn ghost danger-text small" onClick={() => { put(r, { ...n, text: '' }); setGone([...gone, r]); }}>Delete</button>}
+              {!game && <button className="btn ghost danger-text small" onClick={() => { dropDraft(n); put(r, { ...n, text: '' }); setGone([...gone, r]); }}>Delete</button>}
             </div>
           );
         })}

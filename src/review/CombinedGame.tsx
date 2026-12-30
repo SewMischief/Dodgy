@@ -25,7 +25,7 @@ import { type Pt, spot } from '../track/runs';
 import { TOO_LITTLE } from '../track/scoutLogs';
 import { matchParts, say } from '../track/sameGame';
 import { startSpot } from '../track/startSpot';
-import { saveMatch } from '../track/store';
+import { keepMatch } from '../track/store';
 import type { Match, Point, TeamKey, Tournament } from '../track/types';
 import { isUnknown } from '../track/unknown';
 import { useTeamColors } from '../track/useTeamColors';
@@ -89,7 +89,7 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
   const num = (k: TeamKey, id: string) => isUnknown(id) ? '?' : player(k, id)?.number || who(k, id).slice(0, 2);
   const save = (base: Match) => {
     setData({ ...data, copies: data.copies.map((m) => (m.id === base.id ? base : m)) });
-    if (gameKey !== PRACTICE_KEY) void saveMatch(base);
+    if (gameKey !== PRACTICE_KEY) void keepMatch(base);
   };
   const bunker = (id: string) => {
     const b = field?.spots.find((q) => q.id === id);
@@ -164,7 +164,7 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
   /** These logs are of another game after all. */
   const separate = (part: Match[]) => {
     const next = say(part, parts.filter((x) => x !== part).flat(), false, Date.now());
-    void saveMatch(next);
+    void keepMatch(next);
     const copies = data.copies.map((m) => (m.id === next.id ? next : m));
     setData({ ...data, copies: matchParts(copies).map((g) => g.flat()).find((g) => g.some((m) => m.id === base.id))! });
   };
