@@ -8,6 +8,7 @@ import { APP_VERSION } from '../lib/version';
 import { loadSettings } from '../lib/store';
 import { allSaved, OFFLINE_MB, saveAll } from '../lib/offline';
 import { Ic } from '../lib/lineIcons';
+import { failWords } from '../lib/notSaved';
 import { storageSize } from '../lib/storageSize';
 
 // Scan (Plan B step 8): the camera QR reader loads only when it opens.
@@ -61,7 +62,7 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
         if ('backup' in r) onRestore(r.backup);
         else out.push(r.message);
       } catch (e) {
-        out.push(`${f.name}: ${e instanceof Error ? e.message : 'could not be read.'}`);
+        out.push(`${f.name}: ${failWords(e, 'could not be read.')}`);
       }
     }
     setMsg(out.join(' · '));

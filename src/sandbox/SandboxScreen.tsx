@@ -24,6 +24,7 @@ import ShoePrints from '../components/ShoePrints';
 import { MODE_ICON, type FieldList } from './FieldChips';
 import { loadFieldView } from './fieldView';
 import { SOLO } from '../lib/solo';
+import { failWords } from '../lib/notSaved';
 import { used } from '../lib/usage';
 import { isTeamCopy } from '../lib/teamCopy';
 import { copyBreakouts } from '../track/store';
@@ -259,7 +260,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
       setImporting(false);
       onSent(id);
     } catch (e) {
-      setImportError(e instanceof Error ? e.message : 'Could not read that field.');
+      setImportError(failWords(e, 'Could not read that field.'));
     }
   };
 

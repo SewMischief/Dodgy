@@ -32,9 +32,7 @@ details{border-top:2px solid var(--line)}
 #score{width:max-content;position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;overflow:hidden;font-weight:800;box-shadow:0 0 0 3px var(--green);background:var(--green);color:#fff;white-space:nowrap}
 #score span{padding:4px 12px;font-size:16px;font-variant-numeric:tabular-nums;display:grid;align-content:center;text-align:center;line-height:1.2}#score u{display:flex;gap:3px;justify-content:center;text-decoration:none}#score i{width:8px;height:8px;border-radius:50%;background:var(--ink);margin:1px 0 2px}#score i.x{background:none;box-shadow:inset 0 0 0 1.5px var(--ink);opacity:.45}
 #score span:first-child{background:var(--us,#ffd21a);color:var(--ink)}#score span:last-child{background:var(--them,#ff3d9a);color:var(--ink)}#sc{min-width:62px}
-.sl{display:grid;grid-template-columns:72px 1fr 70px;align-items:center;gap:10px;min-height:44px;font-size:15px}.sl b{font-weight:600}.sl output{text-align:right;font-variant-numeric:tabular-nums}.sl input{width:100%;height:44px;margin:0;accent-color:#1d7a3e;touch-action:none}
 @media(orientation:portrait) and (max-width:699px){#hud #vb{left:auto;right:10px;top:176px;width:86px}}
-@media(max-height:460px) and (orientation:landscape){.sheet .sl{min-height:38px;gap:8px;grid-template-columns:62px 1fr 66px;font-size:14px}.sheet .sl input{height:38px}}
 #vb{position:absolute;left:70px;top:8px;width:60px;height:46px;border-radius:12px;background:var(--green);color:#fff;font-size:15px;font-weight:600}
 #mini{position:absolute;right:11px;top:11px;width:92px;height:115px;border-radius:8px;box-shadow:0 0 0 3px var(--green);opacity:.92}
 #msg{position:absolute;left:0;right:0;top:15%;text-align:center;font-weight:800;font-size:clamp(32px,8vmin,60px);line-height:1.05;color:#fff;-webkit-text-stroke:7px var(--green);paint-order:stroke fill;text-wrap:balance;padding:0 14px}
@@ -46,7 +44,6 @@ details{border-top:2px solid var(--line)}
 #hud #bF.on,#hud #bG.on{background:#fff;transform:scale(.95)}
 #bF{right:calc(18*var(--u));bottom:calc(20*var(--u))}#bP{right:calc(132*var(--u));bottom:calc(12*var(--u))}#bL{right:calc(126*var(--u));bottom:calc(84*var(--u))}#bZ{right:calc(64*var(--u));bottom:calc(134*var(--u))}#bD{right:calc(204*var(--u));bottom:calc(12*var(--u))}
 #bP{padding:0 calc(10*var(--u))}
-#bP.hint:not(.on){box-shadow:0 0 0 4px var(--y)}
 #bG{--u:1px;left:18px;bottom:148px}
 #bR{position:absolute;left:138px;top:8px;height:28px;border-radius:9px;background:rgba(14,40,24,.82);color:#fff;border:0;display:flex;gap:5px;align-items:baseline;justify-content:center;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap}
 #bR b{font-size:15px;font-weight:800}#bR::after{content:'';position:absolute;inset:-8px -4px -12px}#bR.warn{background:#d3202a}
@@ -123,15 +120,6 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
 .mtog .tile { font-size: 11px; }
 .tile[aria-pressed=true] { background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 /* ---- sliders. --at (0 to 1) fills the line up to the thumb; it needs the two small edits in the notes ---- */
-.sl { font-size: 14.5px; }
-.sl b { font-weight: 600; }
-.sl output { font-weight: 700; }
-.sl input { background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
-.sl input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--accent) calc(12px + (100% - 24px) * var(--at, 0)), color-mix(in srgb, var(--text) 18%, var(--panel)) 0); }
-.sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9.5px; border-radius: 50%; border: 3px solid var(--panel); background: var(--accent); box-shadow: 0 1px 4px #0006; }
-.sl input::-moz-range-track { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 18%, var(--panel)); }
-.sl input::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--accent); }
-.sl input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--panel); background: var(--accent); box-shadow: 0 1px 4px #0006; }
 /* ---- buttons ---- */
 .go { min-height: 52px; border-radius: 6px; background: var(--primary-bg); color: var(--primary-text); font-size: 18px; font-weight: 700; box-shadow: none; }
 .go:active { transform: scale(.98); box-shadow: none; }
@@ -295,6 +283,20 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
   body:not(.noview) #bR { left: 190px; }
 }
 @media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) { #bR { top: 98px; left: 11px; } }
+/* ---- setting the camera with your fingers: a bar along the top, and the rest is the paused game ---- */
+#card.cam { grid-template-columns: 100%; place-items: start center; touch-action: none; }
+#card.cam > div { width: max-content; max-width: 100%; padding: 8px 10px; touch-action: none; animation: none; }
+#card.cam:not([hidden]) ~ #nav { display: none; }
+#hud:has(~ #card.cam:not([hidden])) { opacity: .3; }
+#hud:has(~ #card.cam:not([hidden])) :is(#bR, #msg) { visibility: hidden; }
+@media (max-width: 500px) { .cv .pn { order: 1; } }
+.cv { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.cv .row, .cv .done { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
+.cv .row > b { margin: 0; color: var(--muted); font-size: 14px; font-weight: 500; }
+.cv .seg button { flex: none; padding: 0 11px; }
+.cv .done .rs { background: var(--panel-2); color: inherit; }
+#card .now { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; margin: 6px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.now b { display: inline-block; min-width: 46px; color: var(--text); font-weight: 700; }
 /* ---- the Controls card: drag the buttons on the game's own screen ---- */
 #hud.edit::before { content: ''; position: absolute; inset: 0; background: #0e281873; }
 #hud.edit #msg { visibility: hidden; }
@@ -317,3 +319,12 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 #tray button::after { content: '+'; position: absolute; right: -4px; top: -4px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: #1f7a3d; font-size: 15px; font-weight: 700; line-height: 1; }
 #cc .rs { background: var(--panel-2); color: inherit; }
 @media (max-height: 460px) and (orientation: landscape) { #cc { width: 322px; } }
+
+/* Which of the five spots on the start box is yours, while it counts down */
+#spots { position: absolute; left: 50%; top: 41%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 14px; background: #0e2818d9; color: #fff; font-size: 14px; white-space: nowrap; pointer-events: auto; }
+#spots[hidden] { display: none; }
+#spots b { margin-right: 4px; font-weight: 600; }
+#hud #spots button { position: static; width: 44px; height: 44px; padding: 0; border: 2px solid #fff6; border-radius: 10px; background: none; color: #fff; font-size: 16px; font-weight: 700; }
+#hud #spots .mate { background: #ffffff2e; }
+#hud #spots [aria-pressed='true'] { border-color: var(--y); background: var(--y); color: var(--ink); }
+@media (max-width: 380px) { #spots { gap: 4px; padding-left: 8px; } }

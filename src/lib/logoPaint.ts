@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { uiFont } from './font.ts';
 import { canFlipOver, placedHeight } from './library.ts';
 import { logoMiddle, logoSides, MAX_LOGOS, type LogoPic } from './logos.ts';
+import { sideFacing } from './nameLabels.ts';
 import { bunkerGeometry } from './scene3d.ts';
 import type { BunkerType, Orientation } from './types.ts';
 
@@ -95,14 +97,14 @@ function readSide(t: BunkerType, o: Orientation, g: THREE.BufferGeometry, dir: [
   return { dir, cols, rows, left, round, out, fits };
 }
 
-const fitsAt = (d: Side, x0: number, x1: number, y0: number, y1: number) => {
+const fitsAt = (d: Side, x0: number, x1: number, y0: number, y1: number, anywhere = false) => {
   const c0 = Math.round((x0 - d.left) / STEP);
   const c1 = Math.round((x1 - d.left) / STEP);
   const r0 = Math.round(y0 / STEP);
   const r1 = Math.round(y1 / STEP);
   // Clear of the ground too: a tall, thin logo gets smaller instead.
   if (c0 < 0 || r0 < 2 || c1 >= d.cols || r1 >= d.rows) return false;
-  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (!d.fits[r * d.cols + c]) return false;
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (anywhere ? d.out[r * d.cols + c] < -9 : !d.fits[r * d.cols + c]) return false;
   return true;
 };
 
@@ -111,6 +113,10 @@ export interface Decal {
   /** Feet. */
   w: number;
   h: number;
+  /** How far up its bottom edge is. */
+  low: number;
+  /** The way its side faces. */
+  dir: [number, number];
   /** x, y, z for each corner of the squares, and which way it faces. */
   pos: Float32Array;
   nor: Float32Array;
@@ -137,8 +143,11 @@ function lay(t: BunkerType, o: Orientation, d: Side, aspect: number): Decal | nu
         if (more > w * 1.03) [w, off] = [more, s * way];
       }
   }
-  if (!w) return null;
-  const h = w / aspect;
+  return w ? drape(d, off, mid, w, w / aspect) : null;
+}
+
+/** Lays a picture over the vinyl: `off` feet across from the middle, and `mid` feet up. */
+function drape(d: Side, off: number, mid: number, w: number, h: number): Decal {
   const N = SQUARES + 1;
   const pos = new Float32Array(N * N * 3);
   const nor = new Float32Array(N * N * 3);
@@ -166,27 +175,61 @@ function lay(t: BunkerType, o: Orientation, d: Side, aspect: number): Decal | nu
       const up = spot(s, y + e / 2).sub(spot(s, y - e / 2));
       right.cross(up).normalize().toArray(nor, k);
     }
-  return { w, h, pos, nor };
+  return { w, h, low: mid - h / 2, dir: d.dir, pos, nor };
 }
 
-const sides = new Map<string, Side[]>();
+/**
+ * A bunker's name, painted on like the logos (Goldy, Dec 29): under the logo on a side that wears one, else in the middle. One that doesn't fit the best
+ * part of the vinyl gets smaller, down to half size. Past that it may run onto the curve.
+ */
+const NAME_TALL = 0.9;
+function layName(t: BunkerType, o: Orientation, d: Side, aspect: number, under: number | undefined): Decal {
+  const tall = placedHeight(t, o);
+  const mid = tall * (/dorito|temple|maya/.test(t.id) ? 0.33 : t.shape === 'wall' ? 0.45 : 0.5);
+  const most = Math.min(5.5, d.round ? d.round * 1.4 : 9);
+  const biggest = Math.min(NAME_TALL, tall * 0.2, most / aspect);
+  const at = (h: number) => (under === undefined ? mid : Math.max(0.25 + h / 2, under - 0.1 - h / 2));
+  for (const [least, anywhere] of [[biggest * 0.5, false], [0.05, true]] as const)
+    for (let h = biggest; h > least; h *= 0.94) if (fitsAt(d, (-h * aspect) / 2, (h * aspect) / 2, at(h) - h / 2, at(h) + h / 2, anywhere)) return drape(d, 0, at(h), h * aspect, h);
+  return drape(d, 0, at(0.05), 0.05 * aspect, 0.05);
+}
+/** The sides a name goes on: all three of a Dorito's, the long sides of a long bunker, and the two ends of the rest, which face the two ends of the field. */
+function nameDirs(t: BunkerType, g: THREE.BufferGeometry): Array<[number, number]> {
+  if (t.shape === 'triangle') return [[-1, 0], [0.5, Math.sqrt(0.75)], [0.5, -Math.sqrt(0.75)]];
+  const { min, max } = g.boundingBox!;
+  return t.shape === 'beam' || max.x - min.x > (max.z - min.z) * 1.2 ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];
+}
+
+interface Pose { key: string; logos: Side[]; names: Side[] }
+const poses = new Map<string, Pose>();
 const decals = new Map<string, Decal[]>();
+/** A bunker's sides, read once per type and pose. */
+function poseOf(t: BunkerType, o: Orientation, over: boolean): Pose {
+  const flipped = over && canFlipOver(t, o);
+  const key = [t.id, o, t.length, t.width, t.height, t.topSize, t.model, flipped].join('|');
+  let p = poses.get(key);
+  if (!p) {
+    const g = bunkerGeometry(t, o, flipped);
+    const read = (dirs: Array<[number, number]>) => dirs.map((d) => readSide(t, o, g, d));
+    poses.set(key, (p = { key, logos: read(logoSides(t.id, o)), names: read(nameDirs(t, g)) }));
+    g.dispose();
+  }
+  return p;
+}
 /** The logo on each side it goes on. Worked out once per bunker type, pose, and logo shape, then copied to every bunker. */
 export function logoDecals(t: BunkerType, o: Orientation, over: boolean, aspect: number): Decal[] {
-  const flipped = over && canFlipOver(t, o);
-  const pose = [t.id, o, t.length, t.width, t.height, t.topSize, t.model, flipped].join('|');
-  const key = pose + '|' + aspect.toFixed(3);
+  const pose = poseOf(t, o, over);
+  const key = pose.key + '|' + aspect.toFixed(3);
   let out = decals.get(key);
-  if (!out) {
-    let seen = sides.get(pose);
-    if (!seen) {
-      const g = bunkerGeometry(t, o, flipped);
-      sides.set(pose, (seen = logoSides(t.id, o).map((d) => readSide(t, o, g, d))));
-      g.dispose();
-    }
-    decals.set(key, (out = seen.map((d) => lay(t, o, d, aspect)).filter((d) => !!d)));
-  }
+  if (!out) decals.set(key, (out = pose.logos.map((d) => lay(t, o, d, aspect)).filter((d) => !!d)));
   return out;
+}
+/** The name on each side it goes on. `aspect` gives each side's, since the two ends of the field can have a name each; 0 leaves a side plain. */
+export function nameDecals(t: BunkerType, o: Orientation, over: boolean, aspect: (dir: [number, number]) => number, logos: Decal[] = []): Decal[] {
+  return poseOf(t, o, over).names.flatMap((d) => {
+    const a = aspect(d.dir);
+    return a ? [layName(t, o, d, a, logos.find((l) => l.dir[0] * d.dir[0] + l.dir[1] * d.dir[1] > 0.7)?.low)] : [];
+  });
 }
 
 // ---- The shared picture ---------------------------------------------------------------------------
@@ -217,10 +260,48 @@ const loadPic = (url: string) =>
     i.src = url;
   });
 
-/** Puts the logos in one picture. Returns the ones that opened. */
-async function drawSheet(c: HTMLCanvasElement, pics: LogoPic[]): Promise<Set<string>> {
+/** The names' part of the picture, under the logos: how tall it is, and where each name goes in it. All in px. */
+export interface NameSheet {
+  tall: number;
+  spots: Map<string, [left: number, top: number, w: number, h: number]>;
+}
+const NO_NAMES: NameSheet = { tall: 0, spots: new Map() };
+const LETTERS = 76;
+const nameFont = () => `800 ${LETTERS}px ${uiFont()}`;
+/** Lines the names up in rows. `wide` measures one. A very long one is squeezed. */
+export function nameSheet(texts: string[], wide: (text: string) => number): NameSheet {
+  const spots: NameSheet['spots'] = new Map();
+  let [x, y] = [EDGE, EDGE];
+  for (const text of texts) {
+    const w = Math.min(SHEET - EDGE * 2, Math.ceil(wide(text)) + 20);
+    if (x + w > SHEET - EDGE) [x, y] = [EDGE, y + LETTERS + EDGE * 2];
+    spots.set(text, [x, y, w, LETTERS]);
+    x += w + EDGE * 2;
+  }
+  return { tall: texts.length ? y + LETTERS + EDGE : 0, spots };
+}
+/** White with a black outline (Goldy's BW-L, Dec 29), so it reads on any color. */
+function drawNames(x: CanvasRenderingContext2D, names: NameSheet, from: number) {
+  x.font = nameFont();
+  x.textAlign = 'center';
+  x.textBaseline = 'alphabetic';
+  x.lineJoin = 'round';
+  x.lineWidth = 16;
+  x.strokeStyle = '#0c0c0c';
+  x.fillStyle = '#f2ede2';
+  for (const [text, [left, top, w, h]] of names.spots) {
+    const at = [text, left + w / 2, from + top + h - 11, w - 18] as const;
+    x.strokeText(...at);
+    x.fillText(...at);
+  }
+}
+
+/** Puts the logos and names in one picture. Returns the logos that opened. */
+async function drawSheet(c: HTMLCanvasElement, pics: LogoPic[], names: NameSheet): Promise<Set<string>> {
   const imgs = await Promise.all(pics.map((p) => loadPic(p.url)));
-  c.width = c.height = SHEET;
+  const logos = pics.length ? SHEET : 0;
+  c.width = SHEET;
+  c.height = logos + names.tall;
   const x = c.getContext('2d')!;
   x.imageSmoothingQuality = 'high';
   imgs.forEach((img, i) => {
@@ -228,35 +309,52 @@ async function drawSheet(c: HTMLCanvasElement, pics: LogoPic[]): Promise<Set<str
     const [l, t, w, h] = sheetSpot(i, pics.length, pics[i].w / pics[i].h).map((v) => v * SHEET);
     x.drawImage(img, l, t, w, h);
   });
+  drawNames(x, names, logos);
   return new Set(pics.filter((_, i) => imgs[i]).map((p) => p.id));
 }
 
 // ---- The one mesh ---------------------------------------------------------------------------------
 
-/** One bunker that wears a logo. `at` puts its own frame on the field, and is read again whenever it moves. */
+/** One bunker with something painted on it. `at` puts its own frame on the field, and is read again whenever it moves. */
 export interface Wearer {
   t: BunkerType;
   o: Orientation;
   over: boolean;
-  logo: string;
+  logo?: string;
+  /** Its name as seen from each end of the field, or ''. */
+  name?: (side: 1 | 2) => string;
   at: THREE.Matrix4;
 }
 
-/** Every painted logo as one shape. */
-export function logoGeometry(list: Wearer[], pics: LogoPic[]): THREE.BufferGeometry & { follow: () => boolean } {
+/** The end of the field a side of a bunker looks toward. */
+const endOf = (at: THREE.Matrix4, [x, z]: [number, number]) => sideFacing(at.elements[0] * x + at.elements[8] * z);
+const nameOn = (b: Wearer, dir: [number, number]) => b.name?.(endOf(b.at, dir)) ?? '';
+
+/** Every painted logo and name as one shape. */
+export function logoGeometry(list: Wearer[], pics: LogoPic[], names: NameSheet = NO_NAMES): THREE.BufferGeometry & { follow: () => boolean } {
   const parts: Array<{ d: Decal; at: THREE.Matrix4; was: THREE.Matrix4; from: number }> = [];
   const uv: number[] = [];
   const idx: number[] = [];
   const N = SQUARES + 1;
   let count = 0;
+  const logoTall = pics.length ? SHEET : 0;
+  const tall = logoTall + names.tall;
   for (const b of list) {
-    const n = pics.findIndex((p) => p.id === b.logo);
-    if (n < 0) continue;
-    const aspect = pics[n].w / pics[n].h;
-    const [left, top, w, h] = sheetSpot(n, pics.length, aspect);
-    // A flipped bunker is mirrored, so its logo is mirrored back to read the right way.
+    // A flipped bunker is mirrored, so what's painted on it is mirrored back to read the right way.
     const mirrored = b.at.determinant() < 0;
-    for (const d of logoDecals(b.t, b.o, b.over, aspect)) {
+    const n = pics.findIndex((p) => p.id === b.logo);
+    const aspect = n < 0 ? 1 : pics[n].w / pics[n].h;
+    const logos = n < 0 ? [] : logoDecals(b.t, b.o, b.over, aspect);
+    const spot = (text: string) => names.spots.get(text);
+    const painted = [
+      ...logos.map((d) => ({ d, at: sheetSpot(n, pics.length, aspect).map((v) => v * SHEET) })),
+      ...(b.name ? nameDecals(b.t, b.o, b.over, (dir) => { const s = spot(nameOn(b, dir)); return s ? s[2] / s[3] : 0; }, logos) : []).map((d) => {
+        const [l, t, w, h] = spot(nameOn(b, d.dir))!;
+        return { d, at: [l, logoTall + t, w, h] };
+      }),
+    ];
+    for (const { d, at } of painted) {
+      const [left, top, w, h] = [at[0] / SHEET, at[1] / tall, at[2] / SHEET, at[3] / tall];
       parts.push({ d, at: b.at, was: new THREE.Matrix4().makeScale(0, 0, 0), from: count });
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) uv.push(left + ((mirrored ? SQUARES - i : i) / SQUARES) * w, 1 - top - (1 - j / SQUARES) * h);
       for (let j = 0; j < SQUARES; j++)
@@ -314,6 +412,7 @@ export function logoLayer(scene: THREE.Object3D, mat: THREE.MeshStandardMaterial
   let drawn = '';
   let opened = new Set<string>();
   let turn = 0;
+  let pen: CanvasRenderingContext2D | null = null;
   const clear = () => {
     if (mesh) scene.remove(mesh);
     mesh?.geometry.dispose();
@@ -323,11 +422,19 @@ export function logoLayer(scene: THREE.Object3D, mat: THREE.MeshStandardMaterial
     async set(list, all) {
       const mine = ++turn;
       const used = new Set(list.map((b) => b.logo));
+      const texts = [...new Set(list.flatMap((b) => (b.name ? [b.name(1), b.name(2)] : [])))].filter(Boolean).sort();
+      if (texts.length) {
+        await document.fonts?.load(nameFont(), texts.join('')).catch(() => {});
+        if (mine !== turn) return;
+      }
+      pen ??= document.createElement('canvas').getContext('2d')!;
+      pen.font = nameFont();
+      const names = nameSheet(texts, (text) => pen!.measureText(text).width);
       const pics = all.filter((p) => used.has(p.id)).slice(0, MAX_LOGOS);
-      const key = pics.map((p) => p.id + p.url.length).join();
-      if (pics.length && key !== drawn) {
+      const key = JSON.stringify([pics.map((p) => p.id + p.url.length), texts, nameFont()]);
+      if ((pics.length || texts.length) && key !== drawn) {
         const c = document.createElement('canvas');
-        const ok = await drawSheet(c, pics);
+        const ok = await drawSheet(c, pics, names);
         if (mine !== turn) return;
         const map = new THREE.CanvasTexture(c);
         map.colorSpace = THREE.SRGBColorSpace;
@@ -339,9 +446,10 @@ export function logoLayer(scene: THREE.Object3D, mat: THREE.MeshStandardMaterial
         opened = ok;
       }
       clear();
-      const worn = list.filter((b) => opened.has(b.logo));
-      if (pics.length && worn.length) {
-        mesh = new THREE.Mesh(logoGeometry(worn, pics), mat);
+      const worn = list.map((b) => (b.logo && !opened.has(b.logo) ? { ...b, logo: undefined } : b)).filter((b) => b.logo || b.name);
+      const g = logoGeometry(worn, pics, names);
+      if (g.index!.count) {
+        mesh = new THREE.Mesh(g, mat);
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         scene.add(mesh);

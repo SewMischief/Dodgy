@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 const THREE = await import('three');
 const { clear, entries, get } = await import('idb-keyval');
 const L = await import('./logos.ts');
-const { logoDecals, logoGeometry, LOGO_LOOK, sheetSpot } = await import('./logoPaint.ts');
+const { logoDecals, logoGeometry, LOGO_LOOK, nameDecals, nameSheet, sheetSpot } = await import('./logoPaint.ts');
 const { DEFAULT_LIBRARY, placedHeight, typeById } = await import('./library.ts');
 const { placeBunker } = await import('./scene3d.ts');
 const { exampleLayouts } = await import('../field/examples.ts');
@@ -120,6 +120,53 @@ test("a logo removed from this device doesn't count toward the sixteen", () => {
   assert.ok(L.logosFull(next, left));
 });
 
+test('every bunker takes a name, clear of the ground, on the bunker, and under a logo on the same side', () => {
+  for (const t of DEFAULT_LIBRARY.filter((t) => t.id !== 'startbase'))
+    for (const o of t.orientations)
+      for (const aspect of [1.5, 3.5, 7]) {
+        const logos = logoDecals(t, o, false, 1.5);
+        for (const under of [[], logos]) {
+          const names = nameDecals(t, o, false, () => aspect, under);
+          assert.equal(names.length, t.shape === 'triangle' ? 3 : 2, t.id);
+          for (const { w, h, low, dir, pos, nor } of names) {
+            const what = `${t.id} ${o} ${aspect} ${under.length ? 'under a logo' : ''}: ${w.toFixed(2)} by ${h.toFixed(2)} ft`;
+            assert.ok(h >= 0.2 && h <= 0.9, what);
+            assert.ok(Math.abs(w / h - aspect) < 0.01, what);
+            const logo = under.find((l) => l.dir[0] * dir[0] + l.dir[1] * dir[1] > 0.7);
+            if (logo) assert.ok(low + h <= logo.low + 0.01, what + ', on the logo');
+            assert.ok([...pos, ...nor].every(Number.isFinite), what);
+            for (let i = 1; i < pos.length; i += 3) assert.ok(pos[i] > 0.1 && pos[i] < placedHeight(t, o), what);
+          }
+        }
+      }
+});
+
+test('each side has the name of the end it looks toward, and mirrored bunkers do too', () => {
+  const t = typeById(DEFAULT_LIBRARY, 'can')!;
+  const names = nameSheet(['LEFT', 'RIGHT'], (s) => s.length * 60);
+  for (const [flip, rot] of [[false, 0], [true, 0], [false, 180], [true, 180]] as const) {
+    const m = placeBunker({ x: 40, y: 30, rot, orientation: 'upright', flip }, t);
+    m.updateMatrix();
+    const g = logoGeometry([{ t, o: 'upright', over: false, name: (end) => (end === 1 ? 'LEFT' : 'RIGHT'), at: m.matrix }], [], names);
+    const [p, uv] = [g.getAttribute('position'), g.getAttribute('uv')];
+    assert.equal(p.count, 242);
+    const [, , w] = names.spots.get('LEFT')!;
+    for (let i = 0; i < p.count; i++) assert.equal(uv.getX(i) * 1024 < 6 + w + 6, p.getX(i) < m.position.x, `${flip} ${rot}`);
+  }
+});
+
+test('names line up in rows and never overlap or run off the picture', () => {
+  const texts = Array.from({ length: 40 }, (_, i) => 'N'.repeat(1 + (i % 30)) + i);
+  const { tall, spots } = nameSheet(texts, (s) => s.length * 55);
+  const at = [...spots.values()];
+  assert.equal(at.length, 40);
+  at.forEach(([x, y, w, h], i) => {
+    assert.ok(x >= 6 && x + w <= 1018 && y + h < tall);
+    for (const [a, b, c, d] of at.slice(i + 1)) assert.ok(x + w < a || a + c < x || y + h < b || b + d < y);
+  });
+  assert.deepEqual(nameSheet([], () => 0).tall, 0);
+});
+
 test('a very tall or very wide logo still sits clear of the ground', () => {
   for (const t of DEFAULT_LIBRARY)
     for (const o of t.orientations)
@@ -172,6 +219,33 @@ test('a backup brings back added logos and picks, and one from before logos stil
   await restoreBackup(readBackup(before).file);
   assert.deepEqual(await L.loadOwnLogos(), []);
   assert.deepEqual(await L.loadPicks({ id: 'f1' }), L.NO_PICKS);
+});
+
+test('the DBS theme has the worn kit, a field can pick either, and it comes with DBS logos', async () => {
+  assert.equal(L.kitOf(L.NO_PICKS, 'dbs'), 'dbs');
+  assert.equal(L.kitOf(L.NO_PICKS, 'classic'), 'normal');
+  assert.equal(L.kitOf({ ...L.NO_PICKS, kit: 'normal' }, 'dbs'), 'normal');
+  assert.equal(L.kitOf({ ...L.NO_PICKS, kit: 'dbs' }, undefined), 'dbs');
+  assert.deepEqual(L.kitPicks({ on: [], own: { b1: 'eclipse' } }, 'dbs'), { on: ['dbs'], own: { b1: 'eclipse' } });
+  const mine = { on: ['findlay'], own: {} };
+  assert.equal(L.kitPicks(mine, 'dbs'), mine, 'checked logos win');
+  assert.equal(L.kitPicks(L.NO_PICKS, 'normal'), L.NO_PICKS);
+  // DBS goes on the cans, Maya temples, and giant bricks, and on any bunker that picks it. Checked logos go everywhere, as always.
+  const field = ['can', 'maya', 'giantbrick', 'brick', 'temple', 'dorito', 'pin', 'snake'].map((typeId) => ({ id: typeId, typeId, x: 10, y: 10, rot: 0, orientation: 'upright' }) as never);
+  const all = () => true;
+  assert.deepEqual(L.wornLogos(field, L.NO_PICKS, all, 'dbs'), { can: 'dbs', maya: 'dbs', giantbrick: 'dbs' });
+  assert.deepEqual(L.wornLogos(field, { on: [], own: { pin: 'dbs', can: L.NO_LOGO } }, all, 'dbs'), { maya: 'dbs', giantbrick: 'dbs', pin: 'dbs' });
+  assert.equal(Object.keys(L.wornLogos(field, mine, all, 'dbs')).length, 7);
+  assert.deepEqual(L.wornLogos(field, L.NO_PICKS, all), {});
+  assert.deepEqual(L.wornLogos(field, L.NO_PICKS, all, 'worn'), {}, 'worn has no logos of its own');
+  // The kit is saved with no logos, and a backup takes it along.
+  const p = { on: [], own: {}, kit: 'normal' as const };
+  await L.savePicks({ id: 'k1' }, p);
+  const file = await (await backupFile()).text();
+  await clear();
+  await restoreBackup(readBackup(file).file);
+  assert.deepEqual(await L.loadPicks({ id: 'k1' }), p);
+  await clear();
 });
 
 /** A white picture with a dark box in it, and a white hole in that. */

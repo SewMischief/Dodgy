@@ -1,0 +1,19 @@
+// Off the break, whoever runs to a back bunker shoots on the way. All computer players, both teams, on every layout.
+const F = (div, must) => `(()=>{const back=(b,s)=>{const x=s?150-b.x:b.x;return b.h>=4&&(x<=20||x<=36&&Math.abs(b.y-60)<25)};opt.mode='match';opt.size=5;opt.div=${div};
+const c={first:0,back:0,backShot:0,balls:0,secs:0,wide:0,wideBalls:0,outs:0,outsBack:0,hits:0,lens:0,ms:0,n:0,pts:0},hit0=hit;hit=(e,b)=>{if(b.run)c.hits++;hit0(e,b)};
+try{for(let k=0;k<6;k++)for(let r=0;r<${process.env.PTS ?? 12};r++){loadLayout(k);startMatch();const q=mk(0,brain(${div},'any'),0,P[0].y);kit(q,MARK.electro);q.eyes=[];P[0]=q;plan(q,null);const R=new Map();let i=0;
+ const t0=performance.now();while(phase!=='over'&&phase!=='done'&&i++<7200){const old=new Set(balls);const was=new Map(P.map(p=>[p,p.ai&&p.ai.state==='move'&&p.ai.stage===1&&p.ai.node&&pointT<8?p.ai.node.b:null])),s0=new Map(P.map(p=>[p,p.stats.shots]));tick(1/60);if(phase!=='live')continue;
+  for(const p of P){const b=was.get(p);if(!b){if(p.ai&&!p.out&&p.ai.state==='lane'&&!R.has(p))p.led0=(p.led0||0)+p.stats.shots-s0.get(p);continue}const o=R.get(p)||{b:back(b,p.side),n:0,t:0,led:p.led0||0};R.set(p,o);o.n+=p.stats.shots-s0.get(p);o.t+=1/60;if(o.b)for(const z of balls)if(!old.has(z)&&z.o===p.i)z.run=true}
+  if(pointT>=6&&!R.done){R.done=1;for(const p of P)if(p.out){c.outs++;if(R.get(p)&&R.get(p).b)c.outsBack++}}}
+ c.ms+=performance.now()-t0;c.n+=i;c.pts++;c.lens+=pointT;for(const o of R.values())if(o.b){c.back++;c.backShot+=o.n+o.led>0;c.first+=o.led;c.balls+=o.n;c.secs+=o.t}else{c.wide++;c.wideBalls+=o.n}}}finally{hit=hit0}
+const r={backRunsPerPoint:+(c.back/c.pts).toFixed(1),shareThatShot:+(c.backShot/c.back).toFixed(2),ballsOnTheRun:+(c.balls/c.back).toFixed(1),ballsFromTheBoxFirst:+(c.first/c.back).toFixed(1),secsPerRun:+(c.secs/c.back).toFixed(2),ballsPerWideRun:+(c.wideBalls/c.wide).toFixed(1),hitsPerPoint:+(c.hits/c.pts).toFixed(2),ballsPerHit:c.hits?Math.round(c.balls/c.hits):null,outsIn6s:+(c.outs/c.pts).toFixed(2),pointSecs:Math.round(c.lens/c.pts),msPerTick:+(c.ms/c.n).toFixed(3)};${must}return r})()`;
+const must = "if(r.shareThatShot<.85)throw Error('back runs without a shot '+JSON.stringify(r));";
+// shot twice on the way, a player sprints and dives in, and shoots on the way again once they've made it
+const burnt = `(()=>{opt.mode='match';opt.size=5;opt.div=3;loadLayout(0);const o={runs:0,shots:0,dives:0,hit:0,back:0,secs:[0,0],n:[0,0]},spots=[[11,60],[12,35],[12,82],[32,50]];
+for(const u of[2,0])for(const s of[0,1])for(const q of spots)for(let r=0;r<4;r++){startMatch();while(phase!=='live')tick(1/60);const p=mk(s,brain(3,'back'),1,60+r*2-3),o0=mk(1-s,null,0,60);o0.safe=1e9;P=[o0,p];P.forEach((z,i)=>{z.i=z.bid=i;z.eyes=[];kit(z,MARK.electro)});TM=[[],[]];balls=[];pointT=1;p.burnt=u;
+ const b=B.find(b=>hyp(b.x-(s?150-q[0]:q[0]),b.y-q[1])<2.5),n=coverPos(b,{x:s?12:138,y:60},1)||coverPos(b,{x:s?12:138,y:60},-1);p.ai.next=n;planT=-1;plan(p,null);if(!p.ai.back&&p.ai.state!=='lane')throw Error('not a back run '+q);let i=0,d=false;while((p.ai.state==='move'||p.ai.state==='lane'||p.ai.state==='think')&&i++<600){tick(1/60);d=d||p.dive>0}
+ const k=u?0:1;o.secs[k]+=i/60;o.n[k]++;if(u){o.runs++;o.shots+=p.stats.shots;o.dives+=d;o.back+=p.burnt===0}}
+ o.sprint=+(o.secs[0]/o.n[0]).toFixed(2);o.shooting=+(o.secs[1]/o.n[1]).toFixed(2);delete o.secs;delete o.n;
+ {startMatch();while(phase!=='live')tick(1/60);const p=P.find(z=>z.side);p.ai.back=true;p.ai.state='move';p.burnt=1;hit(p,{o:0,x:0,y:0,ox:0,oy:0,by:0});o.hit=p.burnt;spawn(false);o.kept=P[p.i].burnt;startMatch();o.fresh=P[p.i].burnt||0}
+ toMenu();if(o.shots||o.dives<o.runs*.7||o.back!==o.runs||o.hit!==2||o.kept!==2||o.fresh)throw Error(JSON.stringify(o));return o})()`;
+module.exports = [['_shot twice', burnt], ['_D3', F(2, must)], ['_Pro', F(4, must)]];

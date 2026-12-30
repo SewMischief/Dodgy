@@ -129,6 +129,17 @@ export async function openPractice(page) {
 /** On Review › Games, opens the first bracket or round that has a replay. */
 export const openReplays = (page) => page.locator('.rv-group .fm-fold', { hasText: 'replay' }).first().click();
 
+/** The device runs out of room, or has some again. Each save fails as it's finishing, as a full disk makes it. */
+export const noRoom = (page, on) => page.evaluate((on) => {
+  const p = IDBObjectStore.prototype;
+  p.real ??= p.put;
+  p.put = !on ? p.real : function (...a) {
+    const r = p.real.apply(this, a);
+    r.addEventListener('success', () => this.transaction.abort());
+    return r;
+  };
+}, on);
+
 /** Where a spot of Plan's 2D field (feet) is on the glass, with the field lying down or, on an upright phone, on end. */
 export const spotOnGlass = (page, x, y) => page.evaluate(([x, y]) => {
   const st = window.Konva.stages.at(-1), r = st.container().getBoundingClientRect();

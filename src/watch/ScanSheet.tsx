@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { Sheet } from '../components/Sheet';
+import { failWords } from '../lib/notSaved';
 import { unpackText } from './link';
 import { Parts } from './qrParts';
 
@@ -37,7 +38,7 @@ export default function ScanSheet({ onClose }: { onClose: () => void }) {
       const r = await bringIn(await unpackText(whole));
       setMsg('message' in r ? r.message : 'Brought in.');
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'That code couldn’t be read.');
+      setMsg(failWords(e, 'That code couldn’t be read.'));
     }
   };
 

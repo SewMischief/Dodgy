@@ -1,9 +1,9 @@
-// A new version turns the Dodgy red, and Update is first in its menu (run after `npm run build`, and `npm run build:field` for Field Day):
+// A new version turns the Dodgy red, and Update is first in its menu, and waits for what isn't saved (run after `npm run build`, and `npm run build:field` for Field Day):
 //   node scripts/e2e/newversion.mjs [--app="Field Day"|Dodgy] [--device="iPhone 15"] [--shots=/some/folder]
 // Then a first visit, with the old version's files gone from the server: the rest of the app still opens, and a match in
 // Play stays when you look at another app. The new version goes in once Play is closed. The same for a scouted game.
 import { readFileSync } from 'node:fs';
-import { chromium, devices, dist, fieldDist, gameIn, openRunningPoint, serveDist } from './serve.mjs';
+import { chromium, devices, dist, fieldDist, gameIn, noRoom, openRunningPoint, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const shots = arg('shots');
@@ -66,9 +66,20 @@ for (const [app, dir] of APPS) {
   if (app === 'Dodgy') {
     await putAway(page);
     check((await loads()) === before, 'during a Live event it never goes in by itself');
+    await noRoom(page, true);
+    await page.getByRole('button', { name: 'New note' }).tap();
+    await page.getByLabel('Your note', { exact: true }).fill('Loud side');
+    await page.locator('.not-saved').waitFor();
+    await page.getByRole('button', { name: 'Done' }).tap();
   }
   await face.first().click();
   const row = page.locator('.fm-sheet > :first-child');
+  if (app === 'Dodgy') {
+    await row.click();
+    await page.waitForTimeout(500);
+    check((await loads()) === before && /isn’t saved yet/.test(await row.innerText()), 'on a device with no room, a tap waits for a note that isn’t saved, and says so');
+    await noRoom(page, false);
+  }
   await page.getByText('v99.1 is ready').waitFor();
   check((await row.innerText()).startsWith('Update ' + app), `${app}: Update ${app} is first in the menu, with the version`);
   await page.waitForTimeout(400);

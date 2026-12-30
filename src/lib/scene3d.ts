@@ -1,4 +1,5 @@
 import { uiFont } from './font';
+import { wearBunker, WORN_FRAGMENT, WORN_FRAGMENT_HEAD, WORN_VERTEX, WORN_VERTEX_HEAD } from './wear';
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -7,7 +8,6 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import { FIELD_PAD, outerGround } from './outerGround';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
-import { logoMiddle, logoSides } from './logos';
 import { GUN_HEIGHT, layerInfo, markHeights } from './marks';
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, shooters, slowText, type LaneLook } from './laneLook';
 import { laneAz, windLane, windNote } from '../weather/windLane';
@@ -15,7 +15,7 @@ import { OVAL_HALF, ballColor, ballsOn } from '../physics/stream';
 import { STD_PAINT, laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { canFlipOver, colorsOf, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
-import { labelText, nameFor, sideFacing, type NameSide } from './nameLabels';
+import { labelText, type NameSide } from './nameLabels';
 
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
 export const toWorld = (x: number, y: number) => new THREE.Vector3(x - FIELD_LENGTH / 2, 0, y - FIELD_WIDTH / 2);
@@ -367,11 +367,6 @@ export function bunkerGeometry(t: BunkerType, o: Orientation, over = false): THR
 
 const NONE = 1e6;
 
-/** How far the top moves between fully deflated and fully inflated (kept for the label maths). */
-export function airTravel(t: BunkerType): number {
-  return Math.min(1, Math.max(0.35, t.height / 5.5));
-}
-
 /** Long bunkers have end panels in the top color (giant brick, giant wedge, mini wall in the renders). */
 function endPanel(t: BunkerType, o: Orientation): number {
   if (o === 'onEnd') return NONE;
@@ -419,10 +414,12 @@ export function patchBunkerMaterial(mat: THREE.Material, own?: { body: { value: 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uBody = own?.body ?? bodyColor;
     shader.uniforms.uCapColor = own?.cap ?? capColor;
+    if (mat.userData.wear) shader.uniforms.tWear = mat.userData.wear;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
+${WORN_VERTEX_HEAD}
 attribute vec4 aBunker;
 varying vec3 vObjN;
 varying float vObjX;
@@ -435,12 +432,14 @@ varying float vObjH;`,
 vObjN = normal;
 vObjH = position.y / max(aBunker.y, 0.001);
 vObjX = position.x;
-vCap = vec2(aBunker.x, aBunker.w);`,
+vCap = vec2(aBunker.x, aBunker.w);
+${WORN_VERTEX}`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
+${WORN_FRAGMENT_HEAD}
 uniform vec3 uBody;
 uniform vec3 uCapColor;
 varying vec3 vObjN;
@@ -461,10 +460,11 @@ varying float vObjH;`,
     : vCap.x > 1.5 ? smoothstep(0.5, 0.6, n.z) : vCap.x * smoothstep(0.5, 0.6, n.y);
   float end = step(vCap.y, abs(vObjX)) * smoothstep(0.55, 0.65, abs(n.x));
   diffuseColor.rgb = mix(uBody, uCapColor, max(top, end));
-}`,
+}
+${WORN_FRAGMENT}`,
       );
   };
-  mat.customProgramCacheKey = () => 'dodgy-bunker-v4';
+  mat.customProgramCacheKey = () => 'dodgy-bunker-v5';
   return mat;
 }
 
@@ -699,112 +699,6 @@ function netTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-// ---- Painted-on name labels, where a logo would normally go ----
-
-const labelGeo = new THREE.PlaneGeometry(1, 1);
-const UP = new THREE.Vector3(0, 1, 0);
-const ray = new THREE.Raycaster();
-
-function labelMaterial(text: string, mats: Map<string, THREE.MeshBasicMaterial>): THREE.MeshBasicMaterial {
-  let mat = mats.get(text);
-  if (mat) return mat;
-  const c = document.createElement('canvas');
-  const ctx = c.getContext('2d')!;
-  const font = `800 64px ${uiFont()}`;
-  ctx.font = font;
-  const w = Math.ceil(ctx.measureText(text).width) + 24;
-  c.width = Math.min(1024, w);
-  c.height = 84;
-  ctx.font = font;
-  ctx.fillStyle = '#111111';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, c.width / 2, 44, c.width - 16);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-  mat.userData.aspect = c.width / c.height;
-  mats.set(text, mat);
-  return mat;
-}
-
-/** How a point on the surface moves at full air: blended from the three corners of its triangle. */
-function airMoveAt(geo: THREE.BufferGeometry, face: THREE.Face, point: THREE.Vector3, H: number, T: number): THREE.Vector3 {
-  const pos = geo.getAttribute('position');
-  const nor = geo.getAttribute('normal');
-  const side = geo.getAttribute('aSide');
-  const ids = [face.a, face.b, face.c];
-  const pts = ids.map((i) => new THREE.Vector3().fromBufferAttribute(pos, i));
-  const bary = new THREE.Vector3();
-  THREE.Triangle.getBarycoord(point, pts[0], pts[1], pts[2], bary);
-  const w = [bary.x, bary.y, bary.z];
-  const out = new THREE.Vector3();
-  ids.forEach((i, k) => {
-    const f = Math.min(1, Math.max(0, pts[k].y / H));
-    const nx = nor.getX(i);
-    const nz = nor.getZ(i);
-    const s = (side ? side.getX(i) : 0) * Math.sin(Math.PI * f);
-    out.x += w[k] * nx * s;
-    out.z += w[k] * nz * s;
-    out.y += w[k] * 0.5 * T * f * f;
-  });
-  return out;
-}
-
-/** Finds two spots on the bunker's sides (found by aiming at it) and lays its Bunker names layer name flat on them. */
-function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: Map<string, THREE.MeshBasicMaterial>, side?: NameSide, logo = false) {
-  for (const c of [...mesh.children]) if (c.userData.nameLabel) mesh.remove(c);
-  if (t.shape === 'startbase') return;
-  // Only the names from the Bunker names layer go on the bunkers (Goldy); a bunker with no name gets no text.
-  // Each face shows the name of the end it looks toward (Goldy's Name-A2), or the one end picked in Show.
-  if (!nameFor(b, 1) && !nameFor(b, 2)) return;
-  const geo = mesh.geometry;
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox!;
-  const H = bb.max.y - bb.min.y;
-  const size = bb.getSize(new THREE.Vector3());
-  const probe = new THREE.Mesh(geo);
-  const turn = (-b.rot * Math.PI) / 180;
-  const y = H * (t.shape === 'triangle' || t.shape === 'pyramid' ? 0.33 : t.shape === 'wall' ? 0.45 : 0.5);
-  const dirs: THREE.Vector3[] = t.shape === 'triangle' ? [new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Vector3(Math.cos(Math.PI / 3), 0, Math.sin(Math.PI / 3))]
-    : t.shape === 'beam' || size.x > size.z * 1.2 ? [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)]
-    : [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0)];
-  for (const d of dirs) {
-    // Under the logo, on a side that wears one.
-    const under = logo && logoSides(t.id, b.orientation).some(([x, z]) => -(d.x * x + d.z * z) > 0.7);
-    const from = d.clone().multiplyScalar(-50).add(new THREE.Vector3(0, under ? Math.min(y, Math.max(0.42, H * logoMiddle(t.id) - 1.5)) : y, 0));
-    ray.set(from, d);
-    const hit = ray.intersectObject(probe, false)[0];
-    if (!hit || !hit.face) continue;
-    // Which end this face looks toward, in the field (the mesh is turned, and mirrored twins are flipped).
-    const out = hit.face.normal.clone();
-    if (b.flip) out.z *= -1;
-    out.applyAxisAngle(UP, turn);
-    const text = nameFor(b, side === 1 || side === 2 ? side : sideFacing(out.x)).toUpperCase();
-    if (!text) continue;
-    const mat = labelMaterial(text, mats);
-    // Label width fits the face it sits on.
-    const across = Math.abs(d.x) > 0.5 ? size.z : size.x;
-    const height = Math.min(0.9, H * 0.18, (across * 0.75) / mat.userData.aspect);
-    const width = height * mat.userData.aspect;
-    const label = new THREE.Mesh(labelGeo, mat);
-    label.scale.set(width, height, 1);
-    const n = hit.face.normal.clone().normalize();
-    label.position.copy(hit.point).addScaledVector(n, 0.06);
-    label.lookAt(label.position.clone().add(n));
-    if (b.flip) label.scale.x *= -1;
-    label.renderOrder = 2;
-    // Remember how this spot moves with the air (same math as the shader), so the label rides on the bulge.
-    label.userData.base = label.position.clone();
-    label.userData.nameLabel = true;
-    label.userData.move = airMoveAt(geo, hit.face, hit.point, H, airTravel(t));
-
-    mesh.add(label);
-  }
-}
-
-
 export interface FieldScene {
   scene: THREE.Scene;
   sun: THREE.DirectionalLight;
@@ -818,13 +712,11 @@ export interface FieldScene {
   setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones?: boolean, lane?: LaneLook, nameSide?: NameSide, picked?: string | null) => void;
   /** Grab handles on the shown marks' points. */
   handles: () => THREE.Object3D[];
-  /** Shows or hides the names printed on the bunkers. */
-  setNames: (on: boolean, side?: NameSide) => void;
   /** Things you can aim at when marking in 3D: the bunkers. Each carries userData.bunkerId. */
   pickables: THREE.Object3D[];
   /** The field: brings the bunkers in line with the layout. Removed bunkers are heaved over the net. */
-  /** Which bunkers wear a logo (their names move out of its way). */
-  setWorn: (ids: Set<string>) => void;
+  /** The worn kit on every bunker, or the normal one. `onReady` hears when its picture is in. */
+  setKit: (worn: boolean, onReady: () => void) => void;
   syncBunkers: (bunkers: PlacedBunker[]) => void;
   /** Runs the flying bunkers; true while any are still in the air. */
   tick: (dt: number) => boolean;
@@ -1423,22 +1315,11 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   }
 
   // The layout's bunkers. Same-shaped bunkers share one built shape.
-  const labelMats = new Map<string, THREE.MeshBasicMaterial>();
   const bunkerMeshes: THREE.Mesh[] = [];
-  let nameSide: NameSide | undefined;
-  let namesOn = true;
-  /** Bunkers wearing a logo: their names go under it. */
-  let worn = new Set<string>();
-  const setWorn = (ids: Set<string>) => {
-    const was = worn;
-    worn = ids;
-    for (const m of bunkerMeshes) if (was.has(m.userData.bunkerId) !== ids.has(m.userData.bunkerId)) relabel(m);
-  };
-  const relabel = (m: THREE.Mesh) => {
-    const p = m.userData.placed as { b: PlacedBunker; t: BunkerType } | undefined;
-    if (!p) return;
-    addSideLabels(m, p.t, p.b, labelMats, nameSide, worn.has(p.b.id));
-    for (const c of m.children) if (c.userData.nameLabel) c.visible = namesOn;
+  let kit: { worn: boolean; onReady: () => void } = { worn: false, onReady: () => {} };
+  const setKit = (on: boolean, onReady: () => void) => {
+    kit = { worn: on, onReady };
+    for (const m of bunkerMeshes) wearBunker(m, on, onReady);
   };
   const cache: GeoCache = new Map();
   for (const b of layout.bunkers) {
@@ -1453,14 +1334,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     m.userData.placed = { b, t };
     bunkerMeshes.push(m);
     scene.add(m);
-    addSideLabels(m, t, b, labelMats);
   }
-  labelMats.forEach((mat) => {
-    track(mat.map!);
-    track(mat);
-  });
-  track(labelGeo);
-
   cache.forEach((g) => track(g));
 
   const setShadows = (on: boolean, r: THREE.WebGLRenderer) => {
@@ -1482,11 +1356,6 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
       const own = m.userData.ownAir as number | undefined;
       const a = own ?? all;
       ((m.material as THREE.Material).userData.air as { value: number }).value = a;
-      for (const c of m.children) {
-        if (!c.userData.base) continue;
-        const k = c.userData.move as THREE.Vector3;
-        c.position.copy(c.userData.base).add(new THREE.Vector3(k.x * Math.max(a, -0.6), k.y * a, k.z * Math.max(a, -0.6)));
-      }
     }
   };
 
@@ -1520,9 +1389,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
         m.position.set(p.x, 0, p.z);
         m.rotation.y = (-b.rot * Math.PI) / 180;
         m.userData.key = bunkerKey(b);
-        // A turn can change which end each face looks toward, so its names are put on again.
         m.userData.placed = { ...m.userData.placed, b };
-        relabel(m);
         bunkerMeshes.push(m);
         want.delete(b.id);
       } else {
@@ -1541,9 +1408,9 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
       const air = (m.material as THREE.Material).userData.air as { value: number } | undefined;
       if (air) air.value = b.air ?? airAll;
       m.userData.placed = { b, t };
+      wearBunker(m, kit.worn, kit.onReady);
       bunkerMeshes.push(m);
       scene.add(m);
-      relabel(m);
     }
   };
   /** Like a heavy balloon: a slow, high lob, tumbling end over end, a little bounce, then it's gone. */
@@ -1582,15 +1449,6 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     overlays?.traverse((o) => o.userData.handle && out.push(o));
     return out;
   };
-  const setNames = (on: boolean, side?: NameSide) => {
-    namesOn = on;
-    if (side !== nameSide) {
-      nameSide = side;
-      for (const m of bunkerMeshes) relabel(m);
-    }
-    for (const m of bunkerMeshes) for (const c of m.children) if (c.userData.nameLabel) c.visible = on;
-  };
-
   const relight = () => {
     const old = env;
     env = pmrem.fromScene(skyScene);
@@ -1617,8 +1475,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     setAir,
     setOverlays,
     handles,
-    setNames,
-    setWorn,
+    setKit,
     pickables: bunkerMeshes,
     syncBunkers,
     tick,
