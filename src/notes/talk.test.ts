@@ -307,20 +307,23 @@ test('two recordings for one note that go in at the same moment both do', async 
   assert.deepEqual([await general(), await left()], [['Bring pods and paint and tape'], 0]);
 });
 
-test('with no room, words that come once their box is closed wait with their note', async (t) => {
-  await saveNote(note('g', 'Bring pods'));
-  fullAfter(0);
-  const { add } = await say(note('g', 'Bring pods'), 'and paint');
-  await add('and paint', { note: note('g', 'Bring pods') });
-  assert.deepEqual(await general(), ['Bring pods and paint']);
-  roomAgain();
-  await passes(t, 5000);
-  for (let i = 0; i < 2; i++) {
-    await opens(t);
-    await soon(0, left);
-    assert.deepEqual(await general(), ['Bring pods and paint']);
-  }
-});
+for (const first of [true, false])
+  test(`with no room${first ? '' : ' any more'}, words that come once their box is closed wait with their note`, async (t) => {
+    await saveNote(note('g', 'Bring pods'));
+    if (first) fullAfter(0);
+    const { add } = await say(note('g', 'Bring pods'), 'and paint');
+    fullAfter(0);
+    await add('and paint', { note: note('g', 'Bring pods') });
+    // The note isn't in yet, so a recording that is stays.
+    assert.deepEqual([await general(), await left()], [['Bring pods and paint'], first ? 0 : 1]);
+    roomAgain();
+    await passes(t, 5000);
+    for (let i = 0; i < 2; i++) {
+      await opens(t);
+      await soon(0, left);
+      assert.deepEqual(await general(), ['Bring pods and paint']);
+    }
+  });
 
 test('with no room, a recording with no words in it isn’t waited for', async (t) => {
   fullAfter(0);
@@ -333,24 +336,25 @@ test('with no room, a recording with no words in it isn’t waited for', async (
   assert.equal(await left(), 0);
 });
 
-test('a note box opened just as the words go in doesn’t lose them', async (t) => {
-  await saveNote(note('g', 'Bring pods'));
-  await say(note('g', 'Bring pods'), 'and paint');
-  const put = IDBObjectStore.prototype.put;
-  IDBObjectStore.prototype.put = function (value, key) {
-    if (key === 'notes:general') openNote();
-    return put.call(this, value, key);
-  };
-  await opens(t);
-  IDBObjectStore.prototype.put = put;
-  await soon(['Bring pods and paint'], general);
-  // It opened with the older words, and saves those.
-  await saveNote(note('g', 'Bring ten pods'));
-  closeNote();
-  await passes(t, 500);
-  await soon(0, left);
-  assert.deepEqual(await general(), ['Bring ten pods and paint']);
-});
+// It opens with the older words, and saves those, or with the new ones.
+for (const [has, typed] of [['older', 'Bring ten pods'], ['new', 'Bring pods and paint, and tape']])
+  test(`a note box opened with the ${has} words just as they go in doesn’t lose them`, async (t) => {
+    await saveNote(note('g', 'Bring pods'));
+    await say(note('g', 'Bring pods'), 'and paint');
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (key === 'notes:general') openNote();
+      return put.call(this, value, key);
+    };
+    await opens(t);
+    IDBObjectStore.prototype.put = put;
+    await soon(['Bring pods and paint'], general);
+    await saveNote(note('g', typed));
+    closeNote();
+    await passes(t, 500);
+    await soon(0, left);
+    assert.deepEqual(await general(), [has === 'new' ? typed : typed + ' and paint']);
+  });
 
 test('a draft with no words yet doesn’t take them out again at the next start, and doesn’t stay', async (t) => {
   // A player was picked, and nothing was typed.
