@@ -107,6 +107,31 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
     check(after.id === z.id && after.name === z.name, 'one Undo takes back the typing, and nothing else');
   });
 
+  await step('a layers file', async () => {
+    const LAY = 'layout:' + LID;
+    const line = (points) => ({ id: 'c1', layer: 'lane', points, by: 'Coach' });
+    await db(LAY, `(l) => ({ ...l, marks: [${JSON.stringify(line([10, 60, 60, 30]))}] })`);
+    await plan();
+    await menu();
+    await page.getByRole('button', { name: /save or send/i }).click();
+    await page.locator('.ss-list input[type=file]').setInputFiles({ name: 'l.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 1, kind: 'dodgy-layers', marks: [line([10, 60, 90, 20])] })) });
+    await page.getByText('1 line now as Coach changed it. Undo brings yours back').waitFor();
+    await shot('layers');
+    const on = await page.evaluate(() => {
+      const t = document.querySelector('.editor > .toast').getBoundingClientRect();
+      return [...document.querySelectorAll('button')].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width && b.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top;
+      }).map((b) => b.textContent);
+    });
+    check(!on.length, `and the message is on no button ${on.join(', ')}`);
+    await page.waitForTimeout(700);
+    check((await db(LAY)).marks[0].points[2] === 90, 'a line the coach changed comes in, and it says so');
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    await page.waitForTimeout(700);
+    check((await db(LAY)).marks[0].points[2] === 60, 'and Undo brings yours back');
+  });
+
   await step('a full device', async () => {
     await full(true);
     await page.locator('.name-ins input').first().waitFor({ state: 'detached' }).catch(() => {});

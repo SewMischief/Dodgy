@@ -556,7 +556,8 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
   async function clear(id: string) {
     const link = await linkOf(id);
     const drop = () => beside.del(LINK + id);
-    if (!link || !isTeamCopy(link.local)) return drop();
+    // Any other layout isn't this plan's copy: your own, or a teammate's plan you sent as yours.
+    if (!link || link.local !== teamCopyId(id)) return drop();
     // Open right now: it stays, marked as removed, and can be deleted from Team plans.
     await unlessOpen(link.local, async () => {
       await keepChanges(id);

@@ -1637,6 +1637,8 @@ html .ct-speeds .btn { min-width: 0; min-height: 40px; padding: 0; }
 .fm-plan.flat button { pointer-events: auto; }
 html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; justify-content: center; gap: 2px; width: 64px; min-width: 0; min-height: 52px; padding: 4px 2px; border-radius: 14px; font-size: 11px; }
 @media (orientation: portrait) { html.phone .fm-plan.flat { left: 12px; } html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-direction: row-reverse; gap: 6px; max-width: 100%; } }
+/* A message there sits at the top of the field: at the bottom it covered those tools. */
+@media (orientation: portrait) { html.phone .editor:has(.fm-plan.flat) > .toast { bottom: auto; top: calc(var(--safe-top) + 80px); width: max-content; max-width: calc(100vw - 24px); } }
 /* There the field stands on end (FieldCanvas): the padding is the room it leaves for this row and 2D/3D under it. While a
    note is open nothing draws, so the row goes, and the change of room has the field measured again under the note's box. */
 @media (orientation: portrait) {

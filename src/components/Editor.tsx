@@ -286,10 +286,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     if (hasBunkers) void requestPersistence();
   }, [hasBunkers]);
 
-  const flash = (text: string) => {
+  const flash = (text: string, ms = 2200) => {
     setToast(text);
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
+    toastTimer.current = window.setTimeout(() => setToast(null), ms);
   };
 
   // The newest layout, so changes made in quick succession never work on stale data.
@@ -516,6 +516,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** Send just the Plan layers; the lines I drew get my name first (Goldy, Dec 20: credit for contributions). */
   const sendLayers = async (me: string) => {
     closeDodgyMenu();
+    if (!settings.drewAs?.includes(me.trim())) onSettings({ drewAs: [...(settings.drewAs ?? []), me.trim()] });
     put({ ...layout, marks: creditMarks(marksOf(layout), me), updatedAt: Date.now() });
     const r = await shareFiles([layersFile(layout, me)], layout.name + ' layers');
     if (r !== 'cancelled') flash(r === 'shared' ? 'Layers sent' : 'Layers file saved');
@@ -524,9 +525,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     closeDodgyMenu();
     try {
       const incoming = layersFromText(await f.text());
-      const { added, changed, kept } = mergeMarks(marksOf(layout), incoming, settings.myName);
-      if (added || changed) commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming, settings.myName).marks }));
-      flash(mergedText(added, changed, kept));
+      const me = [settings.myName?.trim() ?? '', ...(settings.drewAs ?? [])];
+      const got = mergeMarks(marksOf(layout), incoming, me);
+      if (got.added || got.changed) commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming, me).marks }));
+      flash(mergedText(got), got.changed || got.kept ? 7000 : undefined);
     } catch {
       flash("That file doesn't have layers in it");
     }
