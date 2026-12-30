@@ -6,7 +6,7 @@ import { SECTION_ICON } from '../lib/sectionIcons';
 import { Sheet, TextPrompt } from '../components/Sheet';
 import { savedWhen } from '../components/LayoutsScreen';
 import { deleteLayout, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
-import { codeToLayout, shareLayoutFile } from '../lib/share';
+import { addSentBreakouts, codeToLayout, shareLayoutFile } from '../lib/share';
 import { textToSpot, type Spot } from '../slides/spot';
 import { fieldFor, openFiles } from '../slides/open';
 import { loadAllEvents, moveLayout } from '../events/store';
@@ -25,6 +25,7 @@ import { forgetFieldView, loadFieldView } from './fieldView';
 import { SOLO } from '../lib/solo';
 import { used } from '../lib/usage';
 import { isTeamCopy } from '../lib/teamCopy';
+import { copyBreakouts } from '../track/store';
 
 /** Dodgy's team default. Field Day is for anyone, so only a person's own pick counts there. */
 const TEAM = SOLO ? null : TEAM_DEFAULT;
@@ -240,13 +241,16 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
     const l = await loadLayout(f.id);
     if (!l) return;
     const now = Date.now();
-    await saveLayout({ ...l, id: newId(), name: l.name + ' (copy)', createdAt: now, updatedAt: now, savedAt: undefined });
+    const id = newId();
+    await saveLayout({ ...l, id, name: l.name + ' (copy)', createdAt: now, updatedAt: now, savedAt: undefined });
+    await copyBreakouts(f.id, id);
     refresh();
   };
   const finishImport = async (text: string) => {
     try {
       const l = codeToLayout(text);
       await saveLayout(l);
+      await addSentBreakouts(l.id, text);
       setImporting(false);
       onOpen(l.id, 'walk');
     } catch (e) {
