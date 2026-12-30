@@ -1,6 +1,6 @@
 // Saves game notes on this device (IndexedDB). Audio is kept as a data URL string, so backups and Close out packs
 // carry it as plain text with no special handling.
-import { del, get, getMany, keys, set, update as change } from 'idb-keyval';
+import { createStore, del, get, getMany, keys, promisifyRequest, set, update as change } from 'idb-keyval';
 import { newId } from '../lib/store';
 import { NOTES_INDEX, clipKey, type GameNote, type PackedNote } from './gameNotes';
 
@@ -11,11 +11,18 @@ export async function listNotes(): Promise<GameNote[]> {
 /** In one step, so a note saved while another changes isn't lost. */
 const update = (fn: (all: GameNote[]) => GameNote[]) => change<GameNote[]>(NOTES_INDEX, (all) => fn(all ?? []));
 
-/** Saves a note, and its audio for a clip (saved first, so a note never points at missing audio). */
+/** Where all of this is kept, for saving two things in one step. */
+const box = createStore('keyval-store', 'keyval');
+
+/** Saves a note, with its audio for a clip. In one step, so closing Dodgy in the middle never leaves one without the other. */
 export async function addNote(n: Omit<GameNote, 'id'>, audio?: string): Promise<GameNote> {
   const note = { ...n, id: newId() } as GameNote;
-  if (audio) await set(clipKey(note.id), audio);
-  await update((all) => [...all, note]);
+  await box('readwrite', (store) => {
+    if (audio) store.put(audio, clipKey(note.id));
+    const all = store.get(NOTES_INDEX) as IDBRequest<GameNote[] | undefined>;
+    all.onsuccess = () => store.put([...(all.result ?? []), note], NOTES_INDEX);
+    return promisifyRequest(store.transaction);
+  });
   return note;
 }
 

@@ -10,7 +10,8 @@ export default function NoteSheet({ where, general, onSaved, onClose }: { where:
   const [msg, setMsg] = useState('');
   const save = async (n: Omit<GameNote, 'id' | keyof Where | 'at'>, audio?: string) => {
     const { addNote } = await import('./gameNotesStore');
-    onSaved(await addNote({ ...where, at: Date.now(), general, ...n }, audio));
+    // Fixes in a general note wait to be checked, from the moment it's saved.
+    onSaved(await addNote({ ...where, at: Date.now(), general, ...(general && n.text && { check: {} }), ...n }, audio));
     onClose();
   };
   const attach = async (f: File) => {

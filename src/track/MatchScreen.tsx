@@ -994,8 +994,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   };
   /** A typed general note goes through the same check, so fixes in it are offered too. */
   const typedNote = (n: GameNote) => {
-    if (!n.general || !n.text) return flash('Saved');
-    void import('./gameNotesStore').then((s) => s.patchNote(n.id, { check: {} }));
+    if (!n.check) return flash('Saved');
     setTalks((ts) => [...ts, talkOf(n)]);
     setTalkOpen(true);
   };
@@ -1091,15 +1090,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const undoLabel = lastChange(past[past.length - 1], match, pi, (e) => describe(e, pname));
   // Talk lands on this point and beat, and on the selected player if there is one.
   const talkWhere = () => ({ ...here(), who: selState ? pname(selState.team, selState.player) : undefined });
-  // Live calls during a point; once it's done (or before it starts), talking tells what happened.
-  const talkSaved = (mode?: Talk['mode'], general?: Talk['general']) => (n: GameNote, sound: Blob) => {
+  const talkSaved = (n: GameNote, sound: Blob) => {
     sounds.current.set(n.id, sound);
-    const m = mode ?? (point?.started && !point.done ? 'live' : 'retell');
-    // Telling about a point after it (or at its end) is that point's general notes.
-    const g = general ?? (m === 'retell' ? 'point' : undefined);
-    const more = { general: g, check: { sel: sel ?? undefined } };
-    void import('./gameNotesStore').then((s) => s.patchNote(n.id, more));
-    const t = talkOf({ ...n, ...more });
+    const t = talkOf(n);
     setTalks((ts) => [...ts, t]);
     if (t.mode === 'retell') setTalkOpen(true);
     void listenTo(t);
@@ -1171,7 +1164,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </QuickButton>
           );
         })()}
-        <HoldToTalk where={talkWhere} onSaved={talkSaved('live')} onError={flash} label="Talk" />
+        <HoldToTalk where={talkWhere} sel={sel} onSaved={talkSaved} onError={flash} label="Talk" />
         <QuickButton className="btn" onTap={() => setPop({ kind: 'more', key: pkey(selState.team, selState.player) })}>
           More…
         </QuickButton>
@@ -1307,7 +1300,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <Ic n="mic" /> <span>{talks[0].state === 'listening' ? 'Listening…' : talks[0].state === 'getting' ? 'Getting voice…' : `Check${talks.length > 1 ? ' ' + talks.length : ''}`}</span>
           </button>
         )}
-        <HoldToTalk where={talkWhere} onSaved={talkSaved()} onError={flash} label={point.started && !point.done ? 'Hold to talk' : 'Hold: tell what happened'} />
+        {/* Live calls during a point; once it's done (or before it starts), talking tells what happened: that point's general notes. */}
+        <HoldToTalk where={talkWhere} sel={sel} general={point.started && !point.done ? undefined : 'point'} onSaved={talkSaved} onError={flash} label={point.started && !point.done ? 'Hold to talk' : 'Hold: tell what happened'} />
       </header>
 
       <div className={'match-body tracking' + (own ? ' own' : point.started ? '' : ' pre')}>
@@ -1509,7 +1503,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 <button className="btn" onClick={insertBeat}>Insert a missed moment</button>
               </>
             )}
-            <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell', 'point')} onError={flash} label="Hold: tell what happened" className="retell" />
+            <HoldToTalk where={() => ({ ...here(), who: undefined })} sel={sel} general="point" onSaved={talkSaved} onError={flash} label="Hold: tell what happened" className="retell" />
           </div>
           {own ? (
             <PointSteps
@@ -1728,7 +1722,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </div>
           {!offered && <p className="muted small">Anything else about this point? Talk or type it; fixes are shown to check.</p>}
           <div className="row gap-s">
-            <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell', 'point')} onError={flash} label="Hold: point notes" className="retell" />
+            <HoldToTalk where={() => ({ ...here(), who: undefined })} sel={sel} general="point" onSaved={talkSaved} onError={flash} label="Hold: point notes" className="retell" />
             <button className="btn" onClick={() => setGeneralNote('point')}>Type</button>
           </div>
           {offered && <NextLines teams={lineTeams} number={pnum} who={(k, pid) => playerOf(k, pid)?.name ?? ''} next={ending.next ?? {}} onNext={(next) => setEnding({ ...ending, next })} />}
@@ -1842,7 +1836,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           )}
           <p className="muted small">Notes on the whole game? Talk or type them. Say “point 3, …” to fix something in a point; fixes are shown to check.</p>
           <div className="row gap-s">
-            <HoldToTalk where={() => ({ ...here(), pointId: '', phase: 0, beat: 0, who: undefined })} onSaved={talkSaved('retell', 'match')} onError={flash} label="Hold: game notes" className="retell" />
+            <HoldToTalk where={() => ({ ...here(), pointId: '', phase: 0, beat: 0, who: undefined })} sel={sel} general="match" onSaved={talkSaved} onError={flash} label="Hold: game notes" className="retell" />
             <button className="btn" onClick={() => setGeneralNote('match')}>Type</button>
           </div>
           <div className="sheet-actions">

@@ -3,7 +3,8 @@
 // Typed game notes go through the same check as talking. "Their Dorito 2" names the other team's half, and a name only
 // nearly heard starts off, as does the "shot by" that goes with it. What didn't happen is never offered. On a phone, notes
 // at a point's end open in place of the "Point to" sheet, and "point 1, ..." in them goes to point 1. Calls not checked
-// before leaving the game, typed or spoken (with Chromium's pretend mic), are still waiting when it's opened again.
+// before leaving the game, typed or spoken (with Chromium's pretend mic), are still waiting when it's opened again. That
+// runs with slow saves: once calls show up to check they're saved, so closing Dodgy that very moment loses nothing.
 import { chromium, devices, openRunningPoint, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
@@ -19,6 +20,16 @@ const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream',
 const waits = async () => {
   const p = await (await browser.newContext({ ...devices['iPhone 15'], serviceWorkers: 'block', permissions: ['microphone'] })).newPage();
   p.setDefaultTimeout(10000);
+  await p.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const saved = put.call(this, value, key);
+      const until = performance.now() + 300;
+      const busy = () => performance.now() < until && (this.get('busy').onsuccess = busy);
+      if (String(key).startsWith('gamenotes:')) busy();
+      return saved;
+    };
+  });
   await p.goto(server.url);
   await p.waitForSelector('.app-shell');
   await p.waitForTimeout(2500);
@@ -29,12 +40,18 @@ const waits = async () => {
   const pill = p.locator('.talk-pill');
   const waiting = () => pill.waitFor({ timeout: 4000 }).then(() => pill.textContent(), () => 'nothing').then((s) => s.trim());
   const said = () => p.locator('.vc-said').evaluateAll((els) => els.map((e) => e.value).join(' | '));
-  const type = async (text) => {
+  const gameOver = async () => {
     await p.getByRole('button', { name: 'Match menu' }).tap();
     await p.getByRole('button', { name: /Game over/ }).tap();
+  };
+  const write = async (text) => {
+    await gameOver();
     await p.getByRole('button', { name: 'Type', exact: true }).tap();
     await p.locator('.sheet textarea').fill(text);
     await p.getByRole('button', { name: 'Save note' }).tap();
+  };
+  const type = async (text) => {
+    await write(text);
     await p.locator('.vc').waitFor();
     // Closing the menu closes the list, with nothing added yet.
     await p.locator('.dm-btn:visible').first().tap();
@@ -59,15 +76,33 @@ const waits = async () => {
   await p.waitForTimeout(1000);
   check((await pill.count()) === 0, 'and once they’re added, they don’t come back');
 
+  const talk = async (button) => {
+    const at = await button.boundingBox();
+    await p.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await p.mouse.down();
+    await p.waitForTimeout(900);
+    await p.mouse.up();
+  };
+  /** Closes Dodgy the moment something this makes shows up, and opens it again. */
+  const closedAt = async (what, make) => {
+    await p.evaluate((what) => new MutationObserver(() => document.querySelector(what) && location.reload()).observe(document, { subtree: true, childList: true }), what);
+    await Promise.all([p.waitForEvent('load'), make()]);
+    await p.locator('.match-top').waitFor();
+    return waiting();
+  };
+  const typed = await closedAt('.vc', () => write('Point 1, Jackson out.'));
+  check(typed === 'Check', `typed calls still wait after closing Dodgy as they show up (${typed})`);
+  await pill.tap();
+  await p.locator('.vc-actions .btn').last().tap();
+
   // Spoken, on a phone that hasn't got its listening model yet.
-  const talk = await p.locator('.match-top .talk').boundingBox();
-  await p.mouse.move(talk.x + talk.width / 2, talk.y + talk.height / 2);
-  await p.mouse.down();
-  await p.waitForTimeout(900);
-  await p.mouse.up();
-  await pill.waitFor();
-  await p.reload();
-  check((await waiting()) === 'Check', `a recording still waits after closing Dodgy (${await waiting()})`);
+  const game = await closedAt('.vc', async () => (await gameOver(), await talk(p.getByRole('button', { name: 'Hold: game notes' }))));
+  check(game === 'Check', `so does a recording about the whole game (${game})`);
+  await pill.tap();
+  check((await p.locator('.sheet').last().innerText()).includes('Notes on the whole game'), 'and it’s still about the whole game');
+  await p.locator('.vc-actions .btn, .vc-get .btn').last().tap();
+  const live = await closedAt('.talk-pill', () => talk(p.locator('.match-top .talk')));
+  check(live === 'Check', `and one from a point (${live})`);
   await pill.tap();
   check(await p.getByRole('button', { name: 'Get it now' }).isVisible(), 'and still asks for the listening model');
   await p.locator('.sheet [aria-label="Close"]').tap();
