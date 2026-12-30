@@ -317,3 +317,12 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 #tray button::after { content: '+'; position: absolute; right: -4px; top: -4px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: #1f7a3d; font-size: 15px; font-weight: 700; line-height: 1; }
 #cc .rs { background: var(--panel-2); color: inherit; }
 @media (max-height: 460px) and (orientation: landscape) { #cc { width: 322px; } }
+
+/* Which of the five spots on the start box is yours, while it counts down */
+#spots { position: absolute; left: 50%; top: 41%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 14px; background: #0e2818d9; color: #fff; font-size: 14px; white-space: nowrap; pointer-events: auto; }
+#spots[hidden] { display: none; }
+#spots b { margin-right: 4px; font-weight: 600; }
+#hud #spots button { position: static; width: 44px; height: 44px; padding: 0; border: 2px solid #fff6; border-radius: 10px; background: none; color: #fff; font-size: 16px; font-weight: 700; }
+#hud #spots .mate { background: #ffffff2e; }
+#hud #spots [aria-pressed='true'] { border-color: var(--y); background: var(--y); color: var(--ink); }
+@media (max-width: 380px) { #spots { gap: 4px; padding-left: 8px; } }
