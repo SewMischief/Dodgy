@@ -3,8 +3,9 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
 
-const { clear } = await import('idb-keyval');
-const { addNote, listNotes, patchNote } = await import('./gameNotesStore.ts');
+const { clear, keys } = await import('idb-keyval');
+const { NOTES_INDEX } = await import('./gameNotes.ts');
+const { addNote, clipAudio, listNotes, patchNote } = await import('./gameNotesStore.ts');
 
 beforeEach(() => clear());
 
@@ -22,4 +23,19 @@ test('notes saved and changed at the same moment are all kept', async () => {
   const all = await listNotes();
   assert.deepEqual(all.map((n) => n.text).sort(), ['one', 'three', 'two']);
   assert.deepEqual([all[0].heard, all[0].general], ['one', 'point']);
+});
+
+test('a recording is saved with its note, or not at all when Dodgy closes in the middle', async () => {
+  const kept = await addNote({ ...at, kind: 'clip', at: 1 }, 'data:audio/mp4;base64,AA');
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (value, key) {
+    const saved = put.call(this, value, key);
+    if (key === NOTES_INDEX) this.transaction.abort();
+    return saved;
+  };
+  await addNote({ ...at, kind: 'clip', at: 2 }, 'data:audio/mp4;base64,BB').catch(() => {});
+  IDBObjectStore.prototype.put = put;
+  assert.deepEqual(await listNotes(), [kept]);
+  assert.equal(await clipAudio(kept.id), 'data:audio/mp4;base64,AA');
+  assert.equal((await keys()).length, 2, 'no sound is left that nothing points to');
 });
