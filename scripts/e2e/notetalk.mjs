@@ -3,9 +3,10 @@
 // Chromium's pretend mic does the talking. Only the listening is replaced: it takes a while, then "hears" fixed words.
 // Once the box says it's writing it down, closing Dodgy that very moment loses nothing, even when saves are slow: the
 // next start puts the words in the note, after what was typed. Putting Dodgy away while talking keeps what was said so
-// far, and a new version waits for it. Listening that closes Dodgy itself ends after three starts.
-import { readFileSync } from 'node:fs';
-import { chromium, devices, dist, serveDist, spotOnGlass } from './serve.mjs';
+// far, and a new version waits for it. Quick looks at Dodgy don't use the recording up, and listening that crashes
+// Dodgy ends after three starts. A crash and a swipe on an iPhone are the same here: the page is gone, and wasn't told.
+import { readdirSync, readFileSync } from 'node:fs';
+import { chromium, devices, dist, noRoom, serveDist, spotOnGlass } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = arg('device', 'iPhone 15');
@@ -23,17 +24,14 @@ const server = await serveDist((path) => {
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 
 /** Dodgy on a device of its own, with the voice on it. `ms`: how long listening takes. */
-const open = async ({ says = 'Bring the spare tank', ms = 1500, worker = false, closes = false } = {}) => {
+const open = async ({ says = 'Bring the spare tank', ms = 1500, worker = false } = {}) => {
   const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1, serviceWorkers: worker ? 'allow' : 'block', permissions: ['microphone'] });
   await ctx.route((u) => /^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1', (r) => r.abort());
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(15000);
-  page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
-  await page.addInitScript(({ says, ms, closes }) => {
+  await ctx.addInitScript(({ says, ms }) => {
+    window.heard = 0;
     window.hear = async (sound) => {
-      sessionStorage.heard = Number(sessionStorage.heard ?? 0) + 1;
-      if (closes) return location.reload(), new Promise(() => {});
-      await new Promise((r) => setTimeout(r, ms));
+      window.heard++;
+      await new Promise((r) => setTimeout(r, Number(localStorage.hearing ?? ms)));
       return { text: sound.size > 500 && sound.type.startsWith('audio/') ? says : '' };
     };
     // Saving a recording takes a moment.
@@ -45,48 +43,78 @@ const open = async ({ says = 'Bring the spare tank', ms = 1500, worker = false, 
       if (String(key).startsWith('notes:talk')) busy();
       return saved;
     };
-  }, { says, ms, closes });
+    // Dodgy can also be closed just before one is removed.
+    const remove = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function (key) {
+      if (!localStorage.stays || !String(key).startsWith('notes:talk')) return remove.call(this, key);
+    };
+  }, { says, ms });
+  let page;
+  const start = async () => {
+    page = await ctx.newPage();
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
+    await page.goto(server.url);
+    await d.btn.waitFor();
+  };
   const read = (what, key) => page.evaluate(([what, key]) => new Promise((done) => {
     const o = indexedDB.open('keyval-store');
     o.onsuccess = () => (o.result.transaction('keyval').objectStore('keyval')[what](key).onsuccess = (e) => done(e.target.result));
   }), [what, key]);
-  const general = async () => ((await read('get', 'notes:general')) ?? []).map((n) => n.text).join(' | ');
-  const left = async () => (await read('getAllKeys')).filter((k) => String(k).startsWith('notes:talk')).length;
-  const btn = page.getByRole('button', { name: 'New note' });
-  const writing = page.locator('.nt-say', { hasText: 'Writing it down' });
-  const at = async (place) => {
-    if (place) await page.evaluate((p) => localStorage.setItem('dodgy:place', JSON.stringify(p)), place);
-    await page.reload();
-    await btn.waitFor();
+  const d = {
+    ctx,
+    read,
+    start,
+    get page() { return page; },
+    get btn() { return page.getByRole('button', { name: 'New note' }); },
+    get input() { return page.getByLabel('Your note', { exact: true }); },
+    general: async () => ((await read('get', 'notes:general')) ?? []).map((n) => n.text).join(' | '),
+    left: async () => (await read('getAllKeys')).filter((k) => String(k).startsWith('notes:talk')).length,
+    heard: () => page.evaluate(() => window.heard),
+    /** From now on listening takes this long. */
+    takes: (ms) => page.evaluate((ms) => (localStorage.hearing = ms), ms),
+    at: async (place) => {
+      if (place) await page.evaluate((p) => localStorage.setItem('dodgy:place', JSON.stringify(p)), place);
+      await page.reload();
+      await d.btn.waitFor();
+    },
+    talk: async () => {
+      await page.locator('button.nt-mic:not([disabled])').tap();
+      await page.locator('.nt-mic.on').waitFor();
+      await page.waitForTimeout(700);
+    },
+    stop: () => page.locator('.nt-mic.on').tap(),
+    writing: () => page.locator('.nt-say', { hasText: 'Writing it down' }).waitFor(),
+    /** Closes Dodgy the moment it says it's writing it down, and opens it again. */
+    closed: async (make) => {
+      await page.evaluate(() => new MutationObserver(() => /Writing it down/.test(document.querySelector('.nt-say')?.textContent) && location.reload()).observe(document, { subtree: true, childList: true, characterData: true }));
+      await Promise.all([page.waitForEvent('load'), make()]);
+      await d.btn.waitFor();
+    },
+    /** Gone without a word: a crash, or a swipe on an iPhone. */
+    gone: async () => {
+      const over = page.waitForEvent('crash');
+      void ctx.newCDPSession(page).then((c) => c.send('Page.crash')).catch(() => {});
+      await over;
+      await page.close();
+      await start();
+    },
+    /** Another app, or the lock button. */
+    putAway: () => page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.visibilityState;
+    }),
+    /** Waits for what should come, and says what's there if it doesn't. */
+    soon: async (want, now) => {
+      let is = await now();
+      for (const end = Date.now() + 12000; is !== want && Date.now() < end; is = await now()) await page.waitForTimeout(100);
+      return is;
+    },
   };
-  const talk = async () => {
-    await page.locator('button.nt-mic:not([disabled])').tap();
-    await page.locator('.nt-mic.on').waitFor();
-    await page.waitForTimeout(700);
-  };
-  const stop = () => page.locator('.nt-mic.on').tap();
-  /** Closes Dodgy the moment it says it's writing it down, and opens it again. */
-  const closed = async (make) => {
-    await page.evaluate(() => new MutationObserver(() => /Writing it down/.test(document.querySelector('.nt-say')?.textContent) && location.reload()).observe(document, { subtree: true, childList: true, characterData: true }));
-    await Promise.all([page.waitForEvent('load'), make()]);
-    await btn.waitFor();
-  };
-  /** Another app, or the lock button. */
-  const putAway = () => page.evaluate(() => {
-    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-    delete document.visibilityState;
-  });
-  /** Waits for what should come, and says what's there if it doesn't. */
-  const soon = async (want, now) => {
-    let is = await now();
-    for (const end = Date.now() + 12000; is !== want && Date.now() < end; is = await now()) await page.waitForTimeout(100);
-    return is;
-  };
-  await page.goto(server.url);
-  await btn.waitFor();
+  await start();
   await page.waitForTimeout(1200);
-  return { ctx, page, read, general, left, btn, writing, at, talk, stop, closed, putAway, soon };
+  return d;
 };
 
 const jobs = {
@@ -99,7 +127,7 @@ const jobs = {
     check((await d.soon(0, d.left)) === 0, 'and no recording is left on the device');
     // With Dodgy open all along, it's as before: the words go in the box, after what's there.
     await d.btn.tap();
-    const input = d.page.getByLabel('Your note', { exact: true });
+    const { input } = d;
     await input.fill('Paint too.');
     for (const want of ['Paint too. Bring the spare tank', 'Paint too. Bring the spare tank Bring the spare tank']) {
       await d.talk();
@@ -108,6 +136,17 @@ const jobs = {
     }
     if (shots) await d.page.screenshot({ path: `${shots}/box.png` });
     check((await d.soon(0, d.left)) === 0, 'and the recordings go');
+    const all = 'Bring the spare tank | Paint too. Bring the spare tank Bring the spare tank Bring the spare tank';
+    await d.page.evaluate(() => (localStorage.stays = 1));
+    await d.talk();
+    await d.stop();
+    await d.soon(all, d.general);
+    await d.page.waitForTimeout(500);
+    const before = await d.left();
+    await d.page.evaluate(() => localStorage.removeItem('stays'));
+    await d.at();
+    await d.soon(0, d.left);
+    check(before === 1 && (await d.general()) === all, `closed right after the words went in, they aren’t added again (${await d.general()})`);
   },
   async 'a note on a field'() {
     const d = await open({ says: 'Soft here' });
@@ -117,7 +156,7 @@ const jobs = {
     await d.page.touchscreen.tap(...(await spotOnGlass(d.page, 74.978, 64.76)));
     await d.page.locator('.nt-chip', { hasText: 'Middle brick' }).waitFor();
     await d.talk();
-    await d.page.getByLabel('Your note', { exact: true }).pressSequentially('Watch it.');
+    await d.input.pressSequentially('Watch it.');
     await d.closed(d.stop);
     const saved = async () => (await d.read('get', 'layout:worldcup-2026')).notes?.map((n) => `${n.about?.name}: ${n.text}`).join(' | ');
     const want = 'Middle brick: Watch it. Soft here';
@@ -128,6 +167,24 @@ const jobs = {
     const shown = await d.page.getByText('Watch it. Soft here').first().waitFor({ timeout: 5000 }).then(() => true, () => false);
     if (shots) await d.page.screenshot({ path: `${shots}/field.png` });
     check(shown, 'the field that’s open shows it');
+    // With no room, only the open field has what's typed.
+    await d.page.locator('.notes-list').getByText('Watch it. Soft here').tap();
+    await d.input.fill('Watch it now.');
+    await d.page.waitForTimeout(600);
+    await noRoom(d.page, true);
+    await d.input.fill('Watch it late.');
+    await d.talk();
+    await d.stop();
+    await d.writing();
+    await d.page.getByRole('button', { name: 'Done' }).tap();
+    await d.page.waitForTimeout(2500);
+    await noRoom(d.page, false);
+    await d.putAway();
+    const later = 'Middle brick: Watch it late. Soft here';
+    check((await d.soon(later, saved)) === later, `nor does it lose what’s typed on a field with no room (${await saved()})`);
+    await d.at();
+    await d.soon(0, d.left);
+    check((await saved()) === later && (await d.left()) === 0, `and it’s in once (${await saved()})`);
   },
   async 'the box closed'() {
     const d = await open({ ms: 1000 });
@@ -136,6 +193,24 @@ const jobs = {
     await d.page.getByRole('button', { name: 'Done' }).tap();
     check((await d.soon('Bring the spare tank', d.general)) === 'Bring the spare tank', `closing the box while talking keeps the words (${await d.general()})`);
     check((await d.soon(0, d.left)) === 0, 'and leaves nothing behind');
+    // Closed while it's written down, and opened again to type more.
+    await d.takes(4000);
+    await d.btn.tap();
+    await d.input.fill('Pods.');
+    await d.talk();
+    await d.stop();
+    await d.writing();
+    await d.page.getByRole('button', { name: 'Notes ›' }).tap();
+    const list = d.page.locator('.notes-list');
+    check((await list.innerText()).includes('Writing it down…'), 'the notes list says that it’s writing it down');
+    await list.getByText('Pods.').tap();
+    await d.input.fill('Ten pods.');
+    await d.soon(1, d.heard);
+    await d.page.waitForTimeout(4500);
+    await d.page.getByRole('button', { name: 'Notes ›' }).tap();
+    const shown = await list.getByText('Ten pods. Bring the spare tank').waitFor({ timeout: 5000 }).then(() => true, () => false);
+    if (shots) await d.page.screenshot({ path: `${shots}/list.png` });
+    check(shown && !(await list.innerText()).includes('Writing it down'), `what was typed meanwhile stays, and the open list shows the words as they come (${(await list.innerText()).replace(/\n+/g, ' / ')})`);
   },
   async 'a new version'() {
     const d = await open({ worker: true, ms: 1000 });
@@ -166,17 +241,67 @@ const jobs = {
     if ((await loads()) === before) await Promise.all([d.page.waitForEvent('load'), d.putAway()]);
     check((await loads()) !== before, 'and then it goes in');
   },
-  async 'closes Dodgy'() {
-    const d = await open({ closes: true });
+  async 'quick looks'() {
+    const d = await open();
+    await d.takes(60000);
     await d.btn.tap();
-    await d.page.getByLabel('Your note', { exact: true }).fill('Bring pods.');
     await d.talk();
-    await Promise.all([d.page.waitForEvent('load'), d.stop()]);
+    await d.stop();
+    await d.writing();
+    // Closed while it listens, three times.
+    const looks = [];
+    for (let i = 0; i < 3; i++) {
+      await d.at();
+      await d.page.waitForTimeout(3500);
+      looks.push(await d.heard());
+    }
+    check(looks.join() === '1,1,1', `closed while it listens, the next start listens at once (${looks})`);
+    // The same swiped away, and three more after that.
+    for (let i = 0; i < 4; i++) {
+      await d.gone();
+      await d.page.waitForTimeout(3500);
+    }
+    check((await d.heard()) === 0 && (await d.left()) === 1, 'swiped away while it listens, the next ones listen later');
+    await d.takes(500);
+    check((await d.soon('Bring the spare tank', d.general)) === 'Bring the spare tank', `and no number of quick looks loses the words (${await d.general()})`);
+    check((await d.soon(0, d.left)) === 0, 'nor leaves the recording behind');
+  },
+  async 'crashes Dodgy'() {
+    const d = await open();
+    await d.takes(60000);
+    await d.btn.tap();
+    await d.input.fill('Bring pods.');
+    await d.talk();
+    await d.stop();
+    await d.writing();
+    await d.ctx.clock.install();
+    let tries = 0;
+    for (const later of [0, 10, 60, 60]) {
+      await d.gone();
+      await d.page.waitForTimeout(2500);
+      if (later) await d.page.clock.fastForward(later * 1000);
+      await d.page.waitForTimeout(1000);
+      tries += await d.heard();
+    }
     const want = 'Bring pods. (Couldn’t write down what was said.)';
-    const last = await d.soon(want, () => d.general().catch(() => 'closed'));
-    check(last === want, `listening that closes Dodgy ends, and the note says so (${last})`);
-    check((await d.page.evaluate(() => sessionStorage.heard)) === '4', 'after three more starts');
+    check((await d.soon(want, d.general)) === want, `listening that crashes Dodgy ends, and the note says so (${await d.general()})`);
+    check(tries === 3, `after three more starts (${tries})`);
     check((await d.soon(0, d.left)) === 0, 'and nothing is left to try');
+  },
+  async 'the voice itself'() {
+    const d = await open();
+    const file = readdirSync(dist + 'assets').find((f) => f.startsWith('voiceWorker-'));
+    const says = await d.page.evaluate((file) => new Promise((done) => {
+      const w = new Worker('./assets/' + file, { type: 'module' });
+      const hear = (id, pcm) => w.postMessage({ type: 'hear', id, pcm, hint: [] });
+      const heard = [];
+      w.onmessage = ({ data }) => {
+        if (data.type === 'ready') hear(1, new Float32Array(16000)), hear(2, null);
+        if (data.type === 'heard' && heard.push(!!data.failed) === 2) done(heard.join());
+      };
+      w.postMessage({ type: 'load', base: new URL('voice/', document.baseURI).href });
+    }), file);
+    check(says === 'false,true', `the real voice tells a silent recording from one it can’t listen to (${says})`);
   },
 };
 await Promise.all(Object.entries(jobs).map(([name, job]) => job().catch((e) => check(false, `${name}: ${e.message}`))));

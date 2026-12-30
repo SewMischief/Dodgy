@@ -58,6 +58,10 @@ export function dropDraft(note: LayoutNote) {
     if (d?.note.id === note.id && d.note.text === note.text) localStorage.removeItem(DRAFT);
   }, 1000);
 }
+/** A note got words from outside its box. A draft of it without them would take them out at the next start. */
+export function redraft(note: LayoutNote, place?: NotePlace) {
+  if (readDraft()?.note.id === note.id) keepDraft(note, place);
+}
 function readDraft(): Draft | undefined {
   try {
     return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') ?? undefined;

@@ -67,6 +67,12 @@ const here = store<NotesHere | null>(null);
 const DOTS = 'dodgy:note-dots';
 const dots = store(typeof localStorage === 'undefined' || localStorage.getItem(DOTS) !== 'off');
 
+/** How many recordings are being written down right now (talk.ts). */
+const left = store(0);
+export const writing = left.get;
+export const addWriting = (n: 1 | -1) => left.set(left.get() + n);
+export const useWriting = () => useSyncExternalStore(left.sub, left.get);
+
 /** Whose players a note's Player list starts on, by name, while a page about one team's plan is open. */
 let pageTeam: string | undefined;
 export const notesTeam = () => pageTeam;

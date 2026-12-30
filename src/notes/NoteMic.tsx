@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from '../lib/lineIcons';
 import { wouldLose } from '../lib/wouldLose';
-import { hear, loadVoice, voiceOnPhone, voiceSizeMb } from '../track/listen';
+import { loadVoice, voiceOnPhone, voiceSizeMb } from '../track/listen';
 import { asText, record } from '../track/record';
-import type { Draft } from './save';
-import { keepTalk } from './talk';
+import { addWriting } from './box';
+import { addWords, type Draft } from './save';
+import { keepTalk, wordsIn } from './talk';
 
 type State = 'off' | 'starting' | 'on' | 'listening' | 'getting';
 /** A new version of Dodgy waits until what's being said is kept. */
@@ -29,25 +30,30 @@ export default function NoteMic({ names, note, onWords }: { names: string[]; /**
     if (!r) return;
     run.current = null;
     const { names, note } = now.current;
-    let written: (() => void) | undefined;
+    let kept: Awaited<ReturnType<typeof keepTalk>> | undefined;
+    addWriting(1);
     try {
       const sound = await r.stop();
       // On the device before it says so: from then on, closing Dodgy loses nothing.
-      if (sound.size) written = await keepTalk({ ...note(), names, audio: await asText(sound) });
+      if (sound.size) kept = await keepTalk({ ...note(), names, audio: await asText(sound) });
       talking(false);
       setState('listening');
-      const said = sound.size ? (await hear(sound, names)).text.trim() : '';
-      if (said) void now.current.onWords(said)?.then((ok) => ok && written?.());
-      else {
+      const said = sound.size ? await wordsIn(sound, names) : '';
+      if (!said) {
         setMsg('No words heard. Try again.');
-        written?.();
+        void kept?.written();
+      } else if (gone.current) await kept?.add(said, note());
+      else {
+        await kept?.landing(addWords(note().note.text, said));
+        void now.current.onWords(said)?.then((ok) => (ok ? kept?.written() : undefined));
       }
     } catch {
       talking(false);
       setMsg('Couldn’t listen. Type it instead.');
       // With the box closed nobody reads that, so the next start tries again.
-      if (!gone.current) written?.();
+      if (!gone.current) void kept?.written();
     }
+    addWriting(-1);
     setState('off');
   };
   const start = async () => {
