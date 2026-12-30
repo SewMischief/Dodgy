@@ -13,7 +13,7 @@ import { unmirror } from '../lib/turnHandle';
 import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layersFile, layersFromText, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
-import { creditMarks, mergedText, mergeMarks } from '../lib/layerShare';
+import { creditMarks, mergedText, mergeMarks, timedMarks } from '../lib/layerShare';
 import { LAYERS, formatDates, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
 import FieldCanvas, { centroid, standsOnEnd, type FieldApi, type Selection } from './FieldCanvas';
@@ -85,6 +85,9 @@ import type { LogoPicks } from '../lib/logos';
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 /** A step back is the field, or only which logos its bunkers wear (they aren't in the layout). */
 type Step = Snapshot | { logos: LogoPicks };
+/** A layout after a change, its changed lines with the time, so a file sent later knows which is newer. */
+const timed = (before: Layout | null, l: Layout): Layout => (before?.id === l.id && l.marks !== before.marks ? { ...l, marks: timedMarks(before.marks, l.marks) } : l);
+
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
 /** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
 const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
@@ -295,7 +298,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // The newest layout, so changes made in quick succession never work on stale data.
   const layoutRef = useRef<Layout | null>(null);
   layoutRef.current = layout;
-  const put = (l: Layout) => {
+  const put = (to: Layout) => {
+    const l = timed(layoutRef.current, to);
     layoutRef.current = l;
     setLayout(l);
   };
@@ -352,7 +356,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       return logos.put(prev.logos);
     }
     setFuture((f) => [snap(layout), ...f]);
-    setLayout({ ...layout, ...prev, updatedAt: Date.now() });
+    setLayout(timed(layout, { ...layout, ...prev, updatedAt: Date.now() }));
     setSelected(null);
   };
   const redo = () => {
@@ -366,7 +370,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       return logos.put(nxt.logos);
     }
     setPast((p) => [...p, snap(layout)]);
-    setLayout({ ...layout, ...nxt, updatedAt: Date.now() });
+    setLayout(timed(layout, { ...layout, ...nxt, updatedAt: Date.now() }));
     setSelected(null);
   };
 
@@ -527,8 +531,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       const incoming = layersFromText(await f.text());
       const me = [settings.myName?.trim() ?? '', ...(settings.drewAs ?? [])];
       const got = mergeMarks(marksOf(layout), incoming, me);
-      if (got.added || got.changed) commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming, me).marks }));
-      flash(mergedText(got), got.changed || got.kept ? 7000 : undefined);
+      if (got.added || got.updated || got.changed) commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming, me).marks }));
+      // Only a line's time is newer: nothing to undo.
+      else if (got.marks.some((m, i) => m !== marksOf(layout)[i])) put({ ...layout, marks: got.marks });
+      flash(mergedText(got), got.updated || got.changed || got.kept || got.older ? 7000 : undefined);
     } catch {
       flash("That file doesn't have layers in it");
     }

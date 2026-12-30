@@ -1,5 +1,5 @@
 import { toShare } from '../notes/about';
-import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
+import { cameIn, cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
 import { keepAnswers } from './merge';
 import type { Layout } from '../lib/types';
 import { checkMade, made, type Made } from '../lib/version';
@@ -164,6 +164,7 @@ export async function importAny(text: string): Promise<string> {
     if (it.dodgy === 'tournament') {
       // The layout is checked first, so a broken one can't crash the field screens.
       it.layout = cleanLayout(it.layout);
+      if (it.layout) it.layout.marks = cameIn(it.layout.marks ?? []);
       let otherLayout = false;
       if (it.layout) {
         const have = await loadLayout(it.layout.id);
