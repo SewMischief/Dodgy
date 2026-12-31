@@ -391,9 +391,10 @@ function around(p,A,dt){const m=A.mem,b=m.b;if(!b||b.type==='start')return m;con
 /* A player told to hold a bunker (Practice) gunfights from where you put them. They snap out, lean, tuck back in, look around, and
    turn on you when you get close, but they never go more than a few feet from their spot. */
 const POST=4;
-// Off the break, someone standing and filling a lane swings onto a runner they've seen near it, once they've had a moment to react
-const LANEARC=22*DEG;
-function swing(p,l,dt){const A=p.ai,at=Math.atan2(l.y-p.y,l.x-p.x),off=q=>Math.abs(adiff(Math.atan2(q.y-p.y,q.x-p.x),at)),r=foes(p).filter(q=>p.eyes[q.i]&&breaking(q)&&off(q)<LANEARC).sort((a,b)=>off(a)-off(b))[0]||null;
+// Off the break, someone standing and filling a lane swings onto a runner they've seen near it, once they've had a moment to react.
+// A lane drawn in a breakout is for whoever runs through it, so they only swing a little
+const LANEARC=22*DEG,DRAWNARC=8*DEG;
+function swing(p,l,dt,arc=LANEARC){const A=p.ai,at=Math.atan2(l.y-p.y,l.x-p.x),off=q=>Math.abs(adiff(Math.atan2(q.y-p.y,q.x-p.x),at)),r=foes(p).filter(q=>p.eyes[q.i]&&breaking(q)&&off(q)<arc).sort((a,b)=>off(a)-off(b))[0]||null;
  A.sawT=r&&r===A.saw?A.sawT+dt:0;A.saw=r;return A.sawT>A.react*.5?r:null}
 function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,reload:false,duck:true};if(p.out)return c;
  let e=focus(p);const tm=TM[p.side],see=!!e&&!!p.eyes[e.i];if(see){p.seenT+=dt;if(p.seenT>A.react*.6)tm[e.i]=spotOf(e)}else p.seenT=Math.max(0,p.seenT-dt*4);
@@ -410,7 +411,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  const H=A.post;if(H){A.hold=99;if(A.state!=='cover'){A.state='cover';A.path=null}}
  if(A.state==='script'){target=script(p,c,dt);if(target&&target.live)e=target.e;if(target)A.lane=target;else if(A.lane)A.lane=null}
  if(A.state==='cover'&&p.todo&&p.todo.length){A.hold=9;if(canGo(p))A.state='lesson'}
- if(A.state==='lesson'){target=follow(p,dt,c);const r=target&&!A.path&&swing(p,target,dt);if(r){e=r;target={x:px(r),y:py(r),live:true}}}
+ if(A.state==='lesson'){target=follow(p,dt,c);const r=target&&!A.path&&swing(p,target,dt,DRAWNARC);if(r){e=r;target={x:px(r),y:py(r),live:true}}}
  if(A.state==='lane'){const l=A.lane,dx=l.sx-p.x,dy=l.sy-p.y,d=hyp(dx,dy);if(d>1){c.mx=dx/d*.6;c.my=dy/d*.6}target=l;const r=swing(p,l,dt);if(r){e=r;target={x:px(r),y:py(r),live:true}}if(A.stateT>l.t+(target.live?1.5:0)||p.hop<12){A.lane=null;A.state='think';A.stage=0;target=null}}
  if(A.state==='think'&&planT!==tk){planT=tk;plan(p,e)}
  if(A.state==='move'){const w=A.path[0];if(!w){if(A.back){p.burnt=0;A.back=false;A.gun=null}A.state=A.rush?'think':'cover';A.stateT=0}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<(A.path.length>1?1.7:.6)){A.path.shift()}else{const k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=dx/d*k;c.my=dy/d*k}
