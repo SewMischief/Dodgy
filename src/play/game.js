@@ -286,7 +286,7 @@ function launch(p,a,b,z){const pt=p.ai?AIPAINT:PAINT[opt.ptype],s=p.m.spread*DEG
  balls.push({x:x+cx*1.1,y:y+cy*1.1,z:z+cz*1.1,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,b:0,off:p.ai||third()&&tpK>.4?[-Math.sin(a)*bore(p),Math.cos(a)*bore(p),p.ai?0:-.25]:muzzle(),tr:[x+cx,y+cy,z+cz]});sfx('shot',x,y,p.i)}
 // Paint breaks when it hits hard. Under about 100 ft per second, a long way out, a lot of it bounces.
 // Fast paint covers most of a foot between checks, so the whole path in between is checked against bunkers, every couple of inches
-function through(x0,y0,z0,x,y,z){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b)return{b,x:X,y:Y,z:Z}}return null}
+function through(x0,y0,z0,x,y,z,skip){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b&&!(skip&&skip.includes(b)))return{b,x:X,y:Y,z:Z}}return null}
 const bounces=b=>{const v=hyp(b.vx,b.vy,b.vz);return(v>190?.02:v>130?.05:v>100?.12:.4)*b.bn};
 function stepBalls(dt){const n=6,h=dt/n;for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.tr=[b.x,b.y,b.z];whizz(b);let dead=false;for(let j=0;j<n&&!dead;j++){const v=hyp(b.vx,b.vy,b.vz),k=1-KD*v*h;b.vx*=k;b.vy*=k;b.vz=b.vz*k-G*h;const ax=b.x,ay=b.y,az=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
   const W=through(ax,ay,az,b.x,b.y,b.z);if(W){b.x=W.x;b.y=W.y;b.z=W.z}
@@ -695,13 +695,20 @@ function aimHelp(p,dt){S.lookT+=dt;S.slow=1;const h=opt.help;if(!h||p.out){S.hol
    S.slow=off(o)<o.w+cone?[1,.6,.42][h]:.8;H.d=o.d}
   H.yaw=o.ay;H.pitch=o.ap}
  if(!S.hold&&S.lookT<.12){let b=null,bo=1e9;for(const e of P)if(e.side&&!e.out){const o=toOpp(p,e),f=off(o);if(f<o.w+cone&&f<bo&&eyeSees(p,e)){b={i:e.i,yaw:o.ay,pitch:o.ap,d:o.d,lost:0};bo=f}}S.hold=b}}
-// Flies a pretend shot with the real physics and says where it lands. Next to an opponent in view, it stops at their distance,
-// so the crosshair knows if a shot would hit them.
-function landing(p){let ref=1e9;{let bo=7*DEG;for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]){const o=toOpp(p,e),f=Math.abs(adiff(o.yaw,view.yaw));if(f<bo&&Math.abs(o.pitch-view.pitch)<8*DEG){bo=f;ref=o.d}}}
+// Flies a pretend shot with the real physics and says where it lands. With aim help on, next to an opponent in view, it stops at their distance.
+// With it off, opponents only count when the paint would really hit them (Goldy, Dec 31: "Off means off.").
+// past: look past your own bunker, and only say it's in the way (near). So the crosshair is already where you're aiming before you lean out
+// (Goldy, Dec 31: sliding out "doesnt change where i was aiming"). An opponent you can't see never counts, or the crosshair would give them away.
+function landing(p,past){const own=[],is=o=>({...o,near:own.length>0});let ref=1e9;if(opt.help){let bo=7*DEG;for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]){const o=toOpp(p,e),f=Math.abs(adiff(o.yaw,view.yaw));if(f<bo&&Math.abs(o.pitch-view.pitch)<8*DEG){bo=f;ref=o.d}}}
  const V=vel(p),c=Math.cos(view.pitch),X=px(p),Y=py(p),h=1/180;let x=X,y=Y,z=p.ez,vx=Math.cos(view.yaw)*c*V+p.vx,vy=Math.sin(view.yaw)*c*V+p.vy,vz=Math.sin(view.pitch)*V,t=0,d=0;
- for(let i=0;i<1800;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;const w=az>16?null:through(ax,ay,az,x,y,z);if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return{x,y,z:0,d,k:'turf'};
-   for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return{x,y,z,d,k:'opp',e};if(w)return{x,y,z,d,k:'bunker'}}
-  if(d>=ref+1.5)return{x,y,z,d,k:'past'}}return{x,y,z,d,k:'none'}}
+ for(let i=0;i<1800;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;let w=az>16?null:through(ax,ay,az,x,y,z,own);if(past&&w&&hyp(w.x-X,w.y-Y)<5.5){own.push(w.b);w=through(ax,ay,az,x,y,z,own)}if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return is({x,y,z:0,d,k:'turf'});
+   for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return is({x,y,z,d,k:'opp',e});if(w)return is({x,y,z,d,k:'bunker'})}
+  if(d>=ref+1.5)return is({x,y,z,d,k:'past'})}return is({x,y,z,d,k:'none'})}
+// Leaning only changes where you fire from, so while your own bunker is in the way, the crosshair keeps the spot it had when you were last out,
+// for as long as you haven't really moved or turned. Snapping in and out, it stays put.
+let kept=null;function aimed(p){const u=landing(p,true),X=px(p),Y=py(p),[a,b]=[view.yaw,view.pitch];if(!u.near){kept={i:p.i,X,Y,a,b,dx:u.x-X,dy:u.y-Y,dz:u.z-p.ez,ez:p.ez,d:u.d,k:u.k};return u}
+ const o=kept;if(!o||o.i!==p.i||hyp(X-o.X,Y-o.Y)>6||hyp(adiff(a,o.a),b-o.b)>3*DEG||Math.abs(p.ez-o.ez)>.6)return u;
+ const c=Math.cos(a-o.a),n=Math.sin(a-o.a);return{x:X+o.dx*c-o.dy*n,y:Y+o.dx*n+o.dy*c,z:Math.max(0,p.ez+o.dz+(b-o.b)*o.d),d:o.d,k:o.k==='none'?'none':'bunker',near:true}}
 const LEANGO=.6;
 function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!p.low||p.can);S.slid=p.slide>0||p.lead?.4:S.slid-1/60;const mv=up?null:S.move;if(!up)S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false,tip:false},tapped=S.dive;S.dive=S.rel=false;
  if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
@@ -1158,9 +1165,13 @@ function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=
 /* The dot, or whichever shape you pick, shows where the paint lands (Goldy, Dec 31: "the dot shows where the paintball lands, right?"): drop, your marker's
    speed, and your own running included. It's kept as so far from the barrel line, and eased, so it doesn't jump when your aim crosses a bunker's edge. Next to an opp
    you can see, it's where the paint is at their distance. Lobbing high, it stops short of the edge of the screen. */
-let dropAt=[0,0];function lands(me,dt){const[X,Y]=crosshair(me,dt);if(cur&&cur.fresh){cur.fresh=false;const q=toScreen(cur.x,cur.y,cur.z);cur.off=q?[clamp(q[0]-X,-W*.4,W*.4),clamp(q[1]-Y,-H*.4,H*.4)]:[0,H*.4]}
- const to=cur&&cur.off||[0,0],k=dt?1-Math.exp(-dt*22):1;dropAt=dropAt.map((v,i)=>v+(to[i]-v)*k);return[X+dropAt[0],Y+dropAt[1]]}
-let xd=1/FAR3;function crosshair(me,dt){if(!third())return[W/2,H/2];const d=!cur||cur.near||cur.k==='none'?FAR3:clamp(cur.d,9,220);xd+=(1/d-xd)*(dt?1-Math.exp(-dt*22):1);const r=1/xd,h=Math.cos(view.pitch)*r,q=toScreen(px(me)+Math.cos(view.yaw)*h,py(me)+Math.sin(view.yaw)*h,me.ez+Math.sin(view.pitch)*r);return q||[W/2,H/2]}
+let dropAt=[0,0],dotAt=null;
+// It never moves across the screen faster than 1.5 screen heights a second on its own, so a new thing behind it is a glide, not a jump. Your thumb isn't held back.
+function lands(me,dt){const[X,Y]=crosshair(me,dt);if(cur&&cur.fresh){cur.fresh=false;const q=toScreen(cur.x,cur.y,cur.z);cur.off=q?[clamp(q[0]-X,-W*.4,W*.4),clamp(q[1]-Y,-H*.4,H*.4)]:[0,H*.4]}
+ const to=cur&&cur.off||[0,0],k=dt?1-Math.exp(-dt*22):1;dropAt=dropAt.map((v,i)=>v+(to[i]-v)*k);
+ const R=third()&&toScreen(px(me)+Math.cos(view.yaw)*Math.cos(view.pitch)*FAR3,py(me)+Math.sin(view.yaw)*Math.cos(view.pitch)*FAR3,me.ez+Math.sin(view.pitch)*FAR3)||[W/2,H/2],t=[X+dropAt[0]-R[0],Y+dropAt[1]-R[1]],m=dotAt&&dt?H*1.5*dt/Math.max(1e-6,hyp(t[0]-dotAt[0],t[1]-dotAt[1])):1;
+ dotAt=m<1?dotAt.map((v,i)=>v+(t[i]-v)*m):t;return[R[0]+dotAt[0],R[1]+dotAt[1]]}
+let xd=1/FAR3;function crosshair(me,dt){if(!third())return[W/2,H/2];const d=!cur||cur.k==='none'?FAR3:clamp(cur.d,9,220);xd+=(1/d-xd)*(dt?1-Math.exp(-dt*22):1);const r=1/xd,h=Math.cos(view.pitch)*r,q=toScreen(px(me)+Math.cos(view.yaw)*h,py(me)+Math.sin(view.yaw)*h,me.ez+Math.sin(view.pitch)*r);return q||[W/2,H/2]}
 const o3=new THREE.Object3D(),c3=new THREE.Color(),q3=new THREE.Vector3();
 function toScreen(x,y,z){q3.set(x,z,y).project(cam);return q3.z>1?null:[(q3.x+1)*W/2,(1-q3.y)*H/2]}
 function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',rc=phase==='recap',rp=phase==='replay'||rc,st=rc?recapNow():rp?rec[Math.min(rec.length-1,rep.f|0)]:null,me=P[0];setCam(dt,al);edges();if(opt.lit)litOn(m&&!rp&&phase!=='done',!dt);else if(litM)litOff();
@@ -1222,7 +1233,7 @@ const drawn=(b,x,y,z)=>{const f=b.off?Math.max(0,1-hyp(x-b.ox,y-b.oy)/30):0;retu
 const badge=(c,t,x,y,col,ink='#0b1a11')=>{c.font='800 14px '+FF;c.textAlign='center';const w=c.measureText(t).width+16;c.fillStyle=INK;c.beginPath();c.roundRect(x-w/2-2,y-14,w+4,28,9);c.fill();c.fillStyle=col;c.beginPath();c.roundRect(x-w/2,y-12,w,24,7);c.fill();c.fillStyle=ink;c.fillText(t,x,y+5)};
 /* "Out!", "Long ball!", and the like float over whoever they're about. They keep clear of your crosshair, the score, the big
    message, and each other. Your own hits get the spot first, and a word with no room is left out. */
-function words(c,aim){const L=fx.filter(f=>f.k==='txt');if(!L.length)return[];const used=[[aim[0]-50,aim[1]-50,aim[0]+(cur&&cur.k==='opp'?84:50),aim[1]+50],[W/2-115,0,W/2+115,50]],m=$('msg'),out=[];
+function words(c,aim){const L=fx.filter(f=>f.k==='txt');if(!L.length)return[];const used=[[aim[0]-50,aim[1]-50,aim[0]+(cur&&cur.k==='opp'&&!cur.near?84:50),aim[1]+50],[W/2-115,0,W/2+115,50]],m=$('msg'),out=[];
  if(m.firstChild){const r=document.createRange();r.selectNodeContents(m);const b=r.getBoundingClientRect();if(b.width)used.push([b.left-6,b.top-4,b.right+6,b.bottom+4])}
  c.textAlign='center';c.font='800 19px '+FF;c.lineWidth=5;
  for(const f of L.sort((a,b)=>!!b.me-!!a.me)){const q=toScreen(f.x,f.y,f.z||6);if(!q||q[0]<0||q[0]>W)continue;const w=c.measureText(f.s).width/2+5,x=clamp(q[0],w,W-w),y0=q[1]-14+f.t*16;
@@ -1236,11 +1247,11 @@ function overlay(dt,live){const c=g2,me=P[0];c.setTransform(c.dpr,0,0,c.dpr,0,0)
  let aimAt=[W/2,H/2];
  if(watch&&phase!=='replay'&&phase!=='done')for(const p of P){if(p.gone||p.out)continue;const q=toScreen(p.x,p.y,HT[p.st]+3);if(q)badge(c,p.nick,q[0],q[1]-10,COL[p.side])}
  else if(phase==='live'||phase==='count')for(const e of P){if(e===me||e.out||me.out||S.fly>0)continue;if(e.side?!(opt.marks&&me.eyes[e.i]):opt.size<2)continue;const q=toScreen(px(e),py(e),HT[e.st]+1.1);if(!q||q[0]<0||q[0]>W)continue;c.globalAlpha=e.side?1:.75;c.fillStyle=COL[e.side];c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(q[0]-6,q[1]-9);c.lineTo(q[0]+6,q[1]-9);c.lineTo(q[0],q[1]-1);c.closePath();c.stroke();c.fill();c.globalAlpha=1}
- if(live&&phase==='live'){curT-=dt;if(curT<=0){curT=.03;cur=landing(me);cur.near=cur.k==='bunker'&&cur.d<5.5;cur.fresh=true;}
+ if(live&&phase==='live'){curT-=dt;if(curT<=0){curT=.03;cur=aimed(me);cur.fresh=true;}
   // the crosshair is where the paint lands. Yellow means the paint would land on an opponent, drop included.
   // Faint means your own bunker is in the way. You pick its shape in Settings, or turn it off, and the distance goes with it.
   // The dot is what you start with, and it's always white (Goldy, Dec 31): the distance beside it still says you're on an opp.
-  const[X,Y]=aimAt=lands(me,dt),hit=cur&&cur.k==='opp',near=cur&&cur.near,sp=6+hyp(me.vx,me.vy)*.45+kick*5,l=9,xh=opt.xh;c.globalAlpha=near||gunUp()<1?.4:1;if(xh<3)for(const[w,col]of[[3.2,INK],[1.4,hit&&xh!==1?'#ffd83a':'#fff']]){c.lineWidth=w;c.strokeStyle=c.fillStyle=col;c.beginPath();if(xh)c.arc(X,Y,xh===1?1.8+w/2:sp+4,0,TAU);else for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(X+a*sp,Y+b*sp);c.lineTo(X+a*(sp+l),Y+b*(sp+l))}xh===1?c.fill():c.stroke()}
+  const[X,Y]=aimAt=lands(me,dt),near=cur&&cur.near,hit=cur&&cur.k==='opp'&&!near,sp=6+hyp(me.vx,me.vy)*.45+kick*5,l=9,xh=opt.xh;c.globalAlpha=near||gunUp()<1?.4:1;if(xh<3)for(const[w,col]of[[3.2,INK],[1.4,hit&&xh!==1?'#ffd83a':'#fff']]){c.lineWidth=w;c.strokeStyle=c.fillStyle=col;c.beginPath();if(xh)c.arc(X,Y,xh===1?1.8+w/2:sp+4,0,TAU);else for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(X+a*sp,Y+b*sp);c.lineTo(X+a*(sp+l),Y+b*(sp+l))}xh===1?c.fill():c.stroke()}
   if(hit&&xh<3){const d=cur.d;c.font='800 14px '+FF;c.textAlign='left';c.lineWidth=4;c.strokeStyle=INK;c.strokeText(Math.round(d)+' ft',X+24,Y+36);c.fillStyle='#fff';c.fillText(Math.round(d)+' ft',X+24,Y+36)}c.globalAlpha=1;
   if(S.mark>0){S.mark-=dt*1.8;c.globalAlpha=clamp(S.mark*2,0,1);c.lineWidth=5;c.strokeStyle='#ffd83a';c.beginPath();for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){c.moveTo(X+a*13,Y+b*13);c.lineTo(X+a*25,Y+b*25)}c.stroke();c.globalAlpha=1}
   // where shots are coming from when they are off screen
