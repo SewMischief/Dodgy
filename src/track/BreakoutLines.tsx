@@ -1,7 +1,7 @@
 import { routeOf } from './breakoutPlay';
 import type { Breakout } from './types';
 
-const RUNNER = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#0891b2'];
+export const RUNNER = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#0891b2'];
 
 /** Each runner's path in a breakout, in field feet, with a dot where they end up. */
 export function BreakoutLines({ b }: { b: Breakout }) {

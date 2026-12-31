@@ -33,7 +33,7 @@ const fromApp = () =>
     addEventListener('message', (e: MessageEvent<ToGame>) => {
       if (e.source !== window.parent || e.origin !== location.origin) return;
       if (e.data?.play === 'setup') done(e.data.setup);
-      if (e.data?.play === 'taught') taught(e.data.layout, e.data.taught, e.data.go);
+      if (e.data?.play === 'taught') taught(e.data.layout, e.data.taught, e.data.ours, e.data.go);
     });
     tell('ready');
   });
@@ -47,7 +47,7 @@ void (async () => {
   root.dataset.font = fontId();
   root.style.setProperty('--font', uiFont());
   for (const [k, v] of Object.entries(s.colors)) root.style.setProperty(k, v);
-  setUp(s, (to) => tell('close', to as GoTo), (up) => tell(up ? 'open' : 'failed'), s.taught && ((layout) => say({ play: 'teach', layout })));
+  setUp(s, (to) => tell('close', to as GoTo), (up) => tell(up ? 'open' : 'failed'), s.taught && ((layout, open) => say({ play: 'teach', layout, ...open })));
   if (!inApp) document.querySelector<HTMLElement>('#nav .app')!.hidden = true;
   await import('./game.js');
 })().catch(() => {
