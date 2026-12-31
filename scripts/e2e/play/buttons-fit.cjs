@@ -34,7 +34,7 @@ const check = (ok, m) => {
                 for(const id of['pause','vb','bR','score','mini','bZ','bL','bP','bD','bF']){const e=$(id),r=e.getBoundingClientRect();if(!r.width)continue;shown.push(id);
                   const round=getComputedStyle(e).borderRadius==='50%';items.push(round?{id,x:r.x+r.width/2,y:r.y+r.height/2,r:r.width/2}:{id,l:r.left,t:r.top,rt:r.right,b:r.bottom})}
                 const h=stickHome();items.push({id:'Run',x:h[0],y:h[1],r:stickR});
-                const lean=!opt.all&&tilt.on?false:!!opt.sideLean;if(lean)for(const s of[-1,1]){const q=leanSpot(s);items.push({id:'Lean'+s,x:q[0],y:q[1],r:18})}
+                const lean=!opt.all&&tilt.on?false:!!opt.sideLean;if(lean)leanSpots().forEach((q,i)=>items.push({id:'Lean'+i,l:q.x-q.w/2,t:q.y-q.h/2,rt:q.x+q.w/2,b:q.y+q.h/2}));
                 // each line of a round button's words has to stay inside its circle
                 const spills=[];for(const id of['bZ','bL','bP','bD','bF']){const e=$(id),r=e.getBoundingClientRect();if(!r.width)continue;const t=document.createRange();t.selectNodeContents(e);
                   for(const q of t.getClientRects()){const x=Math.max(r.x+r.width/2-q.left,q.right-r.x-r.width/2),y=Math.max(r.y+r.height/2-q.top-3,q.bottom-3-r.y-r.height/2);if(Math.hypot(x,y)>r.width/2-3)spills.push(e.textContent)}}
@@ -51,8 +51,8 @@ const check = (ok, m) => {
               items.forEach((p, i) => {
                 const box = p.r ? [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r] : [p.l, p.t, p.rt, p.b];
                 check(box[0] >= -1 && box[1] >= -1 && box[2] <= w + 1 && box[3] <= h + 1, `${what}: ${p.id} is off the screen, ${box.map(Math.round)}`);
-                // The stick's own Lean spots sit on its rim.
-                for (const q of items.slice(i + 1)) if (!(p.id === 'Run' && q.id.startsWith('Lean'))) check(gap(p, q) > -1, `${what}: ${p.id} and ${q.id} overlap by ${Math.round(-gap(p, q))}`);
+                // The stick's own lean bars sit on its rim.
+                for (const q of items.slice(i + 1)) if (!(['Run', 'Lean0'].includes(p.id) && q.id.startsWith('Lean'))) check(gap(p, q) > -1, `${what}: ${p.id} and ${q.id} overlap by ${Math.round(-gap(p, q))}`);
               });
               if (shots && !tilting && !swap && peek) {
                 await page.evaluate('draw(1/60,1)');

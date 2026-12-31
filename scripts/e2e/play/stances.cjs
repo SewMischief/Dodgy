@@ -15,4 +15,4 @@ go();open();S.dive=true;w(100);down();move(0,-R*1.1,200);w(60);for(let i=0;i<12;
 go();open();tap();down();move(0,-R*.45,150);w(60);move(0,-R*.9,50);w(3);o.crouchedMoving=st();up();
 go();open();down();move(0,-R*.5,150);w(60);move(0,-R*1.1,50);w(3);o.standingMoving=P[0].slide>0?'slide':st();up();
 go();open();tap();down();move(0,-R*1.1,50);move(0,R*1.1,60);w(10);up();w(20);o.upAndSpringBack=st();
-go();const b=B.find(b=>b.h<5&&b.type!=='start'&&b.x<74&&coverPos(b,{x:148,y:b.y},1)),q=coverPos(b,{x:148,y:b.y},1);Object.assign(P[0],{x:q.x,y:q.y,vx:0,vy:0});w(40);const z=st();flickUp(50);w(120);o.atABunker=[z,st()];const k=leanSpot(-1);mx=k[0];my=k[1];pdown(ev('pointerdown',mx,my));move(0,R*1.3,60);w(20);o.flickDownFromLeanSpot=st();up();return o`)]];
+go();const b=B.find(b=>b.h<5&&b.type!=='start'&&b.x<74&&coverPos(b,{x:148,y:b.y},1)),q=coverPos(b,{x:148,y:b.y},1);Object.assign(P[0],{x:q.x,y:q.y,vx:0,vy:0});w(40);const z=st();flickUp(50);w(120);o.atABunker=[z,st()];const k=leanSpot(-1,4);mx=k[0];my=k[1];pdown(ev('pointerdown',mx,my));move(0,R*1.3,60);w(20);o.flickDownFromLeanSpot=st();up();return o`)]];
