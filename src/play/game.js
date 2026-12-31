@@ -515,7 +515,7 @@ function layoutCard(){card(`<div class="ptop"><h2>Layouts</h2><button data-l="" 
 $('card').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;$('card').hidden=true;if(b.dataset.l!=='')goLayout(+b.dataset.l)});
 function goLayout(i){loadLayout(i);save();if($('plan').hidden)spawn(true);else{planBg=null;planUI()}}
 function viewCard(){const t=opt.view3,arrow={vh:'↕ ',vs:'↔ '};camF.clear();camG=null;card('<div class="cv">'+viewSeg().replaceAll(' person','')+(t?`<div class="row pn"><b>Pinch</b><div class="seg">${[[0,'Distance'],[1,'Width']].map(([v,n])=>`<button data-pn="${v}" aria-pressed="${pinchW===!!v}">${n}</button>`).join('')}</div></div>`:'')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div><p class="now">'+SL.filter(q=>t||q[0]==='vw').map(([k,n,,,f])=>`<span>${t?arrow[k]||'':'Pinch: '}${n} <b data-o="${k}">${f(opt[k])}</b></span>`).join('')+'</p>','sheet game cam','view');still3=0}
-function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:view.pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({o:b.o,x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy}))}}
+function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:view.pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),tk:k?0:p.tk||0,hk:p.hk,shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({o:b.o,x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy}))}}
 let lastKill=[0,0],still=0;
 // short calls from teammates, shown under the score
 const NAME=[['You','Juno','Mako','Pepper','Dash'],['Blitz','Onyx','Rook','Viper','Zed']];let calls=[];
@@ -548,7 +548,7 @@ function tick(dt){
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}
  tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);
- const cs=P.map(p=>p.ai?think(p,dt):human(p));if(gunUp()<1)for(const c of cs)c.fire=false;P.forEach((p,i)=>step(p,cs[i],dt));stepBalls(dt);
+ const cs=P.map(p=>p.ai?think(p,dt):human(p));if(gunUp()<1)for(const c of cs)c.fire=false;P.forEach((p,i)=>step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
@@ -569,7 +569,7 @@ const recapSlow=()=>recap.f>=recap.h.length-1-RCP.last;
 function recapTick(dt){const r=recap,end=r.h.length-1;r.t+=dt;if(r.t<RCP.zoom)return;if(r.f<end){r.f=Math.min(end,r.f+(recapSlow()?RCP.slow:Math.min(RCP.fast,Math.max(RCP.slow,end-RCP.last-r.f))));if(r.f>=end)sfx('hit')}else if((r.hold+=dt)>RCP.hold)endRecap()}
 function endRecap(){const r=recap;recap=null;for(const a of downs)S.keys[a]=true;phase=r.back;phT=r.was;$('hud').classList.remove('rep');$('msg').innerHTML=r.msg;msgEnd=T+Math.max(1.2,r.left);S.lens=0;still3=0;hudTick(true)}
 // everyone and all the paint at one moment, in between recorded pictures so slow motion stays smooth
-function recapNow(){const r=recap,i=Math.min(r.h.length-1,r.f|0),k=r.f-i,a=r.h[i],b=r.h[i+1]||a;return{k:b===a?1:k,b:b.b,p:b.p.map(q=>{const o=a.p.find(p=>p.bid===q.bid);if(!o||hyp(o.x-q.x,o.y-q.y)>4)return q;const m=(u,v)=>u+(v-u)*k;return{...q,x:m(o.x,q.x),y:m(o.y,q.y),lx:m(o.lx,q.lx),ly:m(o.ly,q.ly),a:o.a+adiff(q.a,o.a)*k,step:m(o.step,q.step),dive:o.dive>0&&q.dive>0?m(o.dive,q.dive):q.dive,slide:o.slide>0&&q.slide>0?m(o.slide,q.slide):q.slide}})}}
+function recapNow(){const r=recap,i=Math.min(r.h.length-1,r.f|0),k=r.f-i,a=r.h[i],b=r.h[i+1]||a;return{k:b===a?1:k,b:b.b,p:b.p.map(q=>{const o=a.p.find(p=>p.bid===q.bid);if(!o||hyp(o.x-q.x,o.y-q.y)>4)return q;const m=(u,v)=>u+(v-u)*k;return{...q,x:m(o.x,q.x),y:m(o.y,q.y),tk:m(o.tk||0,q.tk||0),lx:m(o.lx,q.lx),ly:m(o.ly,q.ly),a:o.a+adiff(q.a,o.a)*k,step:m(o.step,q.step),dive:o.dive>0&&q.dive>0?m(o.dive,q.dive):q.dive,slide:o.slide>0&&q.slide>0?m(o.slide,q.slide):q.slide}})}}
 function after(){rep=null;$('hud').classList.remove('rep');say('');if(play)endPlay();else if(opt.race&&(Math.max(...score)>=opt.race||clock<=0&&score[0]!==score[1]))endMatch();else newPoint()}
 
 /* ---------- looking, aiming, and running ---------- */
@@ -867,6 +867,26 @@ function fig(p){const i=p.bid,n=looks(p),print=printOf(p),key=[n,p.side,JSON.str
 function joint(a,b,l1,l2,px,py,pz,lo){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.min(hyp(dx,dy,dz),(l1+l2)*.995)||.01,s=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-s*s)),u=[dx/d,dy/d,dz/d],k=px*u[0]+py*u[1]+pz*u[2];let q=[px-u[0]*k,py-u[1]*k,pz-u[2]*k];const n=hyp(...q)||1;q=q.map(v=>v/n);
  const m=lo===undefined?-9:(lo-a[1]-u[1]*s)/(h||1);if(q[1]<m){const R=hyp(u[0],u[2])||1,c=Math.min(1,m/R),e=Math.sqrt(1-c*c)*(q[2]*u[0]<q[0]*u[2]?-1:1);q=[(-u[0]*u[1]*c-u[2]*e)/R,R*c,(-u[2]*u[1]*c+u[0]*e)/R]}
  return[a[0]+u[0]*s+q[0]*h,a[1]+u[1]*s+q[1]*h,a[2]+u[2]*s+q[2]*h]}
+/* Tucking the marker in (Goldy, Dec 30: it poked through the bunker you hide behind). When there's no room for it in front of you, it comes in to your
+   chest one of three ways: barrel up, barrel down, or across. It goes by the room in front, never a bunker's name, and only changes how you're drawn: shots, hits,
+   and what anyone sees are the same. bestHold() picks the one that shows the least to the far side, up when they tie, and you keep it until you move, turn,
+   change stance, or switch hands. Loading takes across, which keeps the hopper upright, and so does lying down, with the marker flat on the grass.
+   at is where the grip goes from your collar, r how it's turned, and own is the same move for your own view: right, up, closer, turned in, and tipped. */
+const HOLDS=[{at:[.42,-.72,.4],r:[.12,1.38],own:[-.02,-.2,.35,0,.95]},{at:[.22,-.95,.42],r:[-.1,-1.38],own:[-.02,-.12,.3,.15,-.75]},{at:[.5,-1,.55],r:[1.25,.62],own:[.1,-.12,.1,.95,.3]},{at:[.35,-.2,.5],r:[1.6,.05],own:[.1,-.1,.1,.95,.05]}];
+const HOLDM=HOLDS.map(h=>[1,-1].map(q=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,h.r[0]*q,h.r[1],'YZX')).setPosition(h.at[0],h.at[1],h.at[2]*q)));
+// places on the marker: the tip and middle of the barrel, the hopper, the grip, and the tank
+const GUNPTS=[[1.83,.05],[.9,.05],[.2,.55],[0,0],[-1,-.5]].map(v=>new THREE.Vector3(v[0],v[1],0)),HELD=HOLDM.map(m=>m.map(h=>GUNPTS.map(v=>v.clone().applyMatrix4(h).toArray()))),COLLAR=[[.07,5],[.2,3.3]];
+const REACH=[3.3,3.7,3.9]; // from your middle to the tip of the barrel, held out
+// how far ahead is open for the marker, held out at your shoulder and pointed up or down by pi
+function room(p,x,y,pi){const c=Math.cos(p.a),s=Math.sin(p.a),o=SIDE*handOf(p),z=gunZ(p),t=Math.tan(pi),R=REACH[p.st];x-=s*o;y+=c*o;for(let d=.5;d<R;d+=.15)if(solid(x+c*d,y+s*d,z+t*d+.1)||solid(x+c*d,y+s*d,z+t*d-.25))return d;return R}
+function shows(p,k){const c=Math.cos(p.a),s=Math.sin(p.a),[n,h]=COLLAR[p.st];let q=0;for(const v of HELD[k][handOf(p)>0?0:1]){const f=n+v[0],x=px(p)+c*f-s*v[2],y=py(p)+s*f+c*v[2],z=h+v[1];if(solid(x,y,z)){q+=7;continue}for(let i=-3;i<4;i++){const a=p.a+i*.35;if(sees(x,y,z,x+Math.cos(a)*50,y+Math.sin(a)*50,4.5))q++}}return q}
+function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<m){m=q;k=i}}return k}
+// p.tk is how far in the marker is, 0 to 1, and p.hk is which way. Going out, it's led by where you're leaning to, so it's level by your first shot.
+function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.tx-p.lx,p.ty-p.ly)<.8&&p.hop>0;let to=0;
+ if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1){const R=REACH[p.st];to=ease(clamp((R-room(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6)))/.3,0,1))}
+ const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
+ if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||p.hk===3||p.hk===2&&h.rl||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
+ if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
 function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
 const mG=new THREE.Matrix4(),mH=new THREE.Matrix4(),eu=new THREE.Euler();
@@ -878,11 +898,6 @@ const freeHand=(w,s,ground,j,run,k)=>putHand(w,s,!run?ground:!ground?run:between
    A dive: push off, chest first, falling the whole way with both arms stretched out ahead, then the legs kick up as you land and skid.
    A slide: down on one hip, leaned back, with the top leg straight out and the other bent under it. As it slows, you pop up over that front foot into a crouch.
    A slide cancel is the same pop-up, sooner: the front foot plants, the other leg drives you over it into a crouch, or on up to a run, and the marker stays up (rising). */
-globalThis.HOLD=0; // ROUGH: 1 up, 2 down, 3 across
-const HOLDS=[null,{at:[.42,-.72,.4],r:[0,.12,1.38],own:{x:-.02,y:-.2,z:.35,ry:0,rz:.95}},{at:[.3,-.95,.42],r:[0,-.1,-1.25],own:{x:-.02,y:-.12,z:.3,ry:.15,rz:-.75}},{at:[.62,-1,.55],r:[0,1.25,.62],own:{x:.1,y:-.12,z:.1,ry:.95,rz:.3}}];
-const GUNLEN=3.5; // from your middle to the tip of the barrel
-function room(p,x,y,a,z){const c=Math.cos(a),s=Math.sin(a),o=SIDE*handOf(p);for(let d=.5;d<GUNLEN;d+=.1)for(const h of[.1,-.3])if(solid(x+c*d-s*o,y+s*d+c*o,z+h))return d;return GUNLEN}
-const tuckTo=(p,x,y,a)=>HOLD&&p.dive<=0&&p.slide<=0&&!p.out&&p.st<2?ease(clamp((GUNLEN-room(p,x,y,a,gunZ(p)))/1.6,0,1)):0;
 function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p.dive>0&&!p.out,sl=p.slide>0&&!p.out;f.g.visible=true;f.g.position.set(x,0,y);
  {const d=hyp(x-cam.position.x,y-cam.position.z)/lerp(1,ZOOM,zoomK);w.far(d>50?2:d>20?1:0)}w.out(p.out);
  const sp=hyp(p.vx,p.vy),way=sp>1?Math.atan2(p.vy,p.vx):face,u=air?airU(p):1;
@@ -896,7 +911,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  if(air){const e=ease(u);f.h=lerp(f.o.h,.5,fall(u))+hop(p);f.t=lerp(f.o.t,1.36,Math.sin(Math.min(1,u*1.3)*HP))+.12*Math.sin(u*Math.PI);f.b=lerp(f.o.b,-1.3,e);f.p=e}
  else if(sl){if(turn&&w0){f.o.h+=.84*w0;f.o.t+=w0*(.42+.68*Math.cos(md));f.o.b+=.5*w0}const e=ease((p.sT-p.slide)/SLIDE.drop);f.h=lerp(f.o.h,1.32,e)-.84*out;f.t=lerp(f.o.t,.42,e)-out*(.42+.68*Math.cos(md));f.b=lerp(f.o.b,0,e)-.5*out;f.p*=1-e}
  else{const h=[3.02-.1*run,1.32+(p.lead?.62:.4)*Math.min(1,sp*.25),.5][st],K=(1-Math.exp(-dt*(h>f.h+.1?9:13)))*Math.min(1,.2+f.mt*8);f.h+=(h-f.h)*K;f.t+=([.13+.2*run,.42+.13*Math.min(1,sp*.25),1.36][st]-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;f.p+=((pr?1:0)-f.p)*K}
- const tk0=tuckTo(p,x,y,face);f.tk=fresh?tk0:f.tk+(tk0-f.tk)*(1-Math.exp(-dt*14));const wasT=f.t;f.t*=1-.75*f.tk;
+ const tk=p.out?0:p.tk||0,wasT=f.t,wasB=f.b;if(pr)f.b-=.8*tk;else f.t*=1-.75*tk; // no room ahead: your back comes up straight too, or you scoot back if you're lying down, or your head would go in
  const fp=f.p;{const th=.675,q=lerp(.62+.3*(f.h/3),.4,fp);f.sh.scale.set(lerp(1.75*q+.2,1.7,fp),lerp(.72,.8,fp),1);f.sh.rotation.z=(1-fp)*adiff(a,th);f.sh.position.x=(1-fp)*Math.cos(th-a)*1.25*q;f.shz=(1-fp)*Math.sin(th-a)*1.25*q}
  // On your feet, the hips, legs, and collar are recorded steps (gait.ts), and `on` is how much of them shows. A new move eases out of them, and they rise and fall with it (dy).
  const S1=f.run??=stride(),up=st===0&&!air&&!sl,cut=p.rise>0&&!f.rose,gone=cut?0:p.step-S1.last;S1.last=p.step;f.rose=p.rise>0;if(up||fresh){f.gv=sp;f.gw=way;f.gr=run}if(cut)plant(S1,handOf(p)>0,sp);
@@ -919,7 +934,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  let arm=null;if(pw>.001){const at=(v,s)=>[nk[0]+v[0]*(v[0]>0?1.25:1.05)+.12,nk[1]+v[1]+.12,nk[2]+v[2]+(s===R1?.12*(s?1:-1):0)];arm=[0,1].map(s=>[at(R.elbow[s],s),at(R.hand[s],s)]);
   const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
   mG.copy(between(mG,new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(new THREE.Vector3(...h).sub(l)),pw))}
- if(HOLD&&f.tk>.002){const H=HOLDS[HOLD],q=f.hd;mG.copy(between(mG,new THREE.Matrix4().makeRotationFromEuler(eu.set(H.r[0]*q,H.r[1]*q,H.r[2],'YZX')).setPosition(nk[0]+H.at[0],nk[1]+H.at[1],nk[2]+H.at[2]*q),f.tk))}f.t=wasT;
+ {const H=HOLDM[p.hk||0][handOf(p)>0?0:1];if(!tk||!f.hm)f.hm=H.clone();else f.hm=between(f.hm,H,1-Math.exp(-dt*13));if(tk)mG.copy(between(mG,mH.copy(f.hm).setPosition(nk[0]+f.hm.elements[12],Math.max(.25,nk[1]+f.hm.elements[13]),nk[2]+f.hm.elements[14]),tk));f.t=wasT}
  w.place(JT.gun,mG);
  for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
   const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;
@@ -947,7 +962,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
   if(R){const X=new THREE.Vector3(...R.toe[s]).normalize(),Y=new THREE.Vector3(...R.sole[s]);Y.addScaledVector(X,-Y.dot(X)).normalize();const Z=new THREE.Vector3().crossVectors(X,Y),t=R.foot[s];
    ft=mix(ft,[t[0],Math.max(t[1],FOOT*Y.y+Math.max(-.58*X.y,.25*X.y)+.15*Math.abs(Z.y)),t[2]-G*ts]);knee=mix(knee,[0,1,2].map(i=>R.knee[s][i]+.15*R.ahead[i]));mH.makeRotationFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(mH).slerp(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),on))}
   limb(w,s?JT.thighR:JT.thighL,s?JT.shinR:JT.shinL,w.carry(JT.pelvis,HIPS[s]),ft,L3,L4,...knee,.22+lift);w.place(s?JT.footR:JT.footL,mH.setPosition(...ft))}
- return f}
+ f.b=wasB;return f}
 
 /* ---------- screen, camera, and your marker ---------- */
 let W=1,H=1,tall=false,stickR=54,gl=null,cam=null,handS=null,handC=null,hand=null,balls3=null,ptScale=0,cur=null,curT=0,edge=0,kick=0;
@@ -1042,7 +1057,7 @@ const rise=u=>{if(u>=1)return 1;const k=Math.min(1,u/.68),e=1-(1-k)*(1-k);return
 function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
  hs+=(handOf(p)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
  {const d=1-rise(viewUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}} // down on the start box, and coming up
- {const t=tuckTo(p,px(p),py(p),p.a);hand.tk=(hand.tk||0)+(t-(hand.tk||0))*(1-Math.exp(-dt*14));const k=hand.tk;if(HOLD&&k>.002){const H=HOLDS[HOLD].own;hand.position.x+=H.x*k*hs;hand.position.y+=H.y*k;hand.position.z+=H.z*k;hand.rotation.y+=H.ry*k*hs;hand.rotation.z+=H.rz*k}}
+ {const H=p.rl>0?[0,0,0,0,0]:HOLDS[p.hk||0].own,k=p.tk||0,e=k&&hand.own?1-Math.exp(-dt*13):1;hand.own=H.map((v,i)=>lerp(hand.own?hand.own[i]:v,v,e));if(k){const[x,y,c,a,b]=hand.own;hand.position.x+=x*k*hs;hand.position.y+=y*k;hand.position.z+=c*k;hand.rotation.y+=a*k*hs;hand.rotation.z+=b*k}} // tucked in behind a bunker. Loading already brings it in close
  holdOwn(r)}
 
 // where the barrel tip shows on screen, so your paint is drawn leaving it and joining the crosshair line by 30 ft
