@@ -271,10 +271,12 @@ function coverPos(b,m,e){const d=hyp(b.x-m.x,b.y-m.y)||1,ux=(b.x-m.x)/d,uy=(b.y-
  const l=b.top<1?(b.k[0]-b.x)*vx+(b.k[1]-b.y)*vy+e*.3:e<0?Math.min(0,lo+1.15):Math.max(0,hi-1.15);for(let k=b.r+2;k>-b.r;k-=.12){const x=b.x+ux*k+vx*l,y=b.y+uy*k+vy*l;if(near(b.p,x,y)[0]<1.12){if(x<2||x>148||y<2||y>118)return null;for(const q of B)if(q!==b&&hyp(x-q.x,y-q.y)<q.r+1.1&&(pip(q.p,x,y)||near(q.p,x,y)[0]<1.02))return null;
   const c=freeCell(cell(x,y));return reach[c]&&hyp((c%GW+.5)*GS-x,((c/GW|0)+.5)*GS-y)<1.8?{x,y,b,e}:null}}return null}
 function brain(div,style){const k=Object.keys(STY);return{...DIVS[div],style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:null,passive:false,post:null}}
-function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9;const L=[],M=mates(p).map(has);
- for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||taken(p,bunkerBy(n),M))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4||(A.stage>0&&d>62))continue;const st=restStance(n.b);
+function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has);
+ for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||taken(p,bunkerBy(n),M))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;const st=restStance(n.b);
   let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(f(n.x)-want)*.6-Math.abs(n.y-S.y)*(A.stage>2?.15:.4);
-  if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;L.push([s,n,st])}}
+  if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;(A.stage>0&&d>62?far:L).push([s,n,st])}}
+ // with none free close by, a farther one will do
+ if(!L.length)L=far;
  // sight checks are the slow part, so only the best few spots get them
  L.sort((a,b)=>b[0]-a[0]);for(let[s,n,st]of L.slice(0,22)){
   if(!sees(m.x,m.y,5.2,n.x,n.y,HT[st]*.85))s+=24;if(sees(n.x,n.y+2.2,4.9,m.x,m.y,4)||sees(n.x,n.y-2.2,4.9,m.x,m.y,4))s+=12;
@@ -356,7 +358,10 @@ function follow(p,dt,c){const A=p.ai,d=p.todo[0];if(!d||!d.on&&!canGo(p)){rest(p
 function plan(p,e){const A=p.ai,adv=(alive(p.side)+1)/(alive(1-p.side)+1);
  let rushy=e&&A.mem&&A.stage>0&&e.rl>.5&&hyp(A.mem.x-p.x,A.mem.y-p.y)<55&&Math.random()<A.nerve*.5||(A.stage>3&&Math.random()<.22*A.nerve*adv)||Math.random()<late()*.6;
  const m=rushy&&A.mem&&{x:A.mem.x+rnd(-4,4),y:A.mem.y+(p.y>A.mem.y?4:-4)},at=m?[bunkerBy(A.mem,3),bunkerBy(m,3)].filter(Boolean):[];if(at.some(b=>taken(p,b)))rushy=false;
- if(rushy&&!A.mem&&late()){A.rush=[];A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(m&&rushy){A.rush=at;A.path=findPath(p.x,p.y,m.x,m.y);A.node=null}else{A.rush=null;const n=A.next;A.next=null;p.todo=[];A.node=n||taughtRun(p)||pick(p);A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):null}
+ if(rushy&&!A.mem&&late()){A.rush=[];A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(m&&rushy){A.rush=at;A.path=findPath(p.x,p.y,m.x,m.y);A.node=null}else{A.rush=null;const n=A.next;A.next=null;p.todo=[];const own=A.node;A.node=n||taughtRun(p)||pick(p);
+  // no bunker left on the whole field: they stay at their own, and without one they run up the field instead of standing around
+  if(!A.node&&!A.passive){if(own&&hyp(p.x-own.x,p.y-own.y)<8&&!taken(p,own.b))A.node=own;else A.rush=[]}
+  A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):A.rush?findPath(p.x,p.y,p.side?1.5:148.5,60):null}
  A.slide=A.at=null;A.state=A.path?'move':'cover';A.stateT=0;A.stage++;A.hold=rnd(opt.size>1?26:14,opt.size>1?10:5)/A.nerve/adv/(1+late());A.hide=rnd(.3,.9);A.peek=0;backRun(p)}
 /* The break: one or two on each team stop after a step or two, pick a gap the other team has to run through, and fill it with paint. */
 function gaps(s){const L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t;if(Math.abs(y-60)>6&&!solid(x,y,3.4))L.push({x,y,w:rnd()+Math.abs(y-60)*.012})}}return L}
@@ -421,7 +426,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    const g=A.gun;if(g){if((g.t-=dt)<=0){g.t=.1;g.clear=sees(p.x,p.y,4.9,g.x,g.y,3.4)}if(g.clear&&p.hop>12)target=g}}}
  if(A.state==='cover'){A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;
   // keep the bunker between you as the opponent moves
-  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=coverPos(A.node.b,A.mem,A.node.e)||coverPos(A.node.b,A.mem,-A.node.e);if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(!H||w&&hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1)){A.node=n;A.slide=w}}}
+  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=[1,-1].map(k=>coverPos(A.node.b,A.mem,k*A.node.e)).find(n=>{const b=n&&bunkerBy(n);return n&&(!b||b===A.node.b||!taken(p,b))});if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(!H||w&&hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1)){A.node=n;A.slide=w}}}
   // slower while they're leaned out, so a step around the bunker doesn't pull them back in
   if(A.slide){const w=A.slide[0];if(!w)A.slide=null;else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<.5)A.slide.shift();else{const k=clamp(d/2,p.snap&&!p.st?.25:.35,!p.snap?.7:p.st?.45:.3);c.mx=dx/d*k;c.my=dy/d*k}}}
   const exposed=see&&p.lx*p.lx+p.ly*p.ly<.1&&A.peek<=0;A.ex=exposed?A.ex+dt:0;
