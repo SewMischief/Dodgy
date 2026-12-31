@@ -1,5 +1,5 @@
 // Play's breakouts in the app: from its menu, its Plays, and Pause. Drawing one, picking ours and your position, what the game
-// gets, and that it's all there after a reload. Ones from Teach the AI (before v4.91) are still there. Field Day has none of it.
+// gets, and that it's all there after a reload. Ones from Teach the AI (before v4.92) are still there. Field Day has none of it.
 //   npm run build && npm run build:field && node scripts/e2e/teachai.mjs [pictures folder]
 import { chromium, devices, fieldDist, gameIn, openPage, serveDist } from './serve.mjs';
 
@@ -35,7 +35,7 @@ async function run(device) {
     await page.waitForTimeout(250);
   };
   const shot = (name) => shots && page.screenshot({ path: `${shots}/teachai-${device}-${name}.png`.replace(/ /g, '-') });
-  // What Teach the AI saved before v4.91: how often, as a number, and a shot whose fan was never changed.
+  // What Teach the AI saved before v4.92: how often, as a number, and a shot whose fan was never changed.
   const old = () => page.evaluate(() => new Promise((done) => {
     const o = indexedDB.open('keyval-store');
     o.onsuccess = () => {

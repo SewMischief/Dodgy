@@ -192,7 +192,7 @@ async function planBreakout(layoutId: string): Promise<Breakout | null> {
 }
 
 /**
- * Until v4.91, Teach the AI kept how often the bots run one, as a number, and showed each of its shots as a wide fan unless
+ * Until v4.92, Teach the AI kept how often the bots run one, as a number, and showed each of its shots as a wide fan unless
  * it had been made narrower or wider. Those still run, and keep their fans.
  */
 function fromTeach(b: Breakout): Breakout {
