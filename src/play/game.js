@@ -683,13 +683,16 @@ function pmove(e){if(S.lt&&S.lt.id===e.pointerId){leanMove(e);return}const o=S.m
    a flick up and off, from a crouch or from flat, raises you one step, and a snap straight across the stick (a juke) has to be quicker still. The stick itself stays put. After a dive your thumb does nothing until you move it again, so you don't crawl backward.
    After a slide it does the same, so you stay on a knee. Let it spring back first, and a full push stands you up (human). */
 const UPMS=220;function flickUp(o,t){const quick=o.up&&t-o.up[0]<UPMS;o.up=null;if(!quick)return;S.move={k:'rise'};o.tr=[];o.wait=t+350;o.rest=P[0].prone?[o.x,o.y]:null;o.slow=P[0].prone}
-function flickOff(o,t){const p=P[0],f=o.off;if(!f||t-f[0]>=UPMS||o.held||S.move||phase!=='live'||p.out||p.prone||S.fly>0||busyNow(p)||p.low&&bunkerBy(p)||tilt.on&&tilt.lean)return;S.move={k:f[1],a:view.yaw+f[2]};o.far=99}
+function flickOff(o,t){const p=P[0];if(o.easy&&t-o.easy[0]<150&&p.low&&!p.prone&&!o.held&&!S.move&&phase==='live'&&!p.out&&S.fly<=0&&!busyNow(p)){S.move=slideTo(view.yaw+o.easy[1],Math.atan2(p.vy,p.vx),hyp(p.vx,p.vy));o.far=99;return}
+ const f=o.off;if(!f||t-f[0]>=UPMS||o.held||S.move||phase!=='live'||p.out||p.prone||S.fly>0||busyNow(p)||p.low&&bunkerBy(p)||tilt.on&&tilt.lean)return;S.move={k:f[1],a:view.yaw+f[2]};o.far=99}
 function flick(o,t){const p=P[0];if(o.held)return true;if(o.up){if(t-o.up[0]>=UPMS)o.up=null;else{o.up[1]=Math.min(o.up[1],o.y-o.oy);if(o.y-o.oy-o.up[1]>stickR*.45)flickUp(o,t);return false}}const L=o.tr||(o.tr=[]);const z=L[L.length-1];
  // a resting thumb sends nothing, so it was still there until just now (unless the picture itself hung)
  if(z&&t-z[2]>40&&t-lt<45)L.push([z[0],z[1],t-16]);L.push([o.x,o.y,t]);while(L.length>2&&t-L[0][2]>95)L.shift();
  if(phase!=='live'||p.out||S.fly>0||p.lead||p.dive>0||p.slide>0&&(p.low&&!p.can||o.did)||p.glide>0)return false;if(t<(o.wait||0)){if(o.rest)o.rest=[o.x,o.y];return false}const sp=hyp(p.vx,p.vy),still=(sp<4||S.moved<.12)&&!(p.cut>0);if(L.length<2)return false;
  // the fastest stretch ending now
  const hx=o.x-o.ox,hy=o.y-o.oy;if(hyp(hx,hy)>stickR*.4&&!(o.from&&t-o.from[2]<170&&hx*o.from[0]+hy*o.from[1]<0))o.from=[hx,hy,t]; // the side the thumb was last held out on
+ // Crouched and already moving, a softer snap farther out the same way slides you too, once your thumb comes off, so it's easy to go from one bunker to the next (Goldy, Dec 30).
+ if(p.low&&!p.prone&&S.moved>=.2&&!(S.slid>0&&o.did))for(const q of L){const u=q[0]-o.ox,v=q[1]-o.oy,X=o.x-q[0],Y=o.y-q[1],g=hyp(u,v),d=hyp(X,Y);if(g>stickR*.4&&d>stickR*.5&&(X*u+Y*v)/(g*d)>.7&&Math.abs(Y)<=Math.abs(X)*1.1){o.easy=[t,Math.atan2(X,-Y)];break}}
  let x=0,y=0,ok=false;for(const q of L){let X=o.x-q[0],Y=o.y-q[1];{const u=q[0]-o.ox,v=q[1]-o.oy,g=hyp(u,v),m=stickR*1.25;if(g>m&&X*u+Y*v<0){const e=Math.min(1,m/(hyp(hx,hy)||1));X=hx*e-u*m/g;Y=hy*e-v*m/g}} // coming back from far past the ring counts from the ring
   const d=hyp(X,Y),F=o.from,across=F&&t-F[2]<170&&(X*F[0]+Y*F[1])/(d*hyp(F[0],F[1])||1)<-.7&&!(Y>Math.abs(X)&&sp>=15);if(d>stickR*(across?1.2:.72)&&d/Math.max(8,t-q[2])>stickR*(across?.02:.0125)){x=X;y=Y;ok=true;break}}if(!ok)return false;
  const a=Math.atan2(p.vy,p.vx),down=y>Math.abs(x)*1.1,up=-y>Math.abs(x)*1.1;

@@ -33,5 +33,17 @@ for(const x of[.2,.35])for(const[a,b]of[[1,0],[0,-1]]){at();down();to(a*x,b*x,10
 for(const push of[.4,.5,.7,1])for(const ms of[150,250,400])for(const more of[.8,1]){at();const y=me().y;down();to(push,0,50);wait(Math.round(ms/16.7));to(push+more,0,50);let k='nothing';for(let i=0;i<4;i++){wait(1);if(st()==='slide')k='slide'}up();wait(110);const n='push '+push+' for '+ms+' ms, then flick '+more+' more';if(push>=.7&&ms>=250)ok(n,k==='slide'&&me().y-y>6,k+', '+(me().y-y).toFixed(1)+' ft');else o[n]=k+', '+(me().y-y).toFixed(1)+' ft'}
 for(const rest of[2,8]){at();const y=me().y;down();to(1,0,80);wait(15);to(0,0,60);wait(rest);to(1.2,0,60);let k='nothing';for(let i=0;i<4;i++){wait(1);if(st()==='slide')k='slide'}up();wait(110);o['push, back, and flick, '+rest]=k+', '+(me().y-y).toFixed(1)+' ft'}
 {at();const y=me().y;down();now+=80;up();wait(6);down();to(1.2,0,50);wait(1);up();wait(1);const k=st();wait(110);ok('tap to stand, then flick and off',k==='slide'&&me().y-y>6,k+', '+(me().y-y).toFixed(1)+' ft')}`)],
+// The same move with a thumb that speeds up and slows down, and wobbles: push that way, snap farther, and lift. Dodgy asked for this (Dec 30).
+['_bunker to bunker, by thumb',F(`let seed=7;const rnd1=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd1();
+const cover=()=>{go(true);const b=place('dorito',82,60,0,false);B.push(b);for(let i=0;i<occ.length;i++)occ[i]=1;const e=Math.min(...b.p.map(v=>v[0]));Object.assign(me(),{x:e-RAD-.3,y:60,low:true,st:1,rest:1,stay:false});wait(3)};
+const glide=(x,y,ms)=>{const n=Math.max(1,Math.round(ms/16.67)),a=mx,b=my;for(let i=1;i<=n;i++){const k=i/n,e=k*k*(3-2*k);now+=1000/60;lt=now-8;mx=a+(X+x*R-a)*e+rr(-1,1);my=b+(Y+y*R-b)*e+rr(-1,1);pmove(ev('pointermove',mx,my));tick(1/60)}};
+const lifts=()=>{let k=0;for(let i=0;i<4;i++){wait(1);if(st()==='slide')k=1}return k},N=40,tryIt=f=>{let k=0;for(let i=0;i<N;i++){cover();down();f(i%2?1:-1);k+=lifts()}return k};
+for(const ms of[50,70,90,120]){const k=tryIt(s=>{const p=rr(.5,.8),y=rr(-.15,.15);glide(s*p,y,rr(60,120));wait(Math.round(rr(13,24)));glide(s*(p+rr(.65,.9)),y+rr(-.15,.15),ms);wait(Math.round(rr(0,3)));up()});ok('snap in '+ms+' ms',k>=N*.95,k+' of '+N+' slide')}
+const never=(n,most,f)=>{const k=tryIt(f);ok(n,k<=most,k+' of '+N+' slide')};
+never('one jab, and off',0,s=>{glide(s*rr(.8,1.3),rr(-.2,.2),70);wait(Math.round(rr(0,6)));up()});
+never('push, and spring back',0,s=>{glide(s*rr(.7,1.1),0,90);wait(20);glide(0,0,rr(50,90));up()});
+never('push harder, hold, and off',0,s=>{glide(s*.5,0,90);wait(18);glide(s*1.1,0,90);wait(14);up()});
+never('push harder slowly, and off',0,s=>{glide(s*.5,0,90);wait(18);glide(s*1.1,0,300);up()});
+never('push, then ease up or back',0,s=>{glide(s*.6,0,90);wait(18);glide(s*.6,s*.7,90);up()})`)],
 // farther the faster you're going, with no step in it, and never at full speed at once
 ['_by speed',F(`const was={};for(const k of['dive','slide'])for(let sp=0;sp<=28;sp+=1){go(false);const q=me();q.x=30;q.vx=sp;step(q,{mx:0,my:0,go:0,aim:0,lean:0,duck:false,dive:k==='dive',slide:k==='slide'?0:null},1/60);const first=hyp(q.vx,q.vy);let n=1;while(n++<200&&(q.lead||hyp(q.vx,q.vy)>.3))step(q,{mx:0,my:0,aim:0,lean:0,duck:false,slide:null},1/60);const d=q.x-30;if(sp%4===0)o[k+' at '+sp]=d.toFixed(1)+' ft in '+(n/60).toFixed(2)+' s';if(was[k]&&(d<was[k]-.6||d>was[k]+1.3))bad.push(k+' at '+sp+': '+d.toFixed(1)+' after '+was[k].toFixed(1));if(!sp&&first>4)bad.push(k+' starts at '+first.toFixed(1)+' ft/s');was[k]=d}`)]];
