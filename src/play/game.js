@@ -896,7 +896,7 @@ function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<
 function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.tx-p.lx,p.ty-p.ly)<.8&&p.hop>0;let to=0;
  if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1){const R=REACH[p.st];to=ease(clamp((R-room(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6)))/.3,0,1))}
  const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
- if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||p.hk===3||p.hk===2&&h.rl||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
+ if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
  if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
 function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
