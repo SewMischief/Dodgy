@@ -72,7 +72,7 @@ function label(jersey: 'A' | 'B', name: string, number: string) {
 // ---- how the picture is lit
 const glsl = (v: number[]) => `vec4(${v.map((n, i) => (n / SIZE[i % 2]).toFixed(6)).join()})`;
 const HEAD = 'uniform sampler2D label;uniform vec3 kit,skin,wrap;uniform vec4 hit;varying vec2 vTag;varying vec3 vRest;\n';
-const DYE = 'diffuseColor.rgb*=mix(vec3(1.),kit,sampledDiffuseColor.a);diffuseColor.a=1.;';
+const DYE = 'diffuseColor.rgb*=mix(vec3(1.),kit,sampledDiffuseColor.a);diffuseColor.a=opacity;';
 // one look at the shade, roughness, and metal picture does for all three. A player who's out wears the paint that got them, on the chest
 const INK = `vec4 orm=texture2D(aoMap,vAoMapUv);{float q=vTag.x*16.,z=floor(q*.5);vec2 l=vec2(q-z*2.-.5,vTag.y*3.-1.),dx=dFdx(l),dy=dFdy(l),c=step(0.,l)*step(l,vec2(1.));if(z>3.5)diffuseColor.rgb*=z==4.?skin:z==5.?wrap:vec3(1.);
 else if(z>.5&&c.x*c.y>0.){vec4 r=z<1.5?${glsl(BACK)}:z<2.5?${glsl(HOP)}:${glsl(ARM)},i=textureGrad(label,r.xy+l*r.zw,dx*r.zw,dy*r.zw);diffuseColor.rgb=mix(diffuseColor.rgb,pow(i.rgb/max(i.a,.004),vec3(2.2))*(.42+.58*orm.r),i.a);}}
@@ -96,7 +96,7 @@ function wear(base: Look, dyed: boolean, kit: string, who: number, tag: THREE.Te
     Object.assign(s.uniforms, own);
     s.vertexShader = 'attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
     for (const [k, v] of Object.entries(BEND)) s.vertexShader = s.vertexShader.replace(`#include <${k}>`, `#ifdef USE_SKINNING\n${v}\n#endif`);
-    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <map_fragment>', '#include <map_fragment>\n' + DYE + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE)
+    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <map_fragment>', '#include <map_fragment>\n' + DYE + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE).replace('#include <opaque_fragment>', 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);') // so your own marker can turn see-through on the same shader
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*orm.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*orm.b;');
   };
   m.customProgramCacheKey = () => 'player'; // one shader for everyone, your own arms, and the pod: a phone needs a while to get each one ready
