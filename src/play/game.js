@@ -32,13 +32,13 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick up to dive, or down to lie down,
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
-const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',pracUs:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,keys:{},v:3};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,xh:1,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',pracUs:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,keys:{},v:3};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
    each way; premium here is .28, and standard .41. The bouncing is a guess. Opps and teammates shoot AIPAINT, which none of this changes. */
 const PAINT=[{n:'Practice',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Standard',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.55,t:'Breaks the easiest, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
-let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];if(!(o.v>=2))opt.help=0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;opt.vs=Math.abs(opt.vs);if(!(o.v>=3)&&opt.vs===1.8)opt.vs=DEF.vs;opt.v=3;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4)}catch(e){}
+let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];if(!(o.v>=2))opt.help=0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=1;opt.vs=Math.abs(opt.vs);if(!(o.v>=3)&&opt.vs===1.8)opt.vs=DEF.vs;opt.v=3;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4)}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
@@ -150,7 +150,10 @@ function snapLean(p,c,want,mag,dt){const A=p.ai,still=hyp(p.vx,p.vy)<=10&&p.dive
  // seen while tucked in, and they had to lean to shoot back: that's a snap like any other, not a twitch
  if(out&&A.ex>0&&A.peek<=0){A.ex=A.hide=0;A.peek=rnd(.62,.32)}}
 // You: same idea, but once you are out on one side you stay on it while it still works
-const SIDE=.66; // how far the marker sits to your shooting side: at the shoulder (Goldy, Dec 29)
+const SIDE=.66; // how far the marker sits to your shooting side: at the shoulder (Goldy, Dec 29). What fits past a bunker's edge goes by this
+/* The hold (Goldy, Dec 30): the back of the tank sits in the pocket of your shoulder, the marker tilts inward so less of the hopper shows, and you look over
+   the top of it, down the barrel. That tilt brings the barrel in from the shoulder, almost under your eye: BORE is how far to the side it ends up. */
+const INWARD=35*DEG,BORE=.36,bore=p=>handOf(p)*lerp(BORE,1,p.cr||0); // cross-handed, the roll swings the barrel out instead
 const CE=[5.35,3.4,1.45],CG=[5.15,3.2,1.25]; // your eye and marker heights: standing, ducked, lying down
 function setPeek(p,a){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx=p.ty=0;p.pop=-1;return}const r=p.low?p.rest:0,ok=(l,st)=>{const x=p.x-Math.sin(a)*l,y=p.y+Math.cos(a)*l;return!(l&&solid(x,y,.3,1))&&gunClear(x,y,CG[st],a)&&gunClear(x,y,CE[st],a)},put=(l,st)=>{p.pl=l;p.tx=-Math.sin(a)*l;p.ty=Math.cos(a)*l;p.pop=st===r?-1:st;p.pst=st;return true};
  if(p.pst!=null&&(p.pst<=r)&&ok(p.pl,p.pst))return put(p.pl,p.pst);
@@ -281,10 +284,10 @@ function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.o
  else launch(p,view.yaw,view.pitch,p.ez)}
 // paint leaves along the barrel and carries the shooter's own running speed, like the real thing. Nothing steers it after that.
 function launch(p,a,b,z){const pt=p.ai?AIPAINT:PAINT[opt.ptype],s=p.m.spread*DEG*.45*(1+hyp(p.vx,p.vy)*.03)*pt.sp,v=vel(p)*(1+gauss()*.008);a+=gauss()*s;b+=gauss()*s;const x=px(p),y=py(p),h=Math.cos(b),cx=Math.cos(a)*h,cy=Math.sin(a)*h,cz=Math.sin(b);
- balls.push({x:x+cx*1.1,y:y+cy*1.1,z:z+cz*1.1,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,b:0,off:p.ai||third()&&tpK>.4?[-Math.sin(a)*SIDE*handOf(p),Math.cos(a)*SIDE*handOf(p),p.ai?0:-.35]:muzzle(),tr:[x+cx,y+cy,z+cz]});sfx('shot',x,y,p.i)}
+ balls.push({x:x+cx*1.1,y:y+cy*1.1,z:z+cz*1.1,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,b:0,off:p.ai||third()&&tpK>.4?[-Math.sin(a)*bore(p),Math.cos(a)*bore(p),p.ai?0:-.25]:muzzle(),tr:[x+cx,y+cy,z+cz]});sfx('shot',x,y,p.i)}
 // Paint breaks when it hits hard. Under about 100 ft per second, a long way out, a lot of it bounces.
 // Fast paint covers most of a foot between checks, so the whole path in between is checked against bunkers, every couple of inches
-function through(x0,y0,z0,x,y,z){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b)return{b,x:X,y:Y,z:Z}}return null}
+function through(x0,y0,z0,x,y,z,skip){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b&&!(skip&&skip.includes(b)))return{b,x:X,y:Y,z:Z}}return null}
 const bounces=b=>{const v=hyp(b.vx,b.vy,b.vz);return(v>190?.02:v>130?.05:v>100?.12:.4)*b.bn};
 function stepBalls(dt){const n=6,h=dt/n;for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.tr=[b.x,b.y,b.z];whizz(b);let dead=false;for(let j=0;j<n&&!dead;j++){const v=hyp(b.vx,b.vy,b.vz),k=1-KD*v*h;b.vx*=k;b.vy*=k;b.vz=b.vz*k-G*h;const ax=b.x,ay=b.y,az=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
   const W=through(ax,ay,az,b.x,b.y,b.z);if(W){b.x=W.x;b.y=W.y;b.z=W.z}
@@ -693,13 +696,20 @@ function aimHelp(p,dt){S.lookT+=dt;S.slow=1;const h=opt.help;if(!h||p.out){S.hol
    S.slow=off(o)<o.w+cone?[1,.6,.42][h]:.8;H.d=o.d}
   H.yaw=o.ay;H.pitch=o.ap}
  if(!S.hold&&S.lookT<.12){let b=null,bo=1e9;for(const e of P)if(e.side&&!e.out){const o=toOpp(p,e),f=off(o);if(f<o.w+cone&&f<bo&&eyeSees(p,e)){b={i:e.i,yaw:o.ay,pitch:o.ap,d:o.d,lost:0};bo=f}}S.hold=b}}
-// Flies a pretend shot with the real physics and says where it lands. Next to an opponent in view, it stops at their distance,
-// so the crosshair knows if a shot would hit them.
-function landing(p){let ref=1e9;{let bo=7*DEG;for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]){const o=toOpp(p,e),f=Math.abs(adiff(o.yaw,view.yaw));if(f<bo&&Math.abs(o.pitch-view.pitch)<8*DEG){bo=f;ref=o.d}}}
+// Flies a pretend shot with the real physics and says where it lands. With aim help on, next to an opponent in view, it stops at their distance.
+// With it off, opponents only count when the paint would really hit them (Goldy, Dec 31: "Off means off.").
+// past: look past your own bunker, and only say it's in the way (near). So the crosshair is already where you're aiming before you lean out
+// (Goldy, Dec 31: sliding out "doesnt change where i was aiming"). An opponent you can't see never counts, or the crosshair would give them away.
+function landing(p,past){const own=[],is=o=>({...o,near:own.length>0});let ref=1e9;if(opt.help){let bo=7*DEG;for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]){const o=toOpp(p,e),f=Math.abs(adiff(o.yaw,view.yaw));if(f<bo&&Math.abs(o.pitch-view.pitch)<8*DEG){bo=f;ref=o.d}}}
  const V=vel(p),c=Math.cos(view.pitch),X=px(p),Y=py(p),h=1/180;let x=X,y=Y,z=p.ez,vx=Math.cos(view.yaw)*c*V+p.vx,vy=Math.sin(view.yaw)*c*V+p.vy,vz=Math.sin(view.pitch)*V,t=0,d=0;
- for(let i=0;i<360;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;const w=through(ax,ay,az,x,y,z);if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return{x,y,z:0,d,k:'turf'};
-   for(const e of P)if(e.side&&!e.out&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return{x,y,z,d,k:'opp',e};if(w)return{x,y,z,d,k:'bunker'}}
-  if(d>=ref+1.5)return{x,y,z,d,k:'past'}}return{x,y,z,d,k:'none'}}
+ for(let i=0;i<1800;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;let w=az>16?null:through(ax,ay,az,x,y,z,own);if(past&&w&&hyp(w.x-X,w.y-Y)<5.5){own.push(w.b);w=through(ax,ay,az,x,y,z,own)}if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return is({x,y,z:0,d,k:'turf'});
+   for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return is({x,y,z,d,k:'opp',e});if(w)return is({x,y,z,d,k:'bunker'})}
+  if(d>=ref+1.5)return is({x,y,z,d,k:'past'})}return is({x,y,z,d,k:'none'})}
+// Leaning only changes where you fire from, so while your own bunker is in the way, the crosshair keeps the spot it had when you were last out,
+// for as long as you haven't really moved or turned. Snapping in and out, it stays put.
+let kept=null;function aimed(p){const u=landing(p,true),X=px(p),Y=py(p),[a,b]=[view.yaw,view.pitch];if(!u.near){kept={i:p.i,X,Y,a,b,dx:u.x-X,dy:u.y-Y,dz:u.z-p.ez,ez:p.ez,d:u.d,k:u.k};return u}
+ const o=kept;if(!o||o.i!==p.i||hyp(X-o.X,Y-o.Y)>6||hyp(adiff(a,o.a),b-o.b)>3*DEG||Math.abs(p.ez-o.ez)>.6)return u;
+ const c=Math.cos(a-o.a),n=Math.sin(a-o.a);return{x:X+o.dx*c-o.dy*n,y:Y+o.dx*n+o.dy*c,z:Math.max(0,p.ez+o.dz+(b-o.b)*o.d),d:o.d,k:o.k==='none'?'none':'bunker',near:true}}
 const LEANGO=.6;
 function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!p.low||p.can);const mv=up?null:S.move;if(!up)S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false,tip:false},tapped=S.dive;S.dive=S.rel=false;
  if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
@@ -998,7 +1008,7 @@ const HOLDM=HOLDS.map(h=>[1,-1].map(q=>new THREE.Matrix4().makeRotationFromEuler
 const GUNPTS=[[1.83,.05],[.9,.05],[.2,.55],[0,0],[-1,-.5]].map(v=>new THREE.Vector3(v[0],v[1],0)),HELD=HOLDM.map(m=>m.map(h=>GUNPTS.map(v=>v.clone().applyMatrix4(h).toArray()))),COLLAR=[[.07,5],[.2,3.3]];
 const REACH=[3.3,3.7,3.9]; // from your middle to the tip of the barrel, held out
 // is anything in the way of the marker, held out at your shoulder and pointed up or down by pi? Cross-handed it's rolled, so its hopper sticks out one side and its tank the other. more is extra room to want, ahead and all around
-function tight(p,x,y,pi,more){const c=Math.cos(p.a),s=Math.sin(p.a),z=gunZ(p),t=Math.tan(pi),R=REACH[p.st]+more*2,h=handOf(p),row=(w,d,R)=>{const o=SIDE*h+w,X=x-s*o,Y=y+c*o;for(;d<R;d+=.15)if(solid(X+c*d,Y+s*d,z+t*d+.1-more)||solid(X+c*d,Y+s*d,z+t*d-.25-more))return true;return false};
+function tight(p,x,y,pi,more){const c=Math.cos(p.a),s=Math.sin(p.a),z=gunZ(p),t=Math.tan(pi),R=REACH[p.st]+more*2,h=handOf(p),row=(w,d,R)=>{const o=lerp(BORE,SIDE,p.cr||0)*h+w,X=x-s*o,Y=y+c*o;for(;d<R;d+=.15)if(solid(X+c*d,Y+s*d,z+t*d+.1-more)||solid(X+c*d,Y+s*d,z+t*d-.25-more))return true;return false};
  return row(0,.5,R)||more&&(row(-more,.5,R)||row(more,.5,R))||p.cr>.5&&(row(.6*h,.9,2.1+more)||row(-.45*h,.1,.8+more))}
 function shows(p,k){const c=Math.cos(p.a),s=Math.sin(p.a),[n,h]=COLLAR[p.st];let q=0;for(const v of HELD[k][handOf(p)>0?0:1]){const f=n+v[0],x=px(p)+c*f-s*v[2],y=py(p)+s*f+c*v[2],z=h+v[1];if(solid(x,y,z)){q+=7;continue}for(let i=-3;i<4;i++){const a=p.a+i*.35;if(sees(x,y,z,x+Math.cos(a)*50,y+Math.sin(a)*50,4.5))q++}}return q}
 function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<m){m=q;k=i}}return k}
@@ -1010,7 +1020,12 @@ function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.
  if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
 function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
-const mG=new THREE.Matrix4(),mH=new THREE.Matrix4(),eu=new THREE.Euler();
+// the back end of the tank on the marker, and the pocket of the shoulder from its joint: ahead, up, and in toward the neck
+const TANK=new THREE.Vector3(-1.05,-.42,0),POCKET=[.25,0,.08];
+// Goldy, Dec 30: "we put the nose of our masks like 1" away from the back of the marker". The nose on the mask, where it goes behind the
+// marker's body (which ends .1 ft behind the grip), and how far the neck will reach for it
+const NOSE=[.54,.12,0],CHEEK=[-.1-1/12,.04,0],CRANE=.36,vA=new THREE.Vector3(),vB=new THREE.Vector3();
+const hM=new THREE.Matrix4(),mG=new THREE.Matrix4(),mH=new THREE.Matrix4(),eu=new THREE.Euler();
 // part of the way from one place to another, turning too
 const apart=m=>{const o=[new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()];m.decompose(...o);return o},between=(a,b,k)=>{const[p,q,z]=apart(a),[P,Q]=apart(b);return new THREE.Matrix4().compose(p.lerp(P,k),q.slerp(Q,k),z)};
 // the free hand, off the marker: reaching for the ground (j of the way), pumping (k), or on its way from one to the other
@@ -1049,8 +1064,13 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out?0:(1-rise(p.up??gunUp()))*(1-fp),rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0,aim=p.out||dn>.5?0:1,yw=clamp(f.yw,-.8,.8);
  // reaching out in the air, and settling back onto the marker after landing
  const reach=air?ease(u*1.8):1-ease((f.ld-.12)/.35),brace=rel||p.out?0:air?ease((u-.1)/.5):1-ease((f.ld-.22)/.35);
- mH.makeRotationFromEuler(eu.set(rl+.2*f.hd*aim,yw,(o.pi||0)-.04*(1-fp),'XYZ')).setPosition(nk[0]+lerp(.24,.42,fp),nk[1]+lerp(.19,.16,fp),nk[2]+(rl*.25)+.14*f.hd*aim);w.place(JT.head,mH);
- const g=[nk[0]+lerp(1.02,1.15,fp)-dn*1.15+.5*reach,nk[1]-lerp(.1,-.02,fp)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0),nk[2]+lerp(SIDE,.82,dn)*f.hd];if(tw){const c=Math.cos(tw),s=Math.sin(tw),X=g[0]-nk[0],Z=g[2]-nk[2];g[0]=nk[0]+X*c+Z*s;g[2]=nk[2]+Z*c-X*s}g[0]-=.35*sky;g[1]-=.25*sky;mG.makeRotationFromEuler(eu.set(rel,yw,lerp(pi*(1-reach),CROSS.sky,sky)-(p.out?1.1:rel*.6)-.18*reach*(air?1-u:0)-dn*2.75,'XYZ')).multiply(mH.makeRotationX(CROSS.roll*(p.cr||0)*f.hd)).setPosition(...g);
+ const sd=f.sd=fresh?+!rel:f.sd+(+!rel-f.sd)*(1-Math.exp(-dt*14)),in1=p.out?0:sd*clamp(1-dn,0,1)*(1-sky)*clamp(1-reach,0,1); // in1 is how much the marker is shouldered
+ mH.makeRotationFromEuler(eu.set(rl+(.2+.18*in1)*f.hd*aim,yw,(o.pi||0)-lerp(.04,.14,in1)*(1-fp),'XYZ')).setPosition(nk[0]+lerp(.24,.42,fp)+.04*in1,nk[1]+lerp(.19,.16,fp)-.12*in1*(1-fp),nk[2]+(rl*.25)+(.14+.14*in1)*f.hd*aim);hM.copy(mH);w.place(JT.head,hM);
+ const g=[nk[0]+lerp(1.02,1.15,fp)-dn*1.15+.5*reach,nk[1]-lerp(.1,-.02,fp)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0),nk[2]+lerp(SIDE,.82,dn)*f.hd];if(tw){const c=Math.cos(tw),s=Math.sin(tw),X=g[0]-nk[0],Z=g[2]-nk[2];g[0]=nk[0]+X*c+Z*s;g[2]=nk[2]+Z*c-X*s}g[0]-=.35*sky;g[1]-=.25*sky;mG.makeRotationFromEuler(eu.set(rel,yw,lerp(pi*(1-reach),CROSS.sky,sky)-(p.out?1.1:rel*.6)-.18*reach*(air?1-u:0)-dn*2.75,'XYZ')).multiply(mH.makeRotationX(lerp(-INWARD*in1,CROSS.roll,p.cr||0)*f.hd));
+ // the back of the tank goes in the pocket of the shoulder, and the pocket turns and leans with the chest
+ if(in1>0){const C=w.mesh.skeleton.bones[JT.chest].matrix.elements,[l,m]=[0,1].map(s=>{const j=w.carry(JT.chest,SHO[s]),q=s?1:-1;return j.map((v,i)=>v+C[i]/hyp(C[0],C[1],C[2])*POCKET[0]+C[4+i]*POCKET[1]-C[8+i]*POCKET[2]*q)}),b=TANK.clone().applyMatrix4(mG).toArray(),t=mix(l,m,(f.hd+1)/2);for(let i=0;i<3;i++)g[i]=lerp(g[i],t[i]-b[i],in1)}
+ mG.setPosition(...g);
+ {const k=in1*(1-(p.cr||0))*(1-(p.tk||0))*(1-pw);if(k>0){vA.set(...CHEEK).applyMatrix4(mG).sub(vB.set(...NOSE).applyMatrix4(hM));const e=hM.elements;vA.multiplyScalar(k*Math.min(1,lerp(CRANE,.55,fp)/(vA.length()||1)));for(let i=0;i<3;i++)e[12+i]+=vA.getComponent(i);w.place(JT.head,hM)}}
  // the pumping arms, from the same recorded run: where each hand and elbow is, and the marker pointing along that forearm
  let arm=null;if(pw>.001){const at=(v,s)=>[nk[0]+v[0]*(v[0]>0?1.25:1.05)+.12,nk[1]+v[1]+.12,nk[2]+v[2]+(s===R1?.12*(s?1:-1):0)];arm=[0,1].map(s=>[at(R.elbow[s],s),at(R.hand[s],s)]);
   const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
@@ -1097,16 +1117,22 @@ function init3(){gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerP
  handS=new THREE.Scene();handC=new THREE.PerspectiveCamera(52,1,.05,20);dress();
  balls3=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({toneMapped:false}),260);balls3.frustumCulled=false;balls3.setColorAt(0,new THREE.Color());scene.add(balls3);}
 /* Your own marker, gloves, and sleeves: the same ones everyone sees on you. The pod only shows while you reload. */
-function buildHand(){if(hand){handS.remove(hand);hand.who.dispose()}hand=new THREE.Group();const w=hand.who=new Player(KIT[0],hand.looks=looks(P[0]),0,printOf(P[0]||{bid:0}),true);hand.pod=makePod();w.place(JT.gun,mG.identity());hand.add(w.mesh,hand.pod);hand.rotation.order='YXZ';handS.add(hand)}
+function buildHand(){if(hand){handS.remove(hand);hand.who.dispose()}hand=new THREE.Group();const w=hand.who=new Player(KIT[0],hand.looks=looks(P[0]),0,printOf(P[0]||{bid:0}),true);hand.pod=makePod();w.place(JT.gun,mG.identity());hand.add(w.mesh,hand.pod,hand.tube=tube(w.mesh));hand.rotation.order='YXZ';handS.add(hand)}
+/* Lined up, the marker's body hides its own barrel, and you aim by that. So the barrel is drawn once more, in the same look, only where something hides it.
+   It's the marker's own barrel: every triangle ahead of the body, close around the bore. */
+function tube(m){const g=m.geometry,at=g.getAttribute('position'),j=g.getAttribute('skinIndex'),ix=g.index,B=m.skeleton.boneInverses[JT.gun],v=new THREE.Vector3(),on=i=>{if(j.getX(i)!==JT.gun)return false;v.fromBufferAttribute(at,i).applyMatrix4(B);return v.x>.6&&v.x<2&&hyp(v.y-.0625,v.z)<.065},keep=[];
+ for(let i=0;i<ix.count;i+=3){const t=[0,1,2].map(k=>ix.getX(i+k));if(t.every(on))keep.push(...t)}
+ const G=new THREE.BufferGeometry();Object.assign(G.attributes,g.attributes);G.setIndex(keep);const M=m.material.clone();M.onBeforeCompile=m.material.onBeforeCompile;M.customProgramCacheKey=m.material.customProgramCacheKey;M.transparent=true;M.blending=THREE.NormalBlending;M.depthWrite=false;M.depthFunc=THREE.GreaterDepth;
+ const q=new THREE.SkinnedMesh(G,M);q.bind(m.skeleton,new THREE.Matrix4());q.frustumCulled=false;q.renderOrder=1;q.visible=false;return q}
 const PODM=new THREE.Matrix4(),OWNG=new THREE.Matrix4(); // OWNG turns your marker, and both hands on it, but not your shoulders
-function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT.armR,JT.foreR]],load=r>.15;w.place(JT.gun,OWNG);limb(w,...A[+R],[-1.5,-1.15,.35*q],hold(w,R,'grip',OWNG),L1,L2,-.2,-1,.6*q);
+function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT.armR,JT.foreR]],load=r>.15;w.place(JT.gun,OWNG);limb(w,...A[+R],[-1.5,-1.15-.5*lined,.35*q],hold(w,R,'grip',OWNG),L1,L2,-.2,-1,.6*q);
  // loading: the free hand tips a pod into the hopper, lid end down, with the elbow bent and out to the side
  hand.pod.visible=load;if(load){hand.pod.position.set(.3,1.12-r*.22,0);hand.pod.rotation.set(0,-1.5*q,-.3,'ZYX');hand.pod.updateMatrix();PODM.copy(hand.pod.matrix)}const SH=load?[-.75,-.2,-.9]:[-.75,-1.5+r*.9,-.95-r*.2];
  limb(w,...A[+!R],[SH[0],SH[1],SH[2]*q],load?holdPod(w,!R,PODM):hold(w,!R,'fore',OWNG),L1,L2,...(load?[.2,.8,-q]:[-.2,-1,-.8*q]))
  // that sleeve ends at the shoulder, and a bent arm would show its open end on an upright phone, so it runs on out of sight
  if(load)w.mesh.skeleton.bones[A[+!R][0]].matrix.multiply(mG.makeScale(1,2,1).setPosition(0,-L1,0))}
 function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty();placeBtns();if(ctl)ctlUI()}
-const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch;let zoomK=0,hs=1,rush=0;
+const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch;let zoomK=0,hs=1,rush=0,lined=0,bare=0,ownT=1;
 const lerp=(a,b,k)=>a+(b-a)*k;
 const EDGE=[];function edges(){const c=cam.position;for(const[o,x,z,r]of EDGE)o.visible=tpK<=0||(r?(c.x-x)*(75-x)>0:(c.z-z)*(60-z)>0)}
 function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fovs();const over=!m||phase==='done'||phase==='replay'||phase==='recap'||watch;if(!over)fov+=opt.vw;cam.clearViewOffset&&cam.clearViewOffset();let x,y,z,yaw,pitch;
@@ -1141,7 +1167,16 @@ function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=
  // face the spot the barrel line reaches far away
  const h=Math.cos(pitch)*FAR3,tx=x+Math.cos(yaw)*h-c[0],ty=y+Math.sin(yaw)*h-c[1],tz=z+Math.sin(pitch)*FAR3-c[2];return[...c,Math.atan2(ty,tx),Math.atan2(tz,hyp(tx,ty))-((tall?.15:.11)+tip3())*k*q]}
 // where the crosshair goes: the barrel line, at the distance of whatever it is on
-let xd=1/FAR3;function crosshair(me,dt){if(!third())return[W/2,H/2];const d=!cur||cur.near||cur.k==='none'?FAR3:clamp(cur.d,9,220);xd+=(1/d-xd)*(dt?1-Math.exp(-dt*22):1);const r=1/xd,h=Math.cos(view.pitch)*r,q=toScreen(px(me)+Math.cos(view.yaw)*h,py(me)+Math.sin(view.yaw)*h,me.ez+Math.sin(view.pitch)*r);return q||[W/2,H/2]}
+/* The dot, or whichever shape you pick, shows where the paint lands (Goldy, Dec 31: "the dot shows where the paintball lands, right?"): drop, your marker's
+   speed, and your own running included. It's kept as so far from the barrel line, and eased, so it doesn't jump when your aim crosses a bunker's edge. Next to an opp
+   you can see, it's where the paint is at their distance. Lobbing high, it stops short of the edge of the screen. */
+let dropAt=[0,0],dotAt=null;
+// It never moves across the screen faster than 1.5 screen heights a second on its own, so a new thing behind it is a glide, not a jump. Your thumb isn't held back.
+function lands(me,dt){const[X,Y]=crosshair(me,dt);if(cur&&cur.fresh){cur.fresh=false;const q=toScreen(cur.x,cur.y,cur.z);cur.off=q?[clamp(q[0]-X,-W*.4,W*.4),clamp(q[1]-Y,-H*.4,H*.4)]:[0,H*.4]}
+ const to=cur&&cur.off||[0,0],k=dt?1-Math.exp(-dt*22):1;dropAt=dropAt.map((v,i)=>v+(to[i]-v)*k);
+ const R=third()&&toScreen(px(me)+Math.cos(view.yaw)*Math.cos(view.pitch)*FAR3,py(me)+Math.sin(view.yaw)*Math.cos(view.pitch)*FAR3,me.ez+Math.sin(view.pitch)*FAR3)||[W/2,H/2],t=[X+dropAt[0]-R[0],Y+dropAt[1]-R[1]],m=dotAt&&dt?H*1.5*dt/Math.max(1e-6,hyp(t[0]-dotAt[0],t[1]-dotAt[1])):1;
+ dotAt=m<1?dotAt.map((v,i)=>v+(t[i]-v)*m):t;return[R[0]+dotAt[0],R[1]+dotAt[1]]}
+let xd=1/FAR3;function crosshair(me,dt){if(!third())return[W/2,H/2];const d=!cur||cur.k==='none'?FAR3:clamp(cur.d,9,220);xd+=(1/d-xd)*(dt?1-Math.exp(-dt*22):1);const r=1/xd,h=Math.cos(view.pitch)*r,q=toScreen(px(me)+Math.cos(view.yaw)*h,py(me)+Math.sin(view.yaw)*h,me.ez+Math.sin(view.pitch)*r);return q||[W/2,H/2]}
 const o3=new THREE.Object3D(),c3=new THREE.Color(),q3=new THREE.Vector3();
 function toScreen(x,y,z){q3.set(x,z,y).project(cam);return q3.z>1?null:[(q3.x+1)*W/2,(1-q3.y)*H/2]}
 function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',rc=phase==='recap',rp=phase==='replay'||rc,st=rc?recapNow():rp?rec[Math.min(rec.length-1,rep.f|0)]:null,me=P[0];setCam(dt,al);edges();if(opt.lit)litOn(m&&!rp&&phase!=='done',!dt);else if(litM)litOff();
@@ -1153,7 +1188,7 @@ function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',
  let n=0;for(const b of st?st.b:balls){if(n>=260)break;const t=drawn(b,...b.tr),w=drawn(b,b.x,b.y,b.z),dx=w[0]-t[0],dy=w[1]-t[1],dz=w[2]-t[2],l=hyp(dx,dy,dz)||1,k=rc?st.k:rp?1:al,far=rc?clamp(hyp(b.x-cam.position.x,b.y-cam.position.z,cam.position.y)/22,1.5,5):clamp(hyp(b.x-cam.position.x,b.y-cam.position.z)/32,1,3),W=rc?.06:b.o||me.ai?.056:.04; // yours is about real size, and everyone else's is 40% bigger, so you can watch it come in (Goldy, Dec 30). Both get bigger far away. Only the look: hits don't use it
   o3.position.set(t[0]+dx*k,t[2]+dz*k,t[1]+dy*k);o3.lookAt(q3.set(o3.position.x+dx,o3.position.y+dz,o3.position.z+dy));o3.scale.set(W*far,W*far,Math.min(rc?1.3:.8,.15+l*.11));o3.updateMatrix();balls3.setMatrixAt(n,o3.matrix);balls3.setColorAt(n++,c3.set(COL[b.s]))}balls3.count=n;balls3.instanceMatrix.needsUpdate=balls3.instanceColor.needsUpdate=true;
  gl.clear();if(rc)drawDark();else gl.render(scene,cam);
- const live=m&&!watch&&!rp&&phase!=='done'&&phase!=='look'&&!me.out&&S.fly<=0;if(live&&hand){drawHand(me,dt);if(!third()||tpK<=.3){gl.clearDepth();gl.render(handS,handC)}}
+ const live=m&&!watch&&!rp&&phase!=='done'&&phase!=='look'&&!me.out&&S.fly<=0;if(live&&hand){drawHand(me,dt);if(!third()||tpK<=.3)drawOwn()}
  overlay(dt,live);if(rc)recapMarks(st)}
 /* ---------- the replay when you get hit ---------- */
 // pulls back from your eyes to the whole field, then moves in on you and whoever shot you for the slow part
@@ -1177,10 +1212,23 @@ function recapMarks(st){const c=g2,r=recap,on=ease(r.t/RCP.zoom*1.4-.4),big=Math
 // 0 to 1 becomes a swing: up off the box, a touch past the line, then settled on it
 const rise=u=>{if(u>=1)return 1;const k=Math.min(1,u/.68),e=1-(1-k)*(1-k);return e*1.05-(u>.68?.05*(u-.68)/.32:0)};
 function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
- hs+=(handOf(p)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);{const u=skyward(p);OWNG.makeRotationFromEuler(eu.set(CROSS.roll*p.cr*hs,0,CROSS.sky*u,'ZXY')).setPosition(-.1*u,-.15*u,0)}
+ hs+=(handOf(p)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);{const u=skyward(p);ownT+=((p.rl>0?0:1)-ownT)*(1-Math.exp(-dt*14));OWNG.makeRotationFromEuler(eu.set(lerp(-INWARD*ownT*(1-u)*(1-(p.tk||0)),CROSS.roll,p.cr)*hs,0,CROSS.sky*u,'ZXY')).setPosition(-.1*u,-.15*u,0)}
  {const d=1-rise(viewUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}} // down on the start box, and coming up
  {const H=p.rl>0?[0,0,0,0,0]:HOLDS[p.hk||0].own,k=(p.tk||0)*(1-skyward(p)),e=k&&hand.own?1-Math.exp(-dt*13):1;hand.own=H.map((v,i)=>lerp(hand.own?hand.own[i]:v,v,e));if(k){const[x,y,c,a,b]=hand.own;hand.position.x+=x*k*hs;hand.position.y+=y*k;hand.position.z+=c*k;hand.rotation.y+=a*k*hs;hand.rotation.z+=b*k}} // tucked in behind a bunker. Loading already brings it in close
- holdOwn(r)}
+ /* Shooting brings your eye over the top of the marker, down the barrel, and turns the marker a bit see-through (Goldy, Dec 30). It eases back
+    to the open view half a second after your last shot, so running keeps it. */
+ {const on=p.rl<=0&&p.dive<=0&&p.slide<=0&&!p.sw&&viewUp()>=1&&(T-p.lastFire<.5||firing()&&p.hop>0);lined+=(+on-lined)*(1-Math.exp(-dt*(on?11.4:7)));if(lined<.002)lined=0;
+  const k=ease(lined)*(1-skyward(p))*(1-(p.tk||0));handC.fov=lerp(tall?66:52,fovs()+opt.vw,k);handC.updateProjectionMatrix();
+  if(k){const q=hand.scale.x,v=LEVEL.set(0,.0625,0).applyMatrix4(OWNG),h=hand.position,R=hand.rotation;h.set(lerp(h.x,-v.z*q,k),lerp(h.y,(-OVER-v.y)*q,k),lerp(h.z,-BEHIND*q+kick*.03,k));R.set(R.x*(1-k),lerp(R.y,HP,k),R.z*(1-k)+(LIFT+kick*.008)*k)}
+  const m=hand.who.mesh.material;bare=k;m.opacity=lerp(1,SEEN,k);m.transparent=hand.tube.visible=k>0;m.blending=k>0?THREE.NormalBlending:THREE.NoBlending;hand.tube.material.opacity=SEEN*k}
+ holdOwn(r);
+ // Lined up, your own arms are right against your face: they shrink away, so there's less to draw, and more of the field to see
+ if(bare){const e=Math.max(1e-4,1-bare);mH.makeScale(e,e,e);for(const j of[JT.armL,JT.foreL,JT.handL,JT.armR,JT.foreR,JT.handR])hand.who.mesh.skeleton.bones[j].matrix.multiply(mH)}}
+// your eye when the marker's lined up, in feet: over the barrel, and behind the grip (the mask's nose is 1 inch off the back of the marker, and your eye is 3 inches behind that). SEEN is how solid all of it looks then (Goldy, Dec 31: "40% for all").
+// LIFT tips it up, so the barrel's tip covers where paint lands: within half a foot out to 60 ft, and about a foot low at 100. Level, paint lands 3 ft over the tip at 60 ft
+const OVER=.16,BEHIND=.44,SEEN=.4,LIFT=3.3*DEG,LEVEL=new THREE.Vector3();
+// See-through, only the nearest side of the marker is drawn, or you'd see its insides: its depth goes in first, with no color. The same drawing style does both, so there's no new one to get ready (opacity under 0 tells it to skip the light)
+function drawOwn(){gl.clearDepth();const m=hand.who.mesh.material,solid=m.opacity,only=on=>{m.opacity=on?-1:solid;m.colorWrite=!on;m.polygonOffset=on;m.polygonOffsetFactor=+on;m.polygonOffsetUnits=4*on;hand.tube.visible=!on};if(m.transparent){only(true);gl.render(handS,handC);only(false)}gl.render(handS,handC)}
 
 // where the barrel tip shows on screen, so your paint is drawn leaving it and joining the crosshair line by 30 ft
 const TIP=new THREE.Vector3();function muzzle(){if(!hand)return null;hand.updateMatrixWorld();TIP.set(1.87,.07,0).applyMatrix4(OWNG).applyMatrix4(hand.matrixWorld).project(handC);const k=Math.tan(cam.fov*DEG/2)*3,r=TIP.x*k*cam.aspect,u=TIP.y*k,a=view.yaw;return[-Math.sin(a)*r+Math.sin(view.pitch)*-Math.cos(a)*u,Math.cos(a)*r-Math.sin(view.pitch)*Math.sin(a)*u,Math.cos(view.pitch)*u]}
@@ -1190,7 +1238,7 @@ const drawn=(b,x,y,z)=>{const f=b.off?Math.max(0,1-hyp(x-b.ox,y-b.oy)/30):0;retu
 const badge=(c,t,x,y,col,ink='#0b1a11')=>{c.font='800 14px '+FF;c.textAlign='center';const w=c.measureText(t).width+16;c.fillStyle=INK;c.beginPath();c.roundRect(x-w/2-2,y-14,w+4,28,9);c.fill();c.fillStyle=col;c.beginPath();c.roundRect(x-w/2,y-12,w,24,7);c.fill();c.fillStyle=ink;c.fillText(t,x,y+5)};
 /* "Out!", "Long ball!", and the like float over whoever they're about. They keep clear of your crosshair, the score, the big
    message, and each other. Your own hits get the spot first, and a word with no room is left out. */
-function words(c,aim){const L=fx.filter(f=>f.k==='txt');if(!L.length)return[];const used=[[aim[0]-50,aim[1]-50,aim[0]+(cur&&cur.k==='opp'?84:50),aim[1]+50],[W/2-115,0,W/2+115,50]],m=$('msg'),out=[];
+function words(c,aim){const L=fx.filter(f=>f.k==='txt');if(!L.length)return[];const used=[[aim[0]-50,aim[1]-50,aim[0]+(cur&&cur.k==='opp'&&!cur.near?84:50),aim[1]+50],[W/2-115,0,W/2+115,50]],m=$('msg'),out=[];
  if(m.firstChild){const r=document.createRange();r.selectNodeContents(m);const b=r.getBoundingClientRect();if(b.width)used.push([b.left-6,b.top-4,b.right+6,b.bottom+4])}
  c.textAlign='center';c.font='800 19px '+FF;c.lineWidth=5;
  for(const f of L.sort((a,b)=>!!b.me-!!a.me)){const q=toScreen(f.x,f.y,f.z||6);if(!q||q[0]<0||q[0]>W)continue;const w=c.measureText(f.s).width/2+5,x=clamp(q[0],w,W-w),y0=q[1]-14+f.t*16;
@@ -1204,11 +1252,12 @@ function overlay(dt,live){const c=g2,me=P[0];c.setTransform(c.dpr,0,0,c.dpr,0,0)
  let aimAt=[W/2,H/2];
  if(watch&&phase!=='replay'&&phase!=='done')for(const p of P){if(p.gone||p.out)continue;const q=toScreen(p.x,p.y,HT[p.st]+3);if(q)badge(c,p.nick,q[0],q[1]-10,COL[p.side])}
  else if(phase==='live'||phase==='count')for(const e of P){if(e===me||e.out||me.out||S.fly>0)continue;if(e.side?!(opt.marks&&me.eyes[e.i]):opt.size<2)continue;const q=toScreen(px(e),py(e),HT[e.st]+1.1);if(!q||q[0]<0||q[0]>W)continue;c.globalAlpha=e.side?1:.75;c.fillStyle=COL[e.side];c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(q[0]-6,q[1]-9);c.lineTo(q[0]+6,q[1]-9);c.lineTo(q[0],q[1]-1);c.closePath();c.stroke();c.fill();c.globalAlpha=1}
- if(live&&phase==='live'){curT-=dt;if(curT<=0){curT=.03;cur=landing(me);cur.near=cur.k==='bunker'&&cur.d<5.5;}
-  // the crosshair is the barrel line. Yellow means the paint would land on an opponent, drop included.
-  // Faint means your own bunker is in the way.
-  const[X,Y]=aimAt=crosshair(me,dt),hit=cur&&cur.k==='opp',near=cur&&cur.near,sp=6+hyp(me.vx,me.vy)*.45+kick*5,l=9;c.globalAlpha=near||gunUp()<1?.4:1;for(const[w,col]of[[3.2,INK],[1.4,hit?'#ffd83a':'#fff']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(X+a*sp,Y+b*sp);c.lineTo(X+a*(sp+l),Y+b*(sp+l))}c.stroke()}
-  if(hit){const d=cur.d;c.font='800 14px '+FF;c.textAlign='left';c.lineWidth=4;c.strokeStyle=INK;c.strokeText(Math.round(d)+' ft',X+24,Y+36);c.fillStyle='#fff';c.fillText(Math.round(d)+' ft',X+24,Y+36)}c.globalAlpha=1;
+ if(live&&phase==='live'){curT-=dt;if(curT<=0){curT=.03;cur=aimed(me);cur.fresh=true;}
+  // the crosshair is where the paint lands. Yellow means the paint would land on an opponent, drop included.
+  // Faint means your own bunker is in the way. You pick its shape in Settings, or turn it off, and the distance goes with it.
+  // The dot is what you start with, and it's always white (Goldy, Dec 31): the distance beside it still says you're on an opp.
+  const[X,Y]=aimAt=lands(me,dt),near=cur&&cur.near,hit=cur&&cur.k==='opp'&&!near,sp=6+hyp(me.vx,me.vy)*.45+kick*5,l=9,xh=opt.xh;c.globalAlpha=near||gunUp()<1?.4:1;if(xh<3)for(const[w,col]of[[3.2,INK],[1.4,hit&&xh!==1?'#ffd83a':'#fff']]){c.lineWidth=w;c.strokeStyle=c.fillStyle=col;c.beginPath();if(xh)c.arc(X,Y,xh===1?1.8+w/2:sp+4,0,TAU);else for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(X+a*sp,Y+b*sp);c.lineTo(X+a*(sp+l),Y+b*(sp+l))}xh===1?c.fill():c.stroke()}
+  if(hit&&xh<3){const d=cur.d;c.font='800 14px '+FF;c.textAlign='left';c.lineWidth=4;c.strokeStyle=INK;c.strokeText(Math.round(d)+' ft',X+24,Y+36);c.fillStyle='#fff';c.fillText(Math.round(d)+' ft',X+24,Y+36)}c.globalAlpha=1;
   if(S.mark>0){S.mark-=dt*1.8;c.globalAlpha=clamp(S.mark*2,0,1);c.lineWidth=5;c.strokeStyle='#ffd83a';c.beginPath();for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){c.moveTo(X+a*13,Y+b*13);c.lineTo(X+a*25,Y+b*25)}c.stroke();c.globalAlpha=1}
   // where shots are coming from when they are off screen
   for(const e of P){if(!e.side||e.out||T-e.lastFire>.5)continue;const a=adiff(Math.atan2(e.y-me.y,e.x-me.x),view.yaw);if(Math.abs(a)<.55)continue;const r=Math.min(W,H)*.3,x=X+Math.sin(a)*r,y=Y-Math.cos(a)*r;c.save();c.translate(x,y);c.rotate(a);c.globalAlpha=1-(T-e.lastFire)*1.6;c.fillStyle=COL[1];c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(0,-13);c.lineTo(17,5);c.quadraticCurveTo(0,-3,-17,5);c.closePath();c.stroke();c.fill();c.restore()}}
@@ -1366,7 +1415,7 @@ function letGo(e){const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;ctl.drag
   const q=findRoom({...D.s,x:D.x,y:D.y},runClear(D.id,taken),D.room),k=tall?'up':'side';BT={...BT,[k]:{...BT[k],[D.id]:toPlace(...q,D.room)}}}ctlDid()}
 for(const t of['pointerup','pointercancel'])$('ctl').addEventListener(t,letGo);
 const KN=Object.values(KITS),kitSeg=()=>{const k=LAYOUTS[opt.layout].kit;return seg('kit','Bunkers',[1,2,0].map(i=>[i,KN[i]]))+(k==null?'':'<p class="nt">This field is set to '+KN[k]+' in Build.</p>')};
-const setSegs=()=>kitSeg()+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('lit','Where opps can’t see you',[[0,'Off'],[1,'Lit']])+`<div data-wall${opt.lit?'':' hidden'}>${seg('wall','Wall where danger starts',[[0,'Off'],[1,'Light'],[2,'Stripes']])}</div>`,setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+(hasMouse()?line('keys','Mouse and keyboard','data-a="keys"'):'')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
+const setSegs=()=>kitSeg()+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('xh','Crosshair',[[1,'Dot'],[0,'Cross'],[2,'Circle'],[3,'Off']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('lit','Where opps can’t see you',[[0,'Off'],[1,'Lit']])+`<div data-wall${opt.lit?'':' hidden'}>${seg('wall','Wall where danger starts',[[0,'Off'],[1,'Light'],[2,'Stripes']])}</div>`,setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+(hasMouse()?line('keys','Mouse and keyboard','data-a="keys"'):'')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');
  $('rec').innerHTML='<dl>'+[['Matches won',RC.w+' of '+RC.m],['Points won',RC.pts],['Hits',RC.hits],['Shots per hit',RC.hits?Math.round(RC.shots/RC.hits):'None'],['Longest hit',RC.long?Math.round(RC.long)+' ft':'None'],['Most hits in 60 s',RC.drill||'None'],['Distance run',(RC.run/5280).toFixed(1)+' mi']].map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')+'</dl>';const n=loadGames().length,t=loadTimes(layoutKey).length;
  $('acts').innerHTML=tile('plans','Plays','id="plans"')+(onTeach&&opt.mode==='match'?tile('runs','Breakouts','id="runs"'):'')+tile('tilt','Tilt to aim','id="tilt" aria-pressed="'+opt.tilt+'"')+(opt.mode==='practice'?tile('place','Place players','id="placeb"'):opt.mode==='drill'?opt.dk==='break'?tile('times','Your times'+(t?' ('+t+')':''),'id="timesb"'):'':n?tile('stats','Game stats ('+n+')','id="statsb"'):'');$('segs').innerHTML=seg('mode','Game',[['match','Match'],['drill','Drills'],['practice','Practice']],1)+(opt.mode==='drill'?'':seg('size','Players',[[1,'1v1'],[3,'3v3'],[5,'5v5']]))+(opt.mode==='match'?seg('race','Length',[[6,'Race to 6'],[0,'Unlimited']])+'<p class="nt">'+(opt.race?'First to 6 points, on a 15 minute game clock. If it’s tied when time runs out, the next point wins.':'Keeps playing points, and keeps score, until you stop.')+'</p>':opt.mode==='practice'?'<p class="nt">Put anyone anywhere, on both teams, and start from there. Or press Play for the usual start.</p>'+togBtn(['stayOut','Hit opps stay out until you win']):drillMenu())+seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]));
@@ -1497,7 +1546,7 @@ async function people(){await load();const p=await import('./players'),R=p.rest,
  const one=new Player(KIT[0],0,0),m=one.mesh;m.frustumCulled=false;once(()=>{handS.add(m);for(const far of[0,1,2])bothWays(one,()=>one.far(far));handS.remove(m);one.dispose()});
  once(()=>{const n=[balls3.count,paint.count];balls3.count=paint.count=1;gl.render(scene,cam);[balls3.count,paint.count]=n});
  once(()=>{if(opt.lit){litMake();litM.visible=true;if(opt.wall)wallMake();gl.render(scene,cam);litM.visible=false;if(wall3)wall3.group.visible=false}});
- await loadOwn();buildHand();once(()=>bothWays(hand.who,()=>{hand.pod.visible=true}))}
+ await loadOwn();buildHand();once(()=>{bothWays(hand.who,()=>{hand.pod.visible=true});hand.who.mesh.material.transparent=true;drawOwn()})}
 function boot(){const cover=$('load'),fail=t=>{cover.textContent=t;document.body.append(cover);onOpen(false)};try{init3()}catch(e){return fail('This browser can’t draw 3D here.')}
  loadLayout(0);menu();spawn(true);resize();draw(0,1);cover.remove();requestAnimationFrame(frame);onOpen(true);people().catch(()=>fail('The game didn’t load.'))}
 // Closing the game hands the phone its graphics memory back right away, before the 3D field opens again.
