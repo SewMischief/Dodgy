@@ -1,5 +1,4 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
-import { fogClumps } from './fogGround.ts';
 import { BODY_UP, coneOutline, hiddenPieces, type Opp, type SightBlocker } from './sight.ts';
 
 /**
@@ -34,7 +33,7 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
     if (c.width !== W) c.width = W;
     if (c.height !== H) c.height = H;
     const x = c.getContext('2d')!;
-    // The fog and lit looks (paintZone) paint on the same picture, and leave it set to add colors up.
+    // The lit look (paintLit) paints on the same picture, and leaves it set to add colors up.
     x.globalCompositeOperation = 'source-over';
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, W, H);
@@ -113,12 +112,12 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
 }
 
 /**
- * The fog and lit looks (Goldy's SH-G and SH-I): where on the field any lit opp could see you, standing as tall as you do
+ * The lit look (Goldy's SH-I): where on the field any lit opp could see you, standing as tall as you do
  * now, with your eyes `head` feet up. Same rule as the SEES YOU, HEAD, and HIDDEN markers. It isn't a picture to look at but
- * three layers in one: green = they see at least your head, red = they see your body too, blue = the fog's clumps.
- * sight3d.ts turns it into fog or lit ground. The edges are soft over 9 inches, so halfway is the exact edge.
+ * two layers in one: green = they see at least your head, red = they see your body too.
+ * litGround.ts turns it into lit ground. The edges are soft over 9 inches, so halfway is the exact edge.
  */
-export function paintZone(out: HTMLCanvasElement, list: Array<Opp & { eye: number }>, blockers: SightBlocker[], head: number) {
+export function paintLit(out: HTMLCanvasElement, list: Array<Opp & { eye: number }>, blockers: SightBlocker[], head: number) {
   const k = SIGHT_PX_PER_FT;
   const W = FIELD_LENGTH * k;
   const H = FIELD_WIDTH * k;
@@ -128,7 +127,8 @@ export function paintZone(out: HTMLCanvasElement, list: Array<Opp & { eye: numbe
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.globalCompositeOperation = 'source-over';
   x.globalAlpha = 1;
-  x.drawImage(fogClumps(W, H), 0, 0);
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, W, H);
   const one = document.createElement('canvas');
   one.width = W;
   one.height = H;

@@ -60,7 +60,7 @@ import OppPanel, { type OppLook } from './OppPanel';
 import { freeColor, type Opp } from '../lib/sight';
 import { loadOpps, saveOpps, MAX_OPPS } from '../lib/oppStore';
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
-import { paintSight, paintZone } from '../lib/sightPaint';
+import { paintSight, paintLit } from '../lib/sightPaint';
 import { placedOutline } from '../lib/library';
 import { Ic } from '../lib/lineIcons';
 
@@ -317,7 +317,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const oppFn = useRef<{ pick: (id: string | null) => void; move: (id: string, x: number, y: number, final: boolean) => void }>({ pick: () => {}, move: () => {} });
   const [playerOpen, setPlayerOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
-  const [oppLook, setOppLookState] = useState(() => (localStorage.getItem('dodgy:opps:look') as OppLook | null) ?? (localStorage.getItem('dodgy:opps:simple') === '1' ? 'simple' : 'colors'));
+  const [oppLook, setOppLookState] = useState<OppLook>(() => {
+    const v = localStorage.getItem('dodgy:opps:look') ?? (localStorage.getItem('dodgy:opps:simple') === '1' ? 'simple' : 'colors');
+    return v === 'fog' ? 'lit' : (v as OppLook); // Fog was a look until Dec 30
+  });
   // The beam in the air: 0 off, or how see-through it is.
   const [beam, setBeamState] = useState(() => Number(localStorage.getItem('dodgy:opps:beam') ?? '0') || 0);
   const beamRef = useRef(beam);
@@ -363,9 +366,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     setOpps([...opps, { id: newId(), ...mySpot(), width: 90, pose: 'standing', on: true, color: freeColor(opps) }]);
   };
   // What they see, painted once per change: in the look picked for the 3D field, and always simple for the
-  // minimap (Goldy). Fog and lit ground follow how tall you stand, like the SEES YOU markers, so they paint again for that.
+  // minimap (Goldy). Lit ground follows how tall you stand, like the SEES YOU markers, so it paints again for that.
   const sightPic = useRef<{ color: HTMLCanvasElement; simple: HTMLCanvasElement } | null>(null);
-  const zoneHead = useRef(0);
+  const litHead = useRef(0);
   /** Your eyes' height as the opps judge it, to the nearest 3 inches. */
   const myHead = useRef<() => number>(() => 0);
   myHead.current = () => Math.round(Math.min(state.current.eyeTarget, myEye(settings.personHeight, 'standing', settings.ownEyes)) * 4) / 4;
@@ -373,10 +376,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const pics = (sightPic.current ??= { color: document.createElement('canvas'), simple: document.createElement('canvas') });
     const blockers = blockersOf(bunkersRef.current, library);
     const look = oppLookRef.current;
-    const zone = look === 'fog' || look === 'lit' ? look : undefined;
+    const lit = look === 'lit';
     paintSight({ simple: pics.simple, color: look === 'colors' ? pics.color : undefined }, oppRef.current, blockers);
-    if (zone && oppRef.current.some((w) => w.on)) paintZone(pics.color, oppRef.current, blockers, (zoneHead.current = myHead.current()));
-    sightRef.current?.set(oppRef.current, look === 'simple' ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: look === 'simple', paint: paintRef.current, zone });
+    if (lit && oppRef.current.some((w) => w.on)) paintLit(pics.color, oppRef.current, blockers, (litHead.current = myHead.current()));
+    sightRef.current?.set(oppRef.current, look === 'simple' ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: look === 'simple', paint: paintRef.current, lit });
     dirtyRef.current = true;
   };
   const oppKey = JSON.stringify(oppList) + oppLook + beam + '|' + paint;
@@ -1322,15 +1325,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           sight.setPlayer(me);
           dirtyRef.current = true;
         }
-        // Fog and lit ground: painted again once a change of height has settled.
+        // Lit ground: painted again once a change of height has settled.
         const l = oppLookRef.current;
         if (head !== headNow) {
           headNow = head;
           headSince = now;
         }
-        if ((l === 'fog' || l === 'lit') && head !== zoneHead.current && now - headSince > 200 && oppRef.current.some((w) => w.on)) {
-          paintZone(sightPic.current!.color, oppRef.current, blockersOf(bunkersRef.current, library), (zoneHead.current = head));
-          sight.zoneChanged();
+        if (l === 'lit' && head !== litHead.current && now - headSince > 200 && oppRef.current.some((w) => w.on)) {
+          paintLit(sightPic.current!.color, oppRef.current, blockersOf(bunkersRef.current, library), (litHead.current = head));
+          sight.litChanged();
           dirtyRef.current = true;
         }
       }

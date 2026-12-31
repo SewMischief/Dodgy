@@ -5,7 +5,7 @@ Run from the repo root after a new package lands in docs/physics-deck/:
     python3 scripts/build-deck.py
 Needs Pillow (pip install pillow). Writes public/deck/:
   slides/NN.webp   1280 px slide pictures, review frame cropped off (opened one at a time)
-  slides/NN-safe.webp   the same slide with dark = safe, for the shadow slides (from <picture>.safe.jpg)
+  slides/NN-safe.webp   the same slide with dark = safe, for the flat shadow slide (from <picture>.safe.jpg)
   thumbs/NN.webp   400 px pictures for the slide grid
   anim/<id>.mp4    each video slide's film (the slideshow plays it in place on its slide)
   deck.json        titles, slide words, talking notes, and where each film sits on its slide
@@ -70,7 +70,7 @@ def main():
         (OUT / d).mkdir(parents=True)
     text = sections((PICS / 'slide-text.md').read_text())
     notes = sections((PICS / 'talking-notes.md').read_text())
-    # The shadow slides' words and notes with dark = safe.
+    # The flat shadow slide's words and notes with dark = safe.
     text_safe = sections((PICS / 'slide-text.safe.md').read_text())
     notes_safe = sections((PICS / 'talking-notes.safe.md').read_text())
     pics = {int(re.match(r'[A-Z]+-(\d+)-', p.name).group(1)): p for p in PICS.glob('*.jpg') if not p.name.endswith('.safe.jpg')}

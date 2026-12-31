@@ -73,7 +73,7 @@ test('An opp sees a player in the open, only the head over a low bunker, and not
   assert.equal(seenState(w, EYE, [], 5, 60, 5.3), 'hidden');
 });
 
-test('Fog and lit ground agree with the markers: a spot is in the open for your head or body exactly when seesPoint says so', () => {
+test('Lit ground agrees with the markers: a spot is in the open for your head or body exactly when seesPoint says so', () => {
   let seed = 3;
   const rnd = (a: number, b: number) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
   const inside = (o: number[], x: number, y: number) => {

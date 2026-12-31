@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { toWorld } from './scene3d';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { STD_PAINT, laneFlight, type LanePoint } from '../physics/lanes';
-import { fogSheets, zoneMaterial } from './fogGround';
+import { litMaterial, litSheet } from './litGround';
 import { beamReach, inPost, seenState, type Opp, type SeenState, type SightBlocker } from './sight';
 
 /**
@@ -16,12 +16,12 @@ export interface Sight3d {
   /**
    * `ground` is the painted picture of what they see, laid on the field. `beam` also draws each lit opp's view
    * in the air as a see-through beam from their eyes (alpha = how see-through), stopped by bunkers as tall as
-   * their eyes; `white` draws it in one color for the Simple look. With `zone`, `ground` is paintZone's picture instead,
-   * shown as low black fog where they could see you, or as lit ground where they couldn't.
+   * their eyes; `white` draws it in one color for the Simple look. With `lit`, `ground` is paintLit's picture instead,
+   * shown as lit ground where they couldn't see you.
    */
-  set: (list: Array<Opp & { eye: number }>, ground: HTMLCanvasElement, opts: { blockers: SightBlocker[]; beam: number; white: boolean; paint?: number; zone?: 'fog' | 'lit' }) => void;
-  /** The fog or lit look's picture (paintZone) was painted again: show it. */
-  zoneChanged: () => void;
+  set: (list: Array<Opp & { eye: number }>, ground: HTMLCanvasElement, opts: { blockers: SightBlocker[]; beam: number; white: boolean; paint?: number; lit?: boolean }) => void;
+  /** The lit look's picture (paintLit) was painted again: show it. */
+  litChanged: () => void;
   /**
    * Where the player is (field feet, eyes `head` feet up), or null for nobody. Each opp's floating marker then
    * shows whether they can see (and so shoot) them. Cheap: call it only when the player moved.
@@ -103,23 +103,21 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
   groundMesh.renderOrder = 2;
   groundMesh.visible = false;
   group.add(groundMesh);
-  // The fog and lit looks, made the first time one is picked.
+  // The lit look, made the first time it's picked.
   let zone: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; tex: THREE.CanvasTexture } | null = null;
-  const showZone = (pic: HTMLCanvasElement, lit: boolean) => {
+  const showZone = (pic: HTMLCanvasElement) => {
     if (!zone) {
       const tex = new THREE.CanvasTexture(pic);
       tex.anisotropy = 4;
-      const mat = zoneMaterial();
+      const mat = litMaterial();
       mat.uniforms.map.value = tex;
-      const mesh = new THREE.Mesh(fogSheets(), mat);
+      const mesh = new THREE.Mesh(litSheet(), mat);
       mesh.position.y = 0.05;
       mesh.renderOrder = 2;
       group.add(mesh);
       zone = { mesh, mat, tex };
     }
     zone.tex.needsUpdate = true;
-    zone.mat.uniforms.lit.value = lit ? 1 : 0;
-    zone.mesh.geometry.setDrawRange(0, lit ? 6 : Infinity); // lit ground needs only the bottom sheet
   };
   // Shared by every post; only the colored parts get their own material.
   const poleGeo = new THREE.CylinderGeometry(0.12, 0.18, 1, 8);
@@ -241,7 +239,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
     lastBlockers = opts.blockers;
     if (opts.beam > 0) for (const w of list) if (w.on) addBeam(w, opts.beam, opts.blockers, opts.white, opts.paint ?? STD_PAINT);
     const on = list.some((w) => w.on);
-    if (opts.zone) showZone(ground, opts.zone === 'lit');
+    if (opts.lit) showZone(ground);
     else if (!groundTex || groundTex.image !== ground) {
       groundTex?.dispose();
       groundTex = new THREE.CanvasTexture(ground);
@@ -250,9 +248,9 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
       groundMat.map = groundTex;
       groundMat.needsUpdate = true;
     }
-    if (groundTex && !opts.zone) groundTex.needsUpdate = true;
-    groundMesh.visible = on && !opts.zone;
-    if (zone) zone.mesh.visible = on && !!opts.zone;
+    if (groundTex && !opts.lit) groundTex.needsUpdate = true;
+    groundMesh.visible = on && !opts.lit;
+    if (zone) zone.mesh.visible = on && !!opts.lit;
     for (const w of list) {
       const p = toWorld(w.x, w.y);
       const color = new THREE.Color(w.color);
@@ -297,7 +295,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
       set(list, ground, opts);
       judge();
     },
-    zoneChanged: () => {
+    litChanged: () => {
       if (zone) zone.tex.needsUpdate = true;
     },
     setPlayer: (p) => {

@@ -11,12 +11,11 @@ const BEAMS: Array<[number, string]> = [
   [0.15, 'Clear beam'],
 ];
 
-/** How what they see looks on the field. Fog: black where they could see you. Lit: bright where they couldn't. */
-export type OppLook = 'colors' | 'simple' | 'fog' | 'lit';
+/** How what they see looks on the field. Lit: bright where they couldn't see you. */
+export type OppLook = 'colors' | 'simple' | 'lit';
 const LOOKS: Array<[OppLook, string]> = [
   ['colors', 'Colors'],
   ['simple', 'Simple'],
-  ['fog', 'Fog'],
   ['lit', 'Lit'],
 ];
 

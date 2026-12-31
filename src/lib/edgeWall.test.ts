@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { edgeLines, FogWall } from './fogWall.ts';
+import { edgeLines, EdgeWall } from './edgeWall.ts';
 
 const disc = (cx: number, cy: number, r: number) => (i: number, j: number) => r - Math.hypot(i - cx, j - cy);
 
@@ -27,8 +27,8 @@ test('an edge that leaves the field stays open, and specks are left out', () => 
   assert.equal(edgeLines(60, 50, () => 1).length, 0);
 });
 
-test('the stripes stay put when the fog changes somewhere else', () => {
-  const w = new FogWall(), me = { x: 21, y: 12.5 };
+test('the stripes stay put when the ground changes somewhere else', () => {
+  const w = new EdgeWall(), me = { x: 21, y: 12.5 };
   const nearMe = () => {
     const a = (w.group.children[1] as unknown as { geometry: { attributes: { spot: { array: Float32Array } } } }).geometry.attributes.spot.array;
     let best = 9e9, s = 0;

@@ -1,6 +1,6 @@
-// Opps' fog and lit safe ground in the 3D walk (Goldy, Dec 29), on the built apps (run after `npm run build` and `npm run build:field`):
-//   node scripts/e2e/oppfog.mjs [folder for screenshots]
-// In Dodgy on an iPad and Field Day on an iPhone: adds an opp where you stand, picks each look from the Opps card, crouches,
+// Opps' lit safe ground in the 3D walk (Goldy, Dec 29), on the built apps (run after `npm run build` and `npm run build:field`):
+//   node scripts/e2e/opplit.mjs [folder for screenshots]
+// In Dodgy on an iPad and Field Day on an iPhone: adds an opp where you stand, picks Lit from the Opps card, crouches,
 // looks from above, reloads, and checks that nothing draws while you hold still.
 import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
 
@@ -51,7 +51,7 @@ async function run(app, dir, device) {
     if ((await options.getAttribute('aria-expanded')) !== 'true') await options.click();
     await page.locator('button:visible', { hasText: /^Opps$/ }).first().click();
   };
-  const shot = (n) => shots && page.screenshot({ path: `${shots}/oppfog-${app}-${n}.png` });
+  const shot = (n) => shots && page.screenshot({ path: `${shots}/opplit-${app}-${n}.png` });
   const still = async () => {
     await page.waitForTimeout(700);
     return page.evaluate(async () => {
@@ -76,27 +76,33 @@ async function run(app, dir, device) {
   check(after > before / 2, `${app}: a new opp where you stand doesn’t cover the view (${after} bytes of picture, ${before} before)`);
   await shot('opp-here');
   await page.getByRole('button', { name: 'Remove opp' }).last().click();
-  for (const [name, key] of [['Lit', 'lit'], ['Fog', 'fog']]) {
-    const b = page.locator('[aria-label="Look on the field"] button', { hasText: name });
-    await b.click();
-    await page.waitForTimeout(500);
-    check((await look()) === key && (await on()) === name, `${app}: ${name} is picked`);
-    await b.scrollIntoViewIfNeeded();
-    await shot(key + '-card');
-  }
+  const names = await page.locator('[aria-label="Look on the field"] button').allInnerTexts();
+  check(names.join() === 'Colors,Simple,Lit', `${app}: the looks are ${names.join(', ')}`);
+  const b = page.locator('[aria-label="Look on the field"] button', { hasText: 'Lit' });
+  await b.click();
+  await page.waitForTimeout(500);
+  check((await look()) === 'lit' && (await on()) === 'Lit', `${app}: Lit is picked`);
+  await b.scrollIntoViewIfNeeded();
+  await shot('card');
+  // Fog was a look until Dec 30. A device that saved it gets Lit.
+  await page.evaluate(() => localStorage.setItem('dodgy:opps:look', 'fog'));
   await walk();
-  await shot('fog');
-  check((await look()) === 'fog', `${app}: the fog is still on after a reload`);
+  await card();
+  check((await on()) === 'Lit', `${app}: a saved Fog is Lit now`);
+  await page.evaluate(() => localStorage.setItem('dodgy:opps:look', 'lit'));
+  await walk();
+  await shot('lit');
+  check((await look()) === 'lit', `${app}: Lit is still on after a reload`);
   check((await still()) === 0, `${app}: nothing draws while you hold still`);
   await page.getByRole('button', { name: 'Next height down' }).click();
   await page.waitForTimeout(900);
-  await shot('fog-crouched');
+  await shot('crouched');
   for (let i = 0; i < 20 && (await still()); i++); // a slow computer is still going down to your knees
   check((await still()) === 0, `${app}: nothing draws once you've crouched`);
   check(!errors.length, `${app}: no errors${errors.length ? ': ' + errors[0].slice(0, 200) : ''}`);
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Next height up' }).click({ timeout: 1500 }).catch(() => {});
   await page.waitForTimeout(1500);
-  await shot('fog-high');
+  await shot('high');
 }
 await Promise.all([run('Dodgy', null, 'iPad Pro 11 landscape'), run('Field Day', fieldDist, 'iPhone 15')]);
 await browser.close();
