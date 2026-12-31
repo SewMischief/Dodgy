@@ -134,8 +134,17 @@ let P=[],balls=[],T=0,fx=[],TM=[[],[]],tk=0,planT=0;const alive=s=>P.reduce((n,p
 function canSee(p,e){return !e.out&&(hyp(e.x-p.x,e.y-p.y)<12||Math.abs(adiff(Math.atan2(e.y-p.y,e.x-p.x),p.a))<80*DEG)&&(sees(px(p),py(p),EYE[p.st],px(e),py(e),HT[e.st]*.86)||sees(px(p),py(p),EYE[p.st],px(e)+.6*-Math.sin(e.a),py(e)+.6*Math.cos(e.a),HT[e.st]*.7))}
 function gunClear(x,y,z,a){const c=Math.cos(a),s=Math.sin(a);for(let d=.4;d<7.5;d+=.15)if(solid(x+c*d,y+s*d,z-.08))return false;return true}
 // Snap shooting: find the smallest lean, or the lowest pop-up, that clears the bunker you are on
-function setLean(p,a){p.tx=p.ty=0;p.pop=-1;if(hyp(p.vx,p.vy)>10||p.dive>0)return;const nx=-Math.sin(a),ny=Math.cos(a);
- const r=p.low?p.rest:p.st;for(let st=r;st>=0;st--){if(st===r||p.low){for(const l0 of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){const l=l0*p.pref;if(st!==r&&Math.abs(l)>1.6)break;const x=p.x+nx*l,y=p.y+ny*l;if(l&&solid(x,y,.3,1))continue;if(gunClear(x,y,MZ[st],a)){p.tx=nx*l;p.ty=ny*l;if(st!==r)p.pop=st;return}}}}}
+// Once they're out they stay on that side, at that height, while any of it still works, instead of hopping about. This gives back whether there's a way out.
+function setLean(p,a){const side=p.snap?Math.sign(p.ty*Math.cos(a)-p.tx*Math.sin(a)):0,q=side||p.pref,nx=-Math.sin(a),ny=Math.cos(a);
+ const r=p.low?p.rest:p.st;for(let st=p.snap&&p.pop>=0&&p.pop<r?p.pop:r;st>=0;st--){if(st===r||p.low){for(const l0 of side?[p.sl,.5,1,1.5,2,2.5,0]:[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){const l=l0*q;if(st!==r&&Math.abs(l)>1.6)continue;const x=p.x+nx*l,y=p.y+ny*l;if(l&&solid(x,y,.3,1))continue;if(gunClear(x,y,MZ[st],a)){p.sl=Math.abs(l);p.tx=nx*l;p.ty=ny*l;p.pop=st===r?-1:st;return true}}}}return false}
+/* The computer's players snap out and back at the speed you can lean (Goldy, Dec 30: "it just flashes on the screen. they should move slightly slower in and out").
+   Out, they stay at least SNAP.out seconds, and in, at least SNAP.in, so nobody is out for a single picture. p.snap is whether they're out, and p.snapT for how long. */
+const SNAP={out:.3,in:.2};
+function snapLean(p,c,want,mag,dt){const A=p.ai,still=hyp(p.vx,p.vy)<=10&&p.dive<=0&&mag<.5;p.snapT=(p.snapT||0)+dt;
+ const ok=still&&want&&(p.snap||p.snapT>=SNAP.in)&&setLean(p,c.aim??p.a);if(!ok&&!(still&&p.snap&&p.snapT<SNAP.out)){p.tx=p.ty=0;p.pop=-1}
+ const out=!!(p.tx||p.ty||p.pop>=0);if(out!==!!p.snap){p.snap=out;p.snapT=0}
+ // seen while tucked in, and they had to lean to shoot back: that's a snap like any other, not a twitch
+ if(out&&A.ex>0&&A.peek<=0){A.ex=A.hide=0;A.peek=rnd(.62,.32)}}
 // You: same idea, but once you are out on one side you stay on it while it still works
 const SIDE=.66; // how far the marker sits to your shooting side: at the shoulder (Goldy, Dec 29). What fits past a bunker's edge goes by this
 /* The hold (Goldy, Dec 30): the back of the tank sits in the pocket of your shoulder, the marker tilts inward so less of the hopper shows, and you look over
@@ -246,7 +255,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
   // the first push off the box takes anyone crouched there straight up into a sprint, so it costs no time. The computer's players come up at the buzzer
   if(p.box&&hyp(p.x-(p.side?146:4),p.y-60)>6)p.box=false;
   if(p.box&&(p.ai||mag>.1||p.prone)){p.box=false;if(!p.prone)p.low=p.auto=false}
-  if(p.low){const b=bunkerBy(p);const w=p.prone?2:p.ai&&b?restStance(b)||1:1;p.rest=w;p.st=p.pop>=0&&(out||c.lean&&!p.ai)&&mag<(p.ai?.5:.25)?p.pop:w}else p.st=p.rest=0;
+  if(p.low){const b=bunkerBy(p);const w=p.prone?2:p.ai&&b?restStance(b)||1:1;p.rest=w;p.st=p.pop>=0&&(out||c.lean||p.ai)&&mag<(p.ai?.5:.25)?p.pop:w}else p.st=p.rest=0;
   let v=(p.st===0?(c.fire?30*RUNGUN:30):p.st===1?8.5:CRAWL)*(p.ai?p.ai.sp||1:1);const back=mag>.1?Math.cos(adiff(Math.atan2(c.my,c.mx),p.a)):1;if(c.fire&&back<-.3)v*=.8;
   if(!(p.cut>0&&popUp(p,c.mx,c.my,mag,dt)))run(p,c.mx,c.my,v,mag,dt,p.st===0&&c.fire?RUNGUN:1)}
  runHand(p,c.lean,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.stats.run+=hyp(p.vx,p.vy)*dt;p.step+=hyp(p.vx,p.vy)*dt;
@@ -255,10 +264,10 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
  else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=clamp(d,-9*dt,9*dt)}
  const side=!p.ai&&c.lean&&hyp(p.vx,p.vy)<10&&p.dive<=0;if(!side)p.dir=0;
- if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire,c.edge?c.fire?.2:0:null);else if(out&&(p.rl<=0||c.peek)){if(p.ai)setLean(p,c.aim??p.a);else setPeek(p,p.a)}else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
- if(!p.ai){const k=low01(p),z=CE[p.st]-LAID*laid(p);if(k<1)p.ez=p.e0+(z-p.e0)*k+hop(p);else p.ez+=(z-p.ez)*(1-Math.exp(-dt*15))}const lk=1-Math.exp(-dt*(p.ai?17:13));let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
- // leaning by holding beside the stick eases in and out instead of popping
- if(c.soft||p.soft){const d=hyp(ax,ay);p.lv=Math.min(14,(p.soft&&hyp(p.tx-p.lx,p.ty-p.ly)>.15?p.lv:0)+110*dt);p.soft=!!c.soft||hyp(p.lx,p.ly)>.1;if(d>p.lv*dt){ax*=p.lv*dt/d;ay*=p.lv*dt/d}}
+ if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire,c.edge?c.fire?.2:0:null);else if(p.ai)snapLean(p,c,out&&(p.rl<=0||c.peek),mag,dt);else if(out&&(p.rl<=0||c.peek))setPeek(p,p.a);else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
+ if(!p.ai){const k=low01(p),z=CE[p.st]-LAID*laid(p);if(k<1)p.ez=p.e0+(z-p.e0)*k+hop(p);else p.ez+=(z-p.ez)*(1-Math.exp(-dt*15))}const lk=1-Math.exp(-dt*13);let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
+ // leaning by holding beside the stick, or a computer player's snap, eases in and out instead of popping
+ if(c.soft||p.soft||p.ai){const d=hyp(ax,ay);p.lv=Math.min(14,((p.soft||p.ai)&&hyp(p.tx-p.lx,p.ty-p.ly)>.15?p.lv:0)+110*dt);p.soft=!!c.soft||hyp(p.lx,p.ly)>.1;if(d>p.lv*dt){ax*=p.lv*dt/d;ay*=p.lv*dt/d}}
  p.lx+=ax;p.ly+=ay;
  {const s=p.ty*Math.cos(p.a)-p.tx*Math.sin(p.a);if(p.ai&&Math.abs(s)>.35)p.hd=Math.sign(s)}crossed(p,!!side&&c.lean*p.hd<0,dt);
  const M=p.m;if(p.rl>0){p.rl-=dt;if(p.rl<=0){p.pods-=M.inf?0:1;p.hop=Math.min(M.hop,p.hop+M.pod)}}
@@ -440,7 +449,8 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  if(A.state==='cover'){A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;
   // keep the bunker between you as the opponent moves
   if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=coverPos(A.node.b,A.mem,A.node.e)||coverPos(A.node.b,A.mem,-A.node.e);if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(!H||w&&hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1)){A.node=n;A.slide=w}}}
-  if(A.slide){const w=A.slide[0];if(!w)A.slide=null;else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<.5)A.slide.shift();else{const k=clamp(d/2,.35,.7);c.mx=dx/d*k;c.my=dy/d*k}}}
+  // slower while they're leaned out, so a step around the bunker doesn't pull them back in
+  if(A.slide){const w=A.slide[0];if(!w)A.slide=null;else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<.5)A.slide.shift();else{const k=clamp(d/2,p.snap&&!p.st?.25:.35,!p.snap?.7:p.st?.45:.3);c.mx=dx/d*k;c.my=dy/d*k}}}
   const exposed=see&&p.lx*p.lx+p.ly*p.ly<.1&&A.peek<=0;A.ex=exposed?A.ex+dt:0;
   // and a pro doesn't leave a bunker through paint: they wait for a break in it, up to 8 seconds
   if(A.ex>1.1){A.ex=0;if(H)A.peek=rnd(.5,1.1);else A.state='think'}
@@ -451,14 +461,15 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    A.peek=A.sup>0?A.sup:D?rnd(5,2.5):F?rich?rnd(3.2,1.6):rnd(1,.5):Math.random()<(A.style==='back'?.45:.18)?rnd(.9,1.8):rnd(.32,.62);if(Math.random()<.55)p.pref*=-1;if(A.node&&A.node.b.h>=5.7)A.tuck=Math.random()<.4;
    // a fan drawn from this bunker: that's where they look and shoot, unless they just saw or heard someone, or they're keeping you in
    const L=H||D||A.sup>0||last?[]:linesHere(p,'shoot'),l=L.length&&Math.random()>(A.mem&&T-A.mem.t<2.5?.35:.1)?choose(L,0):null;A.at=l&&{...inFan(p,l),l,drawn:true};if(l)A.peek=Math.max(A.peek,rnd(1.9,1))}}
-  else{A.peek-=dt;if(danger&&!(A.sup>0)&&Math.random()<(F?.35:D?.03+A.dodge*.06:A.dodge*.09+(A.pin>.6?.06:0)))A.peek=0;if(A.peek<=0)A.hide=D?rnd(.4,.15)/A.nerve:F?rich?rnd(.4,.15):rnd(1.3,.6):rnd(.35,1.3)/Math.sqrt(A.nerve)}
+  // a pro in a gunfight holds out through more paint, and shoots tighter than on the move. It makes up for the time a snap takes to come out and back
+  else{A.peek-=dt;if(danger&&!(A.sup>0)&&Math.random()<(F?.12:D?.03+A.dodge*.06:A.dodge*.09+(A.pin>.6?.06:0)))A.peek=0;if(A.peek<=0)A.hide=D?rnd(.4,.15)/A.nerve:F?rich?rnd(.4,.15):rnd(1.3,.6):rnd(.35,1.3)/Math.sqrt(A.nerve)}
   if(A.peek>0&&A.at&&!last&&!D&&!(A.sup>0)){if((A.at.t-=dt)<=0)A.at={...inFan(p,A.at.l),l:A.at.l,drawn:true};target=A.at}else if(A.peek>0&&A.mem&&!last&&(D||T-A.mem.t<7||A.style==='back'))target=D&&!see?around(p,A,dt):A.mem}
  // on the move they keep it on you too, whenever the way is clear
  if(D&&!target&&A.state==='move'&&A.mem&&sees(px(p),py(p),MZ[p.st],A.mem.x,A.mem.y,3.4))target=around(p,A,dt);
  if(see&&A.state!=='script'&&(p.seenT>A.react)&&!(target&&target===A.gun&&hyp(e.x-p.x,e.y-p.y)>45)&&(A.state==='move'||A.peek>0||A.ex>0||hyp(e.x-p.x,e.y-p.y)<25))target={x:px(e),y:py(e),live:true};
  // how long the gun has been on them. A pro's stays lined up on your edge while you're tucked in, so you snap out into it
  A.on=F&&target&&!target.drawn?Math.min(4,(A.on||0)+dt):Math.max(0,(A.on||0)-dt*2);const lined=F?Math.max(p.seenT,A.on):p.seenT;
- const gun=!!target&&target===A.gun,go=A.state==='move'||A.state==='lesson'&&!!A.path;if(target){{const k=Math.min(1,dt*2.6);A.e1+=(gauss()*A.err*(A.lane||gun&&!go?.9:1)*Math.sqrt((2-k)/k)-A.e1)*k} // keeps the spread at err
+ const gun=!!target&&target===A.gun,go=A.state==='move'||A.state==='lesson'&&!!A.path;if(target){{const k=Math.min(1,dt*2.6);A.e1+=(gauss()*A.err*(F?.4:1)*(A.lane||gun&&!go?.9:1)*Math.sqrt((2-k)/k)-A.e1)*k} // keeps the spread at err
   const d=hyp(target.x-px(p),target.y-py(p)),fl=flight(d),ld=target.live?clamp(A.nerve*.75,.3,1):0;
   const tx=target.x+(target.live?e.vx*fl*ld:0),ty=target.y+(target.live?e.vy*fl*ld:0);
   c.aim=Math.atan2(ty-py(p),tx-px(p))+A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&go&&!gun?2:1.25)*(pointT<6?1.9:1):1)*(gun&&go?RUNAIM:1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0));p.aimD=Math.max(8,d);p.aimZ=target.live?HT[e.st]*.68:target.z||3.4;
