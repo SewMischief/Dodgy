@@ -1,16 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { choose, otherEnd, parts, teach, within, type Do } from './lessons.ts';
+import { choose, otherEnd, parts, teach as teachAll, takeTurns, within, type Do } from './lessons.ts';
 import type { Breakout } from '../track/types';
 import { FAN } from '../track/runs.ts';
 
 const five = (...steps: Breakout['slots'][0]['steps'][]) => Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: steps[i] ?? [] }));
-const b = (o: Partial<Breakout>): Breakout => ({ id: 'a', layoutId: 'l', name: 'A', slots: five(), updatedAt: 1, ai: 1, ...o });
+const b = (o: Partial<Breakout>): Breakout => ({ id: 'a', layoutId: 'l', name: 'A', slots: five(), updatedAt: 1, ...o });
+const teach = (l: Breakout[], on = true) => teachAll(l.map((b) => ({ b, name: b.name, on })));
 const corner = { beat: 1, x: 22, y: 98, path: [3.2, 46, 12, 80, 22, 98] };
 
-test('only the breakouts picked for the AI are taught, and one with nothing in it isn’t', () => {
-  const slots = five([corner]);
-  assert.equal(teach([b({ slots, ai: undefined }), b({}), b({ slots, ai: 2 })]).lessons.length, 1);
+test('one with nothing in it isn’t taught, and one that takes no turns is there only to be picked', () => {
+  const slots = five([corner, { beat: 2, x: 53, y: 104 }]);
+  assert.equal(teach([b({ slots }), b({})]).lessons.length, 1);
+  const off = teach([b({ slots })], false);
+  assert.deepEqual([off.lessons[0].on, off.lines.length], [false, 0]);
 });
 
 test('a run keeps its drawn way, and shots along it stay where they were drawn', () => {
@@ -20,10 +23,10 @@ test('a run keeps its drawn way, and shots along it stay where they were drawn',
   assert.deepEqual(run.path.at(-1), [22, 98]);
   assert.equal(run.shots.length, 1);
   assert.ok(Math.abs(run.shots[0].a - 0.2) < 0.01 && Math.abs(run.shots[0].b - 0.6) < 0.01);
-  assert.equal(run.shots[0].fan, FAN.usual);
+  assert.equal(run.shots[0].fan, 0); // a lane, right where it's drawn
   assert.equal(shot.fan, 80);
   // and it's the way they face from there after the break
-  assert.deepEqual(t.lines, [{ k: 'shoot', from: [22, 98], to: [120, 80], fan: 80, often: 1 }]);
+  assert.deepEqual(t.lines, [{ k: 'shoot', from: [22, 98], to: [120, 80], fan: 80 }]);
 });
 
 test('a run drawn onto the tape ends a foot inside it, where players stop', () => {
@@ -41,7 +44,7 @@ test('stopping halfway to shoot splits the run in two', () => {
 
 test('the second run is one they take after the break too, and a shot from the box isn’t a fan from anywhere', () => {
   const t = teach([b({ own: false, slots: five([corner, { beat: 2, x: 53, y: 104, path: [22, 98, 53, 104] }], [{ beat: 1, x: 3.2, y: 53, shots: [{ a: 0, b: 0, tx: 104, ty: 88, still: true }] }]) })]);
-  assert.deepEqual(t.lines, [{ k: 'run', from: [22, 98], to: [53, 104], often: 1 }]);
+  assert.deepEqual(t.lines, [{ k: 'run', from: [22, 98], to: [53, 104] }]);
   assert.ok(t.lessons[0].waits);
   assert.deepEqual(t.lessons[0].slots[0].map((d) => d.beat), [1, 2]);
   assert.equal(t.lessons[0].slots[1][0].k, 'shoot');
@@ -54,12 +57,31 @@ test('the other team does the same from its own end', () => {
   assert.deepEqual(t.lines[0].to, [30, 80]);
 });
 
-test('how often: by itself, Often is half the time, and with no idea of their own, always', () => {
-  const l = [{ often: 1 as const }];
-  assert.equal(choose(l, 3, () => 0.49), l[0]);
-  assert.equal(choose(l, 3, () => 0.51), null);
-  assert.equal(choose(l, 0, () => 0.99), l[0]);
-  assert.equal(choose([], 0), null);
+test('after the break, a drawn way counts as much as an idea of their own', () => {
+  assert.equal(choose(['a'], 1, () => 0.49), 'a');
+  assert.equal(choose(['a'], 1, () => 0.51), null);
+  assert.equal(choose([], 1, () => assert.fail('no roll')), null);
+});
+
+test('after the break they face that way, not right at the lane', () => {
+  const t = teach([b({ slots: five([{ ...corner, shots: [{ a: 1, b: 1, tx: 120, ty: 80, still: true }] }]) })]);
+  assert.equal((t.lines[0]).fan, FAN.usual);
+  assert.deepEqual(within([22, 98], { to: [120, 80], fan: 0 }), [120, 80]);
+});
+
+test('breakouts take turns: none twice until all had one, and never two in a row', () => {
+  const next = takeTurns();
+  const L = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  let last = '';
+  for (let round = 0; round < 200; round++) {
+    const got = L.map(() => next(L)!.id);
+    assert.equal(new Set(got).size, 4);
+    assert.notEqual(got[0], last);
+    last = got[3];
+  }
+  assert.equal(next([]), null);
+  const one = takeTurns();
+  assert.deepEqual([one([L[0]]), one([L[0]])], [L[0], L[0]]);
 });
 
 test('a fan: never outside it, and more often near the middle', () => {
@@ -73,12 +95,17 @@ test('a fan: never outside it, and more often near the middle', () => {
   assert.ok(mid / 4000 > 0.7 && mid / 4000 < 0.8, String(mid / 4000));
 });
 
-test('parts stay in order across the box, and there is one for every player', () => {
-  const l = teach([b({ slots: five([corner], [], [{ beat: 1, x: 9, y: 60 }], [], [{ beat: 1, x: 22, y: 20 }]) })]).lessons[0];
+test('parts stay in order across the box, and yours is only yours', () => {
+  const at = (n: number) => [{ beat: 1, x: 20 + n, y: 20 + n * 20 }];
+  const end = (d: Do[]) => (d.length ? (d[0] as Do & { k: 'run' }).path.at(-1)![0] - 20 : null);
+  const all = teach([b({ slots: five(at(0), at(1), at(2), at(3), at(4)) })]).lessons[0];
+  assert.deepEqual(parts(all, 5).map(end), [0, 1, 2, 3, 4]);
+  assert.deepEqual(parts(all, 4, 2).map(end), [0, 1, 3, 4]);
+  const some = teach([b({ slots: five(at(0), [], at(2), [], at(4)) })]).lessons[0];
   for (let i = 0; i < 50; i++) {
-    const got = parts(l, 5).filter((s) => s.length).map((s) => (s[0] as Do & { k: 'run' }).path.at(-1)![0]);
-    assert.deepEqual(got, [22, 9, 22]);
-    assert.equal(parts(l, 5).length, 5);
-    assert.equal(parts(l, 2).filter((s) => s.length).length, 2);
+    assert.deepEqual(parts(some, 5).map(end), [0, null, 2, null, 4]);
+    assert.ok(!parts(all, 2, 1).map(end).includes(1));
+    assert.equal(parts(some, 2).filter((s) => s.length).length, 2);
   }
+  assert.equal(parts(some, 0, 2).length, 0);
 });

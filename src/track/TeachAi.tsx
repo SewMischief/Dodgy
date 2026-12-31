@@ -1,26 +1,54 @@
 import { useEffect, useState } from 'react';
 import { loadLayout, newId } from '../lib/store';
 import type { BunkerType, Layout } from '../lib/types';
+import type { OurRun } from '../play/setup';
 import FieldThumb from '../sandbox/FieldThumb';
 import BreakoutEditor from './BreakoutEditor';
-import { BreakoutLines } from './BreakoutLines';
+import { BreakoutLines, RUNNER } from './BreakoutLines';
+import { lastBeat, moveOf, spotAfter, type Played } from './breakoutPlay';
 import QuickButton from './QuickButton';
-import { isPlanBreakout, loadBreakouts, saveBreakouts, saveOften } from './store';
-import { breakoutTeam } from './logic';
+import { shotFrom } from './runs';
+import { loadBreakouts, saveBreakouts, saveInTurns } from './store';
+import { forPlay, inTurns, nameOf } from './taught';
+import { breakoutTeam, isUprising } from './logic';
 import type { Breakout } from './types';
 import './track.css';
 
-// Teach the AI: which of a layout's breakouts Play's computer players run, and how often (Goldy, Dec 29: "they should be
-// able to plan it just like breakouts", "the controls should be the same", "because ai should follow those breakouts").
-// They're the same saved breakouts as Scout's and Plan's, drawn in the same screen.
+// Play's breakouts: which of a layout's saved ones our team runs, and which position in it is yours (Goldy, Dec 30: "we can
+// choose one for our team to run", "and our position in it"). On Random, both teams take turns with them. They're the same
+// saved breakouts as Scout's and Plan's, drawn in the same screen.
 
-export const OFTEN = ['Sometimes', 'Often', 'Most of the time'];
+/** The breakout from above, with its lanes. Your position stands out. */
+function Picture({ layout, b, you, onPick }: { layout?: Layout; b: Played; you: number; onPick: (i: number) => void }) {
+  const steps = (i: number) => Array.from({ length: lastBeat(b, i) }, (_, k) => ({ m: moveOf(b, i, k + 1), from: spotAfter(b, i, k) }));
+  const order = b.slots.map((_, i) => i).sort((p, q) => +(p === you) - +(q === you));
+  return (
+    <FieldThumb id={b.layoutId} layout={layout && { ...layout, marks: [] }} tone="day" view={[-4, 0, 154, 120]} className="tb-pic">
+      {order.map((i) => {
+        const [x, y] = spotAfter(b, i, 99);
+        return (
+          <g key={i} opacity={i === you ? 1 : 0.75} onClick={() => onPick(i)}>
+            {steps(i).map(({ m, from }, k) => (
+              <g key={k}>
+                {m.shots.map((s, n) => <polyline key={n} points={[...shotFrom(m, s, from), s.tx, s.ty].join(' ')} stroke="#ffb020" strokeWidth={i === you ? 1.6 : 1.1} strokeDasharray="3 1.6" />)}
+                {m.path.length > 1 && <polyline points={m.path.join(' ')} fill="none" stroke={RUNNER[i % 5]} strokeWidth={i === you ? 2.4 : 1.4} strokeLinejoin="round" strokeLinecap="round" />}
+              </g>
+            ))}
+            <circle cx={x} cy={y} r={i === you ? 5.4 : 4.4} fill={RUNNER[i % 5]} stroke={i === you ? '#ffd83a' : '#fff'} strokeWidth={i === you ? 1.6 : 0.8} />
+            <text x={x} y={y + 2.2} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#fff">{i + 1}</text>
+          </g>
+        );
+      })}
+    </FieldThumb>
+  );
+}
 
-export default function TeachAi({ layoutId, library, onDone, onPlay, note }: { layoutId: string; library: BunkerType[]; onDone?: () => void; /** Watch a point, or play a match, with these. */ onPlay: (watch: boolean) => void; /** Under the title. */ note?: React.ReactNode }) {
+export default function TeachAi({ layoutId, library, ours, inMatch, onDone }: { layoutId: string; library: BunkerType[]; ours: OurRun; /** Opened from a match that's still going. */ inMatch?: boolean; onDone: (ours: OurRun, go?: 'watch' | 'match') => void }) {
   const [list, setList] = useState<Breakout[] | null>(null);
   const [layout, setLayout] = useState<Layout>();
   const [open, setOpen] = useState<string | null>(null);
   const [full, setFull] = useState(false);
+  const [{ run, spot }, setOurs] = useState(ours);
   useEffect(() => {
     if (open) return;
     void loadBreakouts(layoutId).then(setList);
@@ -33,47 +61,79 @@ export default function TeachAi({ layoutId, library, onDone, onPlay, note }: { l
     setList(next);
     return saved.then(() => setFull(false), () => setFull(true));
   };
-  const often = (id: string, ai: Breakout['ai']) => keep(list.map((x) => (x.id === id ? { ...x, ai } : x)), saveOften(layoutId, id, ai));
+  const turns = (id: string, ai: boolean) => keep(list.map((x) => (x.id === id ? { ...x, ai } : x)), saveInTurns(layoutId, id, ai));
   const add = async () => {
     const now = await loadBreakouts(layoutId); // the last change in the one just closed may have landed since
-    const b: Breakout = { id: newId(), layoutId, name: `Breakout ${now.length + 1}`, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })), ai: 1, updatedAt: Date.now() };
+    const b: Breakout = { id: newId(), layoutId, name: `Breakout ${now.length + 1}`, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })), updatedAt: Date.now() };
     await keep([...now, b], saveBreakouts(layoutId, [...now, b]));
     setOpen(b.id);
   };
-  const used = list.filter((b) => b.ai !== undefined).length;
+  const drawn = list.filter((b) => b.slots.some((s) => s.steps.length));
+  const mixed = drawn.filter(inTurns).length;
+  const picked = drawn.find((b) => b.id === run);
+  const played = picked && forPlay(picked, layout);
+  const you = (i: number) => setOurs({ run, spot: i });
+  const done = (go?: 'watch' | 'match') => onDone({ run: picked?.id, spot }, go);
   return (
     <div className="teach-ai">
       <header>
         <div>
-          <h1>Teach the AI</h1>
+          <h1>Breakouts</h1>
           <p className="muted">{layout?.name}</p>
         </div>
-        {onDone && <button className="btn" onClick={onDone}>Done</button>}
+        <button className="btn" onClick={() => done()}>Done</button>
       </header>
       {full && <p className="bad" role="alert">This device is out of room, so that didn’t save.</p>}
-      {note}
-      <button className="btn primary teach-new" onClick={() => void add()}>New breakout</button>
-      <ul className="bo-grid">
-        {[...list].sort((p, q) => (q.ai ?? -1) - (p.ai ?? -1)).map((b) => (
-          <li key={b.id}>
-            <button className={'bo-card' + (b.ai === undefined ? ' off' : '')} onClick={() => setOpen(b.id)}>
-              <FieldThumb id={layoutId} layout={layout} tone="day" view={[0, 0, 80, 120]} className="bo-pic">
-                <BreakoutLines b={b} />
-              </FieldThumb>
-              <span>{isPlanBreakout(b) ? 'From Plan' : b.name}</span>
-              {b.team && <small className="muted">{breakoutTeam(b)}</small>}
-            </button>
-            <select className="text-input" value={b.ai ?? ''} aria-label={`How often they run ${b.name}`} onChange={(e) => void often(b.id, e.target.value === '' ? undefined : (Number(e.target.value) as 0 | 1 | 2))}>
-              <option value="">Never</option>
-              {OFTEN.map((n, i) => <option key={n} value={i}>{n}</option>)}
-            </select>
-          </li>
-        ))}
-      </ul>
-      <footer>
-        <QuickButton className="btn" disabled={!used} onTap={() => onPlay(true)}>Watch a point</QuickButton>
-        <QuickButton className="btn primary" onTap={() => onPlay(false)}>Play a match</QuickButton>
-      </footer>
+      <div className="tb">
+        <section>
+          <h2>Our team runs: {picked ? nameOf(picked) : 'Random'}</h2>
+          {played ? (
+            <>
+              <Picture layout={layout} b={played} you={spot} onPick={you} />
+              <div className="tb-you" role="group" aria-label="Your position">
+                {played.slots.map((s, i) => (
+                  <QuickButton key={i} className={'btn' + (i === spot ? ' on' : '')} aria-pressed={i === spot} onTap={() => you(i)}>
+                    <b>{i + 1}</b>
+                    <small>{i === spot ? 'You' : s.label}</small>
+                  </QuickButton>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="muted">{mixed ? 'A different one each point, and no repeats until they’ve all had a turn.' : 'Nothing drawn yet, so bots choose their own runs and lanes.'}</p>
+          )}
+        </section>
+        <section>
+          <button className={'btn tb-rand' + (picked ? '' : ' on')} aria-pressed={!picked} onClick={() => setOurs({ spot })}>
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M3 7h3.5c6 0 5 10 11 10H21M3 17h3.5c2.2 0 3.5-1.3 4.5-3M13 10c1-1.7 2.3-3 4.5-3H21M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>
+            Random
+          </button>
+          <ul className="bo-grid">
+            {[...drawn, ...list.filter((b) => !drawn.includes(b))].map((b) => (
+              <li key={b.id}>
+                <button className={'bo-card' + (b === picked ? ' on' : '')} aria-current={b === picked} onClick={() => (drawn.includes(b) ? setOurs({ run: b.id, spot }) : setOpen(b.id))}>
+                  <FieldThumb id={layoutId} layout={layout} tone="day" view={[0, 0, 80, 120]} className="bo-pic">
+                    <BreakoutLines b={b} />
+                  </FieldThumb>
+                  <span>{nameOf(b)}</span>
+                  {!isUprising(breakoutTeam(b)) && <small className="muted">{breakoutTeam(b)}</small>}
+                </button>
+                <div className="tb-row">
+                  <label><input type="checkbox" checked={inTurns(b)} onChange={(e) => void turns(b.id, e.target.checked)} /> In Random</label>
+                  <button className="btn" onClick={() => setOpen(b.id)}>Edit</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <button className="btn teach-new" onClick={() => void add()}>New breakout</button>
+        </section>
+      </div>
+      {!inMatch && (
+        <footer>
+          <QuickButton className="btn" disabled={!drawn.length} onTap={() => done('watch')}>Watch a point</QuickButton>
+          <QuickButton className="btn primary" onTap={() => done('match')}>Play a match</QuickButton>
+        </footer>
+      )}
     </div>
   );
 }

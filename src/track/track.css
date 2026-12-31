@@ -722,16 +722,30 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
   .mn-key { order: 1; flex-basis: 100%; }
 }
 
-/* Teach the AI: the layout's breakouts, and how often the computer players run each */
+/* Play's breakouts: which one our team runs, and your position in it */
 .teach-ai { height: 100%; overflow-y: auto; box-sizing: border-box; padding: calc(var(--safe-top, 0px) + 14px) 14px calc(var(--safe-bottom, 0px) + 84px); background: var(--bg); color: var(--text); }
 .teach-ai > * { max-width: 900px; margin-inline: auto; }
 .teach-ai header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
 .teach-ai h1 { margin: 0; font-size: 26px; }
 .teach-ai header p { margin: 2px 0 0; }
 .teach-ai .bad { color: var(--danger); font-weight: 600; }
-.teach-ai .teach-new { display: block; width: 100%; min-height: 52px; margin-bottom: 14px; font-size: 17px; }
-.teach-ai .bo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
-.teach-ai .bo-card.off .bo-pic { opacity: .55; }
-.teach-ai .bo-grid select { width: 100%; min-height: 44px; margin-top: 6px; }
+.teach-ai .teach-new { display: block; width: 100%; min-height: 48px; margin-top: 14px; }
+.teach-ai .bo-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 12px; }
+.teach-ai h2 { margin: 0 0 8px; font-size: 18px; }
+.teach-ai .tb { display: grid; gap: 18px; }
+.teach-ai .tb-pic { display: block; width: 100%; border-radius: 10px; }
+.teach-ai .tb-pic text { font-family: var(--font); }
+.teach-ai .tb-you { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.teach-ai .tb-you .btn { display: grid; justify-items: center; min-height: 52px; padding: 4px 2px; }
+.teach-ai .tb-you small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.teach-ai .tb-rand.on, .teach-ai .tb-you .on { background: #ffd83a; color: #0b1a11; }
+
+.teach-ai .bo-card.on .bo-pic { outline: 4px solid #ffd83a; outline-offset: -1px; }
+.teach-ai .tb-rand { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-bottom: 14px; }
+.teach-ai .tb-rand svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.teach-ai .tb-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.teach-ai .tb-row label { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; white-space: nowrap; }
+.teach-ai .tb-row input { width: 20px; height: 20px; accent-color: var(--accent); }
+@media (min-width: 700px) { .teach-ai > * { max-width: 1100px; } .teach-ai .tb { grid-template-columns: 1.1fr 1fr; align-items: start; } .teach-ai .tb > :first-child { position: sticky; top: 0; } }
 .teach-ai footer { position: fixed; inset: auto 0 0; max-width: none; display: flex; justify-content: center; gap: 8px; padding: 10px 14px calc(var(--safe-bottom, 0px) + 10px); background: var(--panel); border-top: 1px solid var(--line); }
 .teach-ai footer .btn { flex: 1; max-width: 300px; min-height: 52px; font-size: 16px; }

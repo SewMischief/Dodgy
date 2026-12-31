@@ -8,13 +8,13 @@ import { useKeep } from '../lib/wouldLose';
 import { used } from '../lib/usage';
 import { listFields } from '../sandbox/store';
 import type { Taught } from './lessons';
-import { COLORS, IN_APP, type AfterTeach, type FromGame, type GoTo, type PlayField, type PlaySetup, type ToGame } from './setup';
+import { COLORS, IN_APP, type AfterTeach, type FromGame, type GoTo, type OpenBreakouts, type OurRun, type PlayField, type PlaySetup, type ToGame } from './setup';
 
-// Teach the AI is Dodgy's: Field Day has no breakouts.
+// The breakouts page is Dodgy's: Field Day has no breakouts.
 // (Not SOLO here: the build drops a page this way before it reads what's in it.)
 const TeachAi = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/TeachAi'));
 const NOTHING: Taught = { lessons: [], lines: [] };
-/** The breakouts picked for the game's players, on one field. */
+/** The breakouts saved for one field, as the game's players run them. */
 const taughtOn = SOLO ? async () => NOTHING : async (id: string) => (await import('../track/taught')).taughtOn(id).catch(() => NOTHING);
 
 /** An iPhone (index.html marks it): too small for all of the game's buttons. iPads keep theirs. */
@@ -60,13 +60,13 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
   }, []);
   useKeep('match');
 
-  /** The field that Teach the AI is open for, over the game. */
-  const [teach, setTeach] = useState<string | null>(null);
+  /** What the breakouts page is open for, over the game. */
+  const [teach, setTeach] = useState<({ layout: string } & OpenBreakouts) | null>(null);
   const tell = (m: ToGame) => frame.current?.contentWindow?.postMessage(m, location.origin);
-  const doneTeaching = async (go?: AfterTeach) => {
-    const layout = teach!;
+  const doneTeaching = async (ours: OurRun, go?: AfterTeach) => {
+    const { layout } = teach!;
     const taught = await taughtOn(layout);
-    tell({ play: 'taught', layout, taught, go });
+    tell({ play: 'taught', layout, taught, ours, go });
     setTeach(null);
     frame.current?.focus();
   };
@@ -87,7 +87,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
       if (e.data?.play === 'close') now.current.onClose(e.data.to);
       if (e.data?.play === 'open') setState('open');
       if (e.data?.play === 'failed') setState('stuck');
-      if (e.data?.play === 'teach') setTeach(e.data.layout);
+      if (e.data?.play === 'teach') setTeach(e.data);
       if (e.data?.play !== 'ready') return;
       void others.then(async (more) => {
         const pics = [...SET_LOGOS, ...(LOGO_UPLOADS ? await loadOwnLogos().catch(() => []) : [])];
@@ -122,7 +122,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
       {TeachAi && teach && (
         <div className="play-teach">
           <Suspense fallback={<div className="loading">Loading breakouts…</div>}>
-            <TeachAi layoutId={teach} library={library} onDone={() => void doneTeaching()} onPlay={(watch) => void doneTeaching(watch ? 'watch' : 'match')} />
+            <TeachAi layoutId={teach.layout} library={library} ours={teach.ours} inMatch={teach.inMatch} onDone={(ours, go) => void doneTeaching(ours, go)} />
           </Suspense>
         </div>
       )}

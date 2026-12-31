@@ -53,7 +53,7 @@ export function WayMark({ from, to, still }: { from: Pt; to: Pt; still?: boolean
   );
 }
 
-/** Teach the AI: which way they usually face from there, as a wide fan, strongest in its middle. Short for whoever isn't picked, or five of them would hide the field. */
+/** Play's bots: which way they usually face from there, as a wide fan, strongest in its middle. Short for whoever isn't picked, or five of them would hide the field. */
 export function Fan({ from, to, wide, picked, sel }: { from: Pt; to: Pt; wide: number; picked?: boolean; sel?: boolean }) {
   const far = Math.max(14, Math.hypot(to[0] - from[0], to[1] - from[1]));
   const long = picked ? far : Math.min(far, 24);
