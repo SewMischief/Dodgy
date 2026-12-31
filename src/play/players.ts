@@ -96,9 +96,11 @@ function wear(base: Look, dyed: boolean, kit: string, who: number, tag: THREE.Te
     Object.assign(s.uniforms, own);
     s.vertexShader = 'attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
     for (const [k, v] of Object.entries(BEND)) s.vertexShader = s.vertexShader.replace(`#include <${k}>`, `#ifdef USE_SKINNING\n${v}\n#endif`);
-    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <map_fragment>', '#include <map_fragment>\n' + DYE + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE).replace('#include <opaque_fragment>', 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);') // so your own marker can turn see-through on the same shader
+    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <clipping_planes_fragment>', 'if(opacity<0.){gl_FragColor=vec4(0.);return;}') // depth only: skip the rest
+     .replace('#include <map_fragment>', '#include <map_fragment>\n' + DYE + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE).replace('#include <opaque_fragment>', 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);') // so your own marker can turn see-through on the same shader
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*orm.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*orm.b;');
   };
+  m.blending = THREE.NoBlending; // same picture as the usual, but solid and see-through then share one shader
   m.customProgramCacheKey = () => 'player'; // one shader for everyone, your own arms, and the pod: a phone needs a while to get each one ready
   return m;
 }
