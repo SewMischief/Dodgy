@@ -888,14 +888,14 @@ const HOLDM=HOLDS.map(h=>[1,-1].map(q=>new THREE.Matrix4().makeRotationFromEuler
 // places on the marker: the tip and middle of the barrel, the hopper, the grip, and the tank
 const GUNPTS=[[1.83,.05],[.9,.05],[.2,.55],[0,0],[-1,-.5]].map(v=>new THREE.Vector3(v[0],v[1],0)),HELD=HOLDM.map(m=>m.map(h=>GUNPTS.map(v=>v.clone().applyMatrix4(h).toArray()))),COLLAR=[[.07,5],[.2,3.3]];
 const REACH=[3.3,3.7,3.9]; // from your middle to the tip of the barrel, held out
-// how far ahead is open for the marker, held out at your shoulder and pointed up or down by pi
-function room(p,x,y,pi){const c=Math.cos(p.a),s=Math.sin(p.a),o=SIDE*handOf(p),z=gunZ(p),t=Math.tan(pi),R=REACH[p.st];x-=s*o;y+=c*o;for(let d=.5;d<R;d+=.15)if(solid(x+c*d,y+s*d,z+t*d+.1)||solid(x+c*d,y+s*d,z+t*d-.25))return d;return R}
+// is anything in the way of the marker, held out at your shoulder and pointed up or down by pi? more is extra room to want, ahead and all around
+function tight(p,x,y,pi,more){const c=Math.cos(p.a),s=Math.sin(p.a),z=gunZ(p),t=Math.tan(pi),R=REACH[p.st]+more*2;for(const w of more?[0,-more,more]:[0]){const o=SIDE*handOf(p)+w,X=x-s*o,Y=y+c*o;for(let d=.5;d<R;d+=.15)if(solid(X+c*d,Y+s*d,z+t*d+.1-more)||solid(X+c*d,Y+s*d,z+t*d-.25-more))return true}return false}
 function shows(p,k){const c=Math.cos(p.a),s=Math.sin(p.a),[n,h]=COLLAR[p.st];let q=0;for(const v of HELD[k][handOf(p)>0?0:1]){const f=n+v[0],x=px(p)+c*f-s*v[2],y=py(p)+s*f+c*v[2],z=h+v[1];if(solid(x,y,z)){q+=7;continue}for(let i=-3;i<4;i++){const a=p.a+i*.35;if(sees(x,y,z,x+Math.cos(a)*50,y+Math.sin(a)*50,4.5))q++}}return q}
 function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<m){m=q;k=i}}return k}
 // p.tk is how far in the marker is, 0 to 1, and p.hk is which way. Going out, it's led by where you're leaning to, so it's level by your first shot.
 function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.tx-p.lx,p.ty-p.ly)<.8&&p.hop>0;let to=0;
- if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1){const R=REACH[p.st];to=ease(clamp((R-room(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6)))/.3,0,1))}
- const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
+ if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1)to=tight(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6),p.tin&&!p.tx&&!p.ty&&p.pop<0?.22:0)?1:0; // once in, it takes a bit more room to come back out, so a small tremble can't bob it
+ p.tin=to;const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
  if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
  if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
