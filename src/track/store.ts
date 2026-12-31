@@ -1,7 +1,9 @@
 import { del, get, set, update } from 'idb-keyval';
 import type { Breakout, Match, Tournament, TrackPrefs } from './types';
 import { loadLayout } from '../lib/store';
+import type { Layout } from '../lib/types';
 import { marksOf } from '../lib/marks';
+import { FAN } from './runs';
 import { dropOldFields } from './oldFields';
 import { PRACTICE_ID } from './liveGame';
 import { type Span, spansOf } from './sameGame';
@@ -158,20 +160,30 @@ export async function deleteMatch(id: string): Promise<void> {
   if (((await get(K_TOURS)) as Tournament[] | undefined)?.some((t) => t.gone && t.id === tour)) await deleteTournament(tour!);
 }
 
-/** How often the AI runs the one from Plan (Teach the AI). The rest of it lives in the layout itself. */
+/** Whether Play's bots run the one from Plan. The rest of it lives in the layout itself. */
 const planAiKey = (layoutId: string) => `track:plan-ai:${layoutId}`;
 
 /** The breakouts drawn in Plan for this layout show up here as one Seattle Uprising breakout. */
 export const PLAN_BREAKOUT = 'plan:';
 export const isPlanBreakout = (b: { id: string }) => b.id.startsWith(PLAN_BREAKOUT);
 
+/** Plan's runs, and which end they were drawn from: Track's breakouts are kept as if starting on the left. */
+function planRuns(l: Layout | undefined) {
+  const runs = l ? marksOf(l).filter((m) => m.layer === 'breakout' && m.points.length >= 4).slice(0, 5) : [];
+  const fromRight = runs.reduce((n, m) => n + m.points[0], 0) / runs.length > 75;
+  return { runs, fx: (x: number) => (fromRight ? 150 - x : x) };
+}
+
+/** Plan's shooting lanes, [from x, y, to x, y], from the same end as its breakout. */
+export function planLanes(l: Layout): number[][] {
+  const { runs, fx } = planRuns(l);
+  return runs.length ? marksOf(l).filter((m) => m.layer === 'lane' && m.points.length === 4).map(({ points: [x, y, X, Y] }) => [fx(x), y, fx(X), Y]) : [];
+}
+
 async function planBreakout(layoutId: string): Promise<Breakout | null> {
   const l = await loadLayout(layoutId);
-  const runs = l ? marksOf(l).filter((m) => m.layer === 'breakout' && m.points.length >= 4).slice(0, 5) : [];
+  const { runs, fx } = planRuns(l);
   if (!l || !runs.length) return null;
-  // Plan can be drawn from either end: Track's breakouts are kept as if starting on the left.
-  const fromRight = runs.reduce((n, m) => n + m.points[0], 0) / runs.length > 75;
-  const fx = (x: number) => (fromRight ? 150 - x : x);
   const slots = runs.map((m, i) => ({
     label: m.name?.trim() || `Runner ${i + 1}`,
     steps: Array.from({ length: m.points.length / 2 }, (_, k) => ({ beat: k + 1, x: fx(m.points[k * 2]), y: m.points[k * 2 + 1] })),
@@ -179,10 +191,19 @@ async function planBreakout(layoutId: string): Promise<Breakout | null> {
   return { id: PLAN_BREAKOUT + layoutId, layoutId, name: 'From Plan', slots, ai: await get(planAiKey(layoutId)), updatedAt: l.updatedAt };
 }
 
+/**
+ * Until v4.91, Teach the AI kept how often the bots run one, as a number, and showed each of its shots as a wide fan unless
+ * it had been made narrower or wider. Those still run, and keep their fans.
+ */
+function fromTeach(b: Breakout): Breakout {
+  if (typeof (b.ai as unknown) !== 'number') return b;
+  return { ...b, ai: true, slots: b.slots.map((s) => ({ ...s, steps: s.steps.map((t) => (t.shots ? { ...t, shots: t.shots.map((q) => ({ fan: FAN.usual, ...q })) } : t)) })) };
+}
+
 /** Saved breakouts for a layout, every team's, plus the one drawn in Plan (ours). */
 export async function loadBreakouts(layoutId: string): Promise<Breakout[]> {
   const [saved, plan] = await Promise.all([get(breakoutKey(layoutId)) as Promise<Breakout[] | undefined>, planBreakout(layoutId).catch(() => null)]);
-  return plan ? [plan, ...(saved ?? [])] : saved ?? [];
+  return [...(plan ? [plan] : []), ...(saved ?? [])].map(fromTeach);
 }
 
 export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise<void> {
@@ -190,9 +211,9 @@ export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise
   await set(breakoutKey(layoutId), list.filter((b) => !isPlanBreakout(b)));
 }
 
-/** Teach the AI: how often the computer players run one. */
-export async function saveOften(layoutId: string, id: string, ai: Breakout['ai']): Promise<void> {
-  if (id.startsWith(PLAN_BREAKOUT)) return ai === undefined ? del(planAiKey(layoutId)) : set(planAiKey(layoutId), ai);
+/** Whether Play's bots take turns with one. */
+export async function saveInTurns(layoutId: string, id: string, ai: Breakout['ai']): Promise<void> {
+  if (id.startsWith(PLAN_BREAKOUT)) return set(planAiKey(layoutId), ai);
   await saveBreakouts(layoutId, (await loadBreakouts(layoutId)).map((b) => (b.id === id ? { ...b, ai } : b)));
 }
 

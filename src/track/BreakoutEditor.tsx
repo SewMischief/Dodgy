@@ -262,10 +262,10 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
     save(withMove({ ...b, ...(own && { own: true }) }, slot, at[slot], m, look));
     say(text);
   };
-  /** The tapped shot's fan, a step wider or narrower. It stays picked, for another tap. */
+  /** The tapped shot's fan, a step wider or narrower: narrower than the least is a lane again. It stays picked, for another tap. */
   const fan = sel && sel.n >= 0 && sel.i === slot && teach ? mine.shots[sel.n] : undefined;
   const widen = (by: number) => {
-    const wide = Math.min(FAN.most, Math.max(FAN.least, (fan!.fan ?? FAN.usual) + by));
+    const wide = fan!.fan === undefined ? FAN.least : fan!.fan + by < FAN.least ? undefined : Math.min(FAN.most, fan!.fan + by);
     save(withMove({ ...b, ...(own && { own: true }) }, slot, at[slot], { ...mine, shots: mine.shots.map((s) => (s === fan ? { ...s, fan: wide } : s)) }));
   };
   /** Saves the highlighted player's step and readies only them for the next one. */
@@ -320,7 +320,7 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
         {m.path.length > 1 && <RunLine path={m.path} picked={picked && !faint} dash={!!st?.shooting && !st.burst && !st.shots} />}
         {!faint && m.path.length > 1 && m.shots.map((s, n) => (s.still && !picked ? null : <ShootingFrom key={n} path={m.path} a={s.a} b={s.b} />))}
         {!faint && looking(st) && <LookLine from={end} to={[st.tx, st.ty]} />}
-        {!faint && !playing && m.shots.map((s, n) => (teach ? <Fan key={'l' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} wide={s.fan ?? FAN.usual} picked={picked && !faint} sel={picked && sel?.n === n} /> : <ShotLine key={'l' + n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />))}
+        {!faint && !playing && m.shots.map((s, n) => (teach && s.fan ? <Fan key={'l' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} wide={s.fan} picked={picked && !faint} sel={picked && sel?.n === n} /> : <ShotLine key={'l' + n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />))}
       </Group>
     );
   };
@@ -424,8 +424,8 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
           </div>
           {editing && fan ? (
             <div className="bk-row bk-acts">
-              <QuickButton className="btn" disabled={(fan.fan ?? FAN.usual) <= FAN.least} onTap={() => widen(-FAN.step)}>Narrower</QuickButton>
-              <QuickButton className="btn" disabled={(fan.fan ?? FAN.usual) >= FAN.most} onTap={() => widen(FAN.step)}>Wider</QuickButton>
+              <QuickButton className="btn" disabled={!fan.fan} onTap={() => widen(-FAN.step)}>Narrower</QuickButton>
+              <QuickButton className="btn" disabled={(fan.fan ?? 0) >= FAN.most} onTap={() => widen(FAN.step)}>Wider</QuickButton>
             </div>
           ) : editing ? (
             <div className="bk-row bk-acts">

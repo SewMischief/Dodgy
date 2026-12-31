@@ -11,7 +11,7 @@ import { worldCupLayout } from '../lib/seed';
 import { exampleLayouts } from '../field/examples';
 import { FIELD_LENGTH, type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
 import { bunkerLabel } from './drill';
-import type { AfterTeach, PlayField, PlaySetup } from './setup';
+import type { AfterTeach, OpenBreakouts, OurRun, PlayField, PlaySetup } from './setup';
 import type { Taught } from './lessons';
 
 /** One kind of bunker in one pose, worked out the first time a field uses it. */
@@ -55,16 +55,16 @@ export let onLeave: (to?: string) => void = () => {};
 /** The game is up: true, or it can't draw here: false. */
 export let onOpen: (up: boolean) => void = () => {};
 
-/** What the players learned, by layout (Teach the AI). */
+/** The breakouts the players run, by layout. */
 export const TAUGHT: Record<string, Taught> = {};
-/** Opens Teach the AI for a layout. Not in Field Day, or when the game is on its own. */
-export let onTeach: ((layout: string) => void) | undefined;
-let after: (go?: AfterTeach) => void = () => {};
-/** The game says here what happens when Teach the AI closes. */
+/** Opens a layout's breakouts (TeachAi.tsx). Not in Field Day, or when the game is on its own. */
+export let onTeach: ((layout: string, with_: OpenBreakouts) => void) | undefined;
+let after: (layout: string, ours: OurRun, go?: AfterTeach) => void = () => {};
+/** The game says here what happens when that page closes. */
 export const onTaught = (f: typeof after) => void (after = f);
-export function taught(layout: string, t: Taught, go?: AfterTeach) {
+export function taught(layout: string, t: Taught, ours: OurRun, go?: AfterTeach) {
   TAUGHT[layout] = t;
-  after(go);
+  after(layout, ours, go);
 }
 
 let library: BunkerType[] = [];
@@ -192,7 +192,7 @@ export function builtIn(): PlayField[] {
   ];
 }
 
-export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: (layout: string) => void) {
+export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
