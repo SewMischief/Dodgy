@@ -697,11 +697,13 @@ function aimHelp(p,dt){S.lookT+=dt;S.slow=1;const h=opt.help;if(!h||p.out){S.hol
  if(!S.hold&&S.lookT<.12){let b=null,bo=1e9;for(const e of P)if(e.side&&!e.out){const o=toOpp(p,e),f=off(o);if(f<o.w+cone&&f<bo&&eyeSees(p,e)){b={i:e.i,yaw:o.ay,pitch:o.ap,d:o.d,lost:0};bo=f}}S.hold=b}}
 // Flies a pretend shot with the real physics and says where it lands. With aim help on, next to an opponent in view, it stops at their distance.
 // With it off, opponents only count when the paint would really hit them (Goldy, Dec 31: "Off means off.").
-// past: look past your own bunker, and only say it's in the way (near). So the crosshair is already where you're aiming before you lean out
+// past: look past a bunker right in front of you, within OWN ft, and only say it's in the way (near). You can lean around one from up to about 8 ft
+// back, like in the start box. So the crosshair is already where you're aiming before you lean out
 // (Goldy, Dec 31: sliding out "doesnt change where i was aiming"). An opponent you can't see never counts, or the crosshair would give them away.
+const OWN=12;
 function landing(p,past){const own=[],is=o=>({...o,near:own.length>0});let ref=1e9;if(opt.help){let bo=7*DEG;for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]){const o=toOpp(p,e),f=Math.abs(adiff(o.yaw,view.yaw));if(f<bo&&Math.abs(o.pitch-view.pitch)<8*DEG){bo=f;ref=o.d}}}
  const V=vel(p),c=Math.cos(view.pitch),X=px(p),Y=py(p),h=1/180;let x=X,y=Y,z=p.ez,vx=Math.cos(view.yaw)*c*V+p.vx,vy=Math.sin(view.yaw)*c*V+p.vy,vz=Math.sin(view.pitch)*V,t=0,d=0;
- for(let i=0;i<1800;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;let w=az>16?null:through(ax,ay,az,x,y,z,own);if(past&&w&&hyp(w.x-X,w.y-Y)<5.5){own.push(w.b);w=through(ax,ay,az,x,y,z,own)}if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return is({x,y,z:0,d,k:'turf'});
+ for(let i=0;i<1800;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;let w=az>16?null:through(ax,ay,az,x,y,z,own);if(past&&w&&hyp(w.x-X,w.y-Y)<OWN){own.push(w.b);w=through(ax,ay,az,x,y,z,own)}if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return is({x,y,z:0,d,k:'turf'});
    for(const e of P)if(e.side&&!e.out&&p.eyes[e.i]&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return is({x,y,z,d,k:'opp',e});if(w)return is({x,y,z,d,k:'bunker'})}
   if(d>=ref+1.5)return is({x,y,z,d,k:'past'})}return is({x,y,z,d,k:'none'})}
 // Leaning only changes where you fire from, so while your own bunker is in the way, the crosshair keeps the spot it had when you were last out,
