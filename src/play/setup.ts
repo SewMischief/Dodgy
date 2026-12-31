@@ -20,7 +20,7 @@ export interface PlaySetup {
   library: BunkerType[];
   /** The logos themselves, when any field wears one. */
   logos?: LogoPic[];
-  /** The breakouts the players run, by field. Unset in Field Day, which has no breakouts. */
+  /** The breakouts saved for each field. Unset in Field Day, which has no breakouts. */
   taught?: Record<string, Taught>;
   phone: boolean;
   look?: string;
@@ -44,9 +44,15 @@ export const IN_APP = '#field';
 /** The round buttons beside the logo in the game's menu: they close the game and go there, as in the app's own menu. */
 export type GoTo = 'home' | 'make' | 'walk' | 'plan';
 
-/** After Teach the AI: watch a point, or play a match, with what's picked. Unset goes back to Plays. */
+/** What the breakouts page opens with. `inMatch`: over a match that's still going. */
+export interface OpenBreakouts { ours: OurRun; inMatch?: boolean }
+
+/** After the breakouts page: watch a point, or play a match, with what's picked. Unset goes back to where it was opened. */
 export type AfterTeach = 'watch' | 'match';
 
-/** `teach` opens Teach the AI, over the game. `ready` for the field, `open` once it's drawn and its own logo works, `failed` if it can't get there, and `close`. */
-export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close'; to?: GoTo } | { play: 'teach'; layout: string };
-export type ToGame = { play: 'setup'; setup: PlaySetup } | { play: 'taught'; layout: string; taught: Taught; go?: AfterTeach };
+/** The breakout our team runs on a layout, by id (unset = they take turns), and your place on the start box, 0 to 4, which is your position in it. */
+export interface OurRun { run?: string; spot: number }
+
+/** `teach` opens the breakouts page (TeachAi.tsx), over the game. `ready` for the field, `open` once it's drawn and its own logo works, `failed` if it can't get there, and `close`. */
+export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close'; to?: GoTo } | ({ play: 'teach'; layout: string } & OpenBreakouts);
+export type ToGame = { play: 'setup'; setup: PlaySetup } | { play: 'taught'; layout: string; taught: Taught; ours: OurRun; go?: AfterTeach };

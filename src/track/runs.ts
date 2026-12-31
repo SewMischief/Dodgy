@@ -15,10 +15,10 @@ export interface Shot {
   still?: boolean;
   /** Scout: only which way they shot is known, so tx, ty is where its mark is drawn, never a target. */
   way?: Way;
-  /** Teach the AI: how wide a fan this shot stands for, in degrees. Unset = FAN. */
+  /** Play's bots: how wide a fan this shot stands for, in degrees. Unset = a lane, right where it's drawn. */
   fan?: number;
 }
-/** Teach the AI: how wide the way someone usually faces is, from edge to edge, and its narrowest and widest. */
+/** Play's bots: how wide the way they usually face from a spot is after the break, from edge to edge, and a drawn fan's narrowest and widest. */
 export const FAN = { usual: 50, least: 20, most: 110, step: 15 };
 /** Which way someone shoots, as they face up the field: around their bunker's left or right, or straight. */
 export type Way = 'L' | 'S' | 'R';
