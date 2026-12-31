@@ -88,6 +88,7 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
 .phead h2 { font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: 0; }
 #card h2 { font-size: 22px; font-weight: 700; margin: 0 2px 4px; }
 #card p { margin: 0 2px 12px; color: var(--muted); font-size: 14.5px; }
+#card p a { color: inherit; }
 #menu .row > b, .mtog b, #pl h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 2px 5px; }
 #pl h3 { margin: 8px 2px 0; }
 .nt, #tn { color: var(--muted); }
