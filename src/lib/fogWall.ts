@@ -54,8 +54,8 @@ function smooth(line: Line): Line {
   return line;
 }
 
-/** The looks, in the order of Play's setting: 1 fog, 2 light, and 3 stripes. Feet high, and how many layers deep. */
-const LOOKS = [{ high: 4.4, deep: 3 }, { high: 5, deep: 1 }, { high: 3.4, deep: 1 }];
+/** The looks, in the order of Play's setting: 1 fog (low, along the floor), 2 light, and 3 stripes. Feet high, and how many layers deep. */
+const LOOKS = [{ high: 1.5, deep: 3 }, { high: 5, deep: 1 }, { high: 3.4, deep: 1 }];
 /** Where one layer stands, in feet from the one before. */
 const GAP = 0.7;
 
@@ -74,9 +74,9 @@ void main() {
   float near = (1. - smoothstep(10., 24., d)) * smoothstep(1.8, 4.5, d), a; vec3 col;
   if (near <= 0.) discard;
   if (look < 1.5) {
-    float q = noise(vec2(s * .45 + layer * 7.3 + time * .25, y * .55 - time * .2)) * .6 + noise(vec2(s * 1.1 - layer * 3.1, y * 1.2 - time * .35)) * .4;
-    a = (1. - smoothstep(.5, .8, v + (.5 - q) * .9)) * (.15 + .6 * q * q) * (1. - v * .35);
-    col = mix(vec3(.05, .055, .065), vec3(.36, .37, .4), smoothstep(.35, .8, q) * .8);
+    float q = noise(vec2(s * .8 + layer * 7.3 + time * .25, y * 1.2 - time * .2)) * .6 + noise(vec2(s * 2. - layer * 3.1, y * 2.4 - time * .35)) * .4;
+    a = (1. - smoothstep(.3, .85, v + (.5 - q) * 1.2)) * min(.85, .04 + 1.7 * q * q * q + .3 * q);
+    col = mix(vec3(.05, .055, .065), vec3(.62, .63, .66), smoothstep(.3, .75, q));
   } else if (look < 2.5) {
     float beams = .35 + 1.44 * noise(vec2(s * 2.6, time * .4)) * noise(vec2(s * .7 + 9., time * .2));
     a = pow(1. - v, 1.3) * .6 * beams + smoothstep(.05, 0., v) * .4;
