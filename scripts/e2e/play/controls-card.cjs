@@ -38,6 +38,7 @@ async function device(browser, a, b) {
     await page.screenshot({ path: `${shots}/${n}-${a}x${b}.png` });
   };
   await page.open();
+  await page.evaluate('noLock=true'); // these clicks stand in for a thumb. A real mouse gets captured, and has real-keys.cjs
   await page.evaluate(start);
   const before = await page.evaluate(PLACES);
   const clock = await page.evaluate('clock');
@@ -115,6 +116,7 @@ async function device(browser, a, b) {
 
   // Kept after closing Play, and the other hand gets the mirror image
   await page.open();
+  await page.evaluate('noLock=true'); // these clicks stand in for a thumb. A real mouse gets captured, and has real-keys.cjs
   await page.evaluate(start);
   check(JSON.stringify(await page.evaluate(PLACES)) === JSON.stringify(mine), `${name}: kept after closing Play`);
   await page.evaluate('opt.swap=true;menu()');
