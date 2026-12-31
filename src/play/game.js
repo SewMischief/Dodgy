@@ -1117,7 +1117,7 @@ function buildHand(){if(hand){handS.remove(hand);hand.who.dispose()}hand=new THR
    It's the marker's own barrel: every triangle ahead of the body, close around the bore. */
 function tube(m){const g=m.geometry,at=g.getAttribute('position'),j=g.getAttribute('skinIndex'),ix=g.index,B=m.skeleton.boneInverses[JT.gun],v=new THREE.Vector3(),on=i=>{if(j.getX(i)!==JT.gun)return false;v.fromBufferAttribute(at,i).applyMatrix4(B);return v.x>.6&&v.x<2&&hyp(v.y-.0625,v.z)<.065},keep=[];
  for(let i=0;i<ix.count;i+=3){const t=[0,1,2].map(k=>ix.getX(i+k));if(t.every(on))keep.push(...t)}
- const G=new THREE.BufferGeometry();Object.assign(G.attributes,g.attributes);G.setIndex(keep);const M=m.material.clone();M.onBeforeCompile=m.material.onBeforeCompile;M.transparent=true;M.depthWrite=false;M.depthFunc=THREE.GreaterDepth;
+ const G=new THREE.BufferGeometry();Object.assign(G.attributes,g.attributes);G.setIndex(keep);const M=m.material.clone();M.onBeforeCompile=m.material.onBeforeCompile;M.customProgramCacheKey=m.material.customProgramCacheKey;M.transparent=true;M.blending=THREE.NormalBlending;M.depthWrite=false;M.depthFunc=THREE.GreaterDepth;
  const q=new THREE.SkinnedMesh(G,M);q.bind(m.skeleton,new THREE.Matrix4());q.frustumCulled=false;q.renderOrder=1;q.visible=false;return q}
 const PODM=new THREE.Matrix4(),OWNG=new THREE.Matrix4(); // OWNG turns your marker, and both hands on it, but not your shoulders
 function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT.armR,JT.foreR]],load=r>.15;w.place(JT.gun,OWNG);limb(w,...A[+R],[-1.5,-1.15-.5*lined,.35*q],hold(w,R,'grip',OWNG),L1,L2,-.2,-1,.6*q);
@@ -1215,16 +1215,15 @@ function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kic
  {const on=p.rl<=0&&p.dive<=0&&p.slide<=0&&!p.sw&&viewUp()>=1&&(T-p.lastFire<.5||firing()&&p.hop>0);lined+=(+on-lined)*(1-Math.exp(-dt*(on?11.4:7)));if(lined<.002)lined=0;
   const k=ease(lined)*(1-skyward(p))*(1-(p.tk||0));handC.fov=lerp(tall?66:52,fovs()+opt.vw,k);handC.updateProjectionMatrix();
   if(k){const q=hand.scale.x,v=LEVEL.set(0,.0625,0).applyMatrix4(OWNG),h=hand.position,R=hand.rotation;h.set(lerp(h.x,-v.z*q,k),lerp(h.y,(-OVER-v.y)*q,k),lerp(h.z,-BEHIND*q+kick*.03,k));R.set(R.x*(1-k),lerp(R.y,HP,k),R.z*(1-k)+(LIFT+kick*.008)*k)}
-  const m=hand.who.mesh.material;bare=k;m.opacity=lerp(1,SEEN,k);m.transparent=hand.tube.visible=k>0;hand.tube.material.opacity=SEEN*k}
+  const m=hand.who.mesh.material;bare=k;m.opacity=lerp(1,SEEN,k);m.transparent=hand.tube.visible=k>0;m.blending=k>0?THREE.NormalBlending:THREE.NoBlending;hand.tube.material.opacity=SEEN*k}
  holdOwn(r);
  // Lined up, your own arms are right against your face: they shrink away, so there's less to draw, and more of the field to see
  if(bare){const e=Math.max(1e-4,1-bare);mH.makeScale(e,e,e);for(const j of[JT.armL,JT.foreL,JT.handL,JT.armR,JT.foreR,JT.handR])hand.who.mesh.skeleton.bones[j].matrix.multiply(mH)}}
 // your eye when the marker's lined up, in feet: over the barrel, and behind the grip (the mask's nose is 1 inch off the back of the marker, and your eye is 3 inches behind that). SEEN is how solid all of it looks then (Goldy, Dec 31: "40% for all").
 // LIFT tips it up, so the barrel's tip covers where paint lands: within half a foot out to 60 ft, and about a foot low at 100. Level, paint lands 3 ft over the tip at 60 ft
 const OVER=.16,BEHIND=.44,SEEN=.4,LIFT=3.3*DEG,LEVEL=new THREE.Vector3();
-// See-through, only the nearest side of the marker is drawn, or you'd see its insides: its depth goes in first, with no color
-const DEPTH=new THREE.MeshBasicMaterial({colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4});
-function drawOwn(){gl.clearDepth();if(hand.who.mesh.material.transparent){handS.overrideMaterial=DEPTH;gl.render(handS,handC);handS.overrideMaterial=null}gl.render(handS,handC)}
+// See-through, only the nearest side of the marker is drawn, or you'd see its insides: its depth goes in first, with no color. The same drawing style does both, so there's no new one to get ready (opacity under 0 tells it to skip the light)
+function drawOwn(){gl.clearDepth();const m=hand.who.mesh.material,solid=m.opacity,only=on=>{m.opacity=on?-1:solid;m.colorWrite=!on;m.polygonOffset=on;m.polygonOffsetFactor=+on;m.polygonOffsetUnits=4*on;hand.tube.visible=!on};if(m.transparent){only(true);gl.render(handS,handC);only(false)}gl.render(handS,handC)}
 
 // where the barrel tip shows on screen, so your paint is drawn leaving it and joining the crosshair line by 30 ft
 const TIP=new THREE.Vector3();function muzzle(){if(!hand)return null;hand.updateMatrixWorld();TIP.set(1.87,.07,0).applyMatrix4(OWNG).applyMatrix4(hand.matrixWorld).project(handC);const k=Math.tan(cam.fov*DEG/2)*3,r=TIP.x*k*cam.aspect,u=TIP.y*k,a=view.yaw;return[-Math.sin(a)*r+Math.sin(view.pitch)*-Math.cos(a)*u,Math.cos(a)*r-Math.sin(view.pitch)*Math.sin(a)*u,Math.cos(view.pitch)*u]}
@@ -1542,7 +1541,7 @@ async function people(){await load();const p=await import('./players'),R=p.rest,
  const one=new Player(KIT[0],0,0),m=one.mesh;m.frustumCulled=false;once(()=>{handS.add(m);for(const far of[0,1,2])bothWays(one,()=>one.far(far));handS.remove(m);one.dispose()});
  once(()=>{const n=[balls3.count,paint.count];balls3.count=paint.count=1;gl.render(scene,cam);[balls3.count,paint.count]=n});
  once(()=>{if(opt.lit){litMake();litM.visible=true;if(opt.wall)wallMake();gl.render(scene,cam);litM.visible=false;if(wall3)wall3.group.visible=false}});
- await loadOwn();buildHand();once(()=>{bothWays(hand.who,()=>{hand.pod.visible=true});hand.who.mesh.material.transparent=hand.tube.visible=true;drawOwn()})}
+ await loadOwn();buildHand();once(()=>{bothWays(hand.who,()=>{hand.pod.visible=true});hand.who.mesh.material.transparent=true;drawOwn()})}
 function boot(){const cover=$('load'),fail=t=>{cover.textContent=t;document.body.append(cover);onOpen(false)};try{init3()}catch(e){return fail('This browser can’t draw 3D here.')}
  loadLayout(0);menu();spawn(true);resize();draw(0,1);cover.remove();requestAnimationFrame(frame);onOpen(true);people().catch(()=>fail('The game didn’t load.'))}
 // Closing the game hands the phone its graphics memory back right away, before the 3D field opens again.
