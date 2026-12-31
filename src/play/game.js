@@ -699,7 +699,7 @@ async function startTilt(){if(tilt.on)return true;try{
 function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=tilt.w=null;tilt.t0=0;center();tilt.y=tilt.p=0}
 
 function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused||e.pointerType==='mouse'&&canLock())return;e.preventDefault();
- if((onStick(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!busyNow(p)){S.hd=s;S.lt={id:e.pointerId,s,h:s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,on:0,edge:1e9};leanTo(S.lt,e.clientX,e.clientY);return}
+ if((onStick(e.clientX,e.clientY)||nearBar(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!busyNow(p)){S.hd=s;S.lt={id:e.pointerId,s,h:s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,on:0,edge:1e9};leanTo(S.lt,e.clientX,e.clientY);return}
   S.m={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0,on:onStick(e.clientX,e.clientY),tr:[[e.clientX,e.clientY,e.timeStamp]]}}else grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
 /* Hold just beside the Run stick, anywhere on the field, to lean out on that side, and let go to tuck back in. You start out just far
@@ -707,12 +707,13 @@ const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
    Keep holding and slide across the stick to lean out the other side with your marker still in the same hand, for a quick shot
    that way (Goldy, Dec 30). h is that hand, and s the side you're out on. Let go, and your next lean picks the hand again.
    A long push up or down means you wanted to run, so it turns into the stick. A thumb that only drifts keeps leaning. */
-function leanMove(e){const o=S.lt;o.tr.push([e.clientX,e.clientY,e.timeStamp]);while(o.tr.length>2&&e.timeStamp-o.tr[0][2]>95)o.tr.shift();const d=(e.clientX-o.x)*o.h,R=stickR;if(Math.abs(e.clientY-o.y)>R*1.15&&Math.abs(e.clientY-o.y)>Math.abs(d)*1.2){S.lt=null;S.m={id:e.pointerId,ox:o.x,oy:o.y,x:e.clientX,y:e.clientY,t:e.timeStamp,far:99,on:false,tr:o.tr};flick(S.m,e.timeStamp);return}
+function leanMove(e){const o=S.lt;o.tr.push([e.clientX,e.clientY,e.timeStamp]);while(o.tr.length>2&&e.timeStamp-o.tr[0][2]>95)o.tr.shift();const R=stickR,dx=Math.abs(e.clientX-o.x),dy=Math.abs(e.clientY-o.y);if(dx>=dy){o.x=e.clientX;o.y=e.clientY} // a push up or down to run counts from your last slide, so it works after you've slid across too
+ if(dy>R*1.15&&dy>dx*1.2){S.lt=null;S.m={id:e.pointerId,ox:o.x,oy:o.y,x:e.clientX,y:e.clientY,t:e.timeStamp,far:99,on:false,tr:o.tr};flick(S.m,e.timeStamp);return}
  const u=(e.clientX-stickHome()[0])*o.h;o.s=u<0?-o.h:o.h;leanTo(o,e.clientX,e.clientY)}
 // how far out a touch is, measured where the bar, r from the middle, bends past it
 /* Goldy, Dec 30: just inside the bar you're set up, hidden. With your thumb still touching it but over the line, you're "exposed (and can shoot, but juuuuust barely)",
    and past it you lean farther. LINE is how wide that touch is. A touch that starts past the bar is only just out too, and leans farther from there. */
-const LINE=12;
+const LINE=12,nearBar=(x,y)=>{const s=besideStick(x,y);return!!s&&barOut(x,y,barAt(s))<barAt(s)+LINE+8};
 function leanTo(o,x,y){const R=stickR,b=barAt(o.s),q=barOut(x,y,b),room=(o.s<0?stickHome()[0]:W-stickHome()[0])-4,line=b+Math.min(LINE,(room-b)*.5);
  if(q>=b)o.on=o.s;else if(q<b-3)o.on=0;o.edge=o.s===o.h?Math.max(line,Math.min(o.edge,q)):line;
  o.k=o.on!==o.s?clamp((q-R*.5)/(R*.5),0,1):q<=o.edge?CLEAR:Math.min(2,CLEAR+(2-CLEAR)*(q-o.edge)/clamp(room-o.edge,6,R*.7))}
@@ -1163,7 +1164,7 @@ function stick(c){const o=S.m&&(S.m.on||S.m.far>=10)?S.m:null,R=stickR,h=stickHo
 /* One thin bar on each side of the stick (Goldy, Dec 30): it's the bunker's edge. Touch down inside it and you're set up to shoot, still hidden.
    Slide past it to come out. It lights on the side you're on. On the start box, the lit one is your marker hand. It sits closer where the screen ends first. */
 const BAR=1.65;
-function barAt(s){const x=stickHome()[0];return Math.min(stickR*(tall&&W<350?1.26:BAR),Math.max(stickR*1.2,(s<0?x:W-x)-stickR*.45))}
+function barAt(s){const x=stickHome()[0];return Math.min(stickR*(!tall||W>600?BAR:W<350?1.26:1.42),Math.max(stickR*1.33,(s<0?x:W-x)-stickR*.45))}
 function leanBars(c){const[X,Y]=stickHome(),U=phase==='live'&&(S.lt||S.post);c.lineCap='round';
  for(const s of[-1,1]){const lit=U?U.s===s&&U.k>=.1:phase==='count'&&s===S.hd,m=s>0?0:Math.PI,w=.66;c.globalAlpha=lit?1:U||S.m?.35:.9;c.beginPath();c.arc(X,Y,barAt(s),m-w,m+w);c.lineWidth=7;c.strokeStyle='rgba(14,40,24,.75)';c.stroke();c.lineWidth=3.5;c.strokeStyle=lit?'#ffd21a':'#fff';c.stroke()}c.lineCap='butt';c.globalAlpha=1}
 // just inside the bar, where you set up, or d past it
