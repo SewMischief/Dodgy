@@ -85,7 +85,7 @@ function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutNam
  for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo,dbsLogo:b.dbsLogo}));
  B.push(place('start',kind('start').w/2,60,90,false),place('start',FW-kind('start').w/2,60,90,false));
  grid=new Uint8Array(GW*GH);occ=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let k=0;k<GW;k++){const x=(k+.5)*GS,y=(j+.5)*GS;let bad=x<1||x>149||y<1||y>119;for(const b of B)if(hyp(x-b.x,y-b.y)<b.r+1.2){const d=pip(b.p,x,y)?0:near(b.p,x,y)[0];if(d<1.15)occ[j*GW+k]=1;if(d<1.02)bad=true}grid[j*GW+k]=bad?1:0}
- reach.fill(0);const seen=reach,q=[freeCell(cell(4,60))];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%GW;for(const n of[c-GW,c+GW,x?c-1:-1,x<GW-1?c+1:-1])if(n>=0&&n<GW*GH&&!grid[n]&&!seen[n]){seen[n]=1;q.push(n)}}buildField();$('ln').textContent=layoutName}
+ reach.fill(0);const seen=reach,q=[freeCell(cell(4,60))];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%GW;for(const n of[c-GW,c+GW,x?c-1:-1,x<GW-1?c+1:-1])if(n>=0&&n<GW*GH&&!grid[n]&&!seen[n]){seen[n]=1;q.push(n)}}homes=[4,146].map(x=>B.filter(b=>b.type!=='start').sort((a,b)=>hyp(a.x-x,a.y-60)-hyp(b.x-x,b.y-60))[0]);buildField();$('ln').textContent=layoutName}
 // line of sight between two points at heights
 function sees(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;for(const b of B){const t=clamp(((b.x-ax)*dx+(b.y-ay)*dy)/L,0,1);if(hyp(ax+dx*t-b.x,ay+dy*t-b.y)>b.r||b.h<Math.min(az,bz))continue;
   const p=b.p;let t0=2,t1=-1;if(pip(p,ax,ay))t0=0;if(pip(p,bx,by))t1=1;
@@ -282,11 +282,11 @@ function coverPos(b,m,e){const d=hyp(b.x-m.x,b.y-m.y)||1,ux=(b.x-m.x)/d,uy=(b.y-
  // sloped bunkers only hide you behind their peak
  const l=b.top<1?(b.k[0]-b.x)*vx+(b.k[1]-b.y)*vy+e*.3:e<0?Math.min(0,lo+1.15):Math.max(0,hi-1.15);for(let k=b.r+2;k>-b.r;k-=.12){const x=b.x+ux*k+vx*l,y=b.y+uy*k+vy*l;if(near(b.p,x,y)[0]<1.12){if(x<2||x>148||y<2||y>118)return null;for(const q of B)if(q!==b&&hyp(x-q.x,y-q.y)<q.r+1.1&&(pip(q.p,x,y)||near(q.p,x,y)[0]<1.02))return null;
   const c=freeCell(cell(x,y));return reach[c]&&hyp((c%GW+.5)*GS-x,((c/GW|0)+.5)*GS-y)<1.8?{x,y,b,e}:null}}return null}
-function brain(div,style){const k=Object.keys(STY);return{...DIVS[div],style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:0,passive:false,post:null}}
-function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},busy=P.filter(q=>q!==p&&q.side===p.side&&!q.out&&q.ai&&(q.ai.node||q.ai.next)).map(q=>(q.ai.node||q.ai.next).b),known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9;const L=[];
- for(const b of B)for(const ed of[-1,1]){if(b.type==='start'||(A.node&&b===A.node.b))continue;const n=coverPos(b,m,ed);if(!n)continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4||(A.stage>0&&d>62))continue;const st=restStance(n.b);
+function brain(div,style){const k=Object.keys(STY);return{...DIVS[div],style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:null,passive:false,post:null}}
+function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9;const L=[],M=mates(p).map(has);
+ for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||taken(p,bunkerBy(n),M))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4||(A.stage>0&&d>62))continue;const st=restStance(n.b);
   let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(f(n.x)-want)*.6-Math.abs(n.y-S.y)*(A.stage>2?.15:.4);
-  if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;if(busy.includes(b))s-=60;L.push([s,n,st])}
+  if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;L.push([s,n,st])}}
  // sight checks are the slow part, so only the best few spots get them
  L.sort((a,b)=>b[0]-a[0]);for(let[s,n,st]of L.slice(0,22)){
   if(!sees(m.x,m.y,5.2,n.x,n.y,HT[st]*.85))s+=24;if(sees(n.x,n.y+2.2,4.9,m.x,m.y,4)||sees(n.x,n.y-2.2,4.9,m.x,m.y,4))s+=12;
@@ -302,7 +302,24 @@ const atB=([x,y])=>{let m=7,o=null;for(const b of B)if(b.type!=='start'){const d
 function readTaught(){const t=TAUGHT[layoutKey]||{lessons:[],lines:[]};TL=[t,otherEnd(t)].map(t=>({lessons:t.lessons,lines:t.lines.flatMap(l=>{const at=l.from?atB(l.from):null,b=l.k==='run'?atB(l.to):null;return l.from&&!at||l.k==='run'&&!b?[]:[{...l,at,b}]})}))}
 // what's drawn from where this player is: the bunker they're at, or the start box
 function linesHere(p,k){const L=TL[p.side].lines;if(!L.length)return L;const n=p.ai.node,b=n&&hyp(p.x-n.x,p.y-n.y)<8?n.b:null;return b||hyp(p.x-(p.side?146:4),p.y-60)<12?L.filter(l=>l.k===k&&l.at===b):[]}
-const mates=p=>P.filter(q=>q!==p&&q.side===p.side&&!q.out),taken=(p,b)=>mates(p).some(q=>q.ai&&[q.ai.node,q.ai.next].some(n=>n&&n.b===b));
+const mates=p=>P.filter(q=>q!==p&&q.side===p.side&&!q.out);
+/* Teammates never go to the same bunker (Goldy, Dec 30). The one exception is home, "off the break. but they usually have one player leave pretty soon."
+   Each snake beam counts as its own bunker. Two players put in one bunker by hand, in Plays, Practice, or a breakout, stay as they were put (asPut). */
+let asPut=[new Set(),new Set()],homes=[null,null];
+const offBreak=()=>pointT<8&&!(play&&play.kind!=='break'),atHome=(p,b)=>b===homes[p.side]&&offBreak();
+// what a teammate has: where they are, where they're going, and what's still ahead of them in a breakout. For you, that's the bunker you're at, or running at
+// Two bunkers can stand so close that a spot behind one is right up against the other: then it counts as both
+const both=n=>n?[n.b,bunkerBy(n)]:[],has=q=>q.ai?[q.ai.node,q.ai.next,...(q.todo||[]).map(d=>d.n)].flatMap(both).concat(q.ai.rush||[],q.ai.state==='still'?bunkerBy(q):q.ai.state==='script'?q.steps.filter(z=>z.k==='run').map(z=>bunkerBy({x:z.to[0],y:z.to[1]})).concat(bunkerBy(q)):[]):[q.bAt,q.bTo];
+const taken=(p,b,M=mates(p).map(has))=>!!b&&M.filter(L=>L.includes(b)).length>(atHome(p,b)?1:0);
+function yours(p,dt){const v=hyp(p.vx,p.vy),b=v<6?bunkerBy(p):null;p.bAtT=b&&b===p.bAt?p.bAtT+dt:0;p.bAt=b&&b.type!=='start'?b:null;
+ let to=null,m=45;if(v>10)for(const b of B){const dx=b.x-p.x,dy=b.y-p.y,f=(dx*p.vx+dy*p.vy)/v;if(b.type!=='start'&&f>0&&f<m&&Math.abs(dx*p.vy-dy*p.vx)/v<b.r+1){m=f;to=b}}p.bToT=to&&to===p.bTo?p.bToT+dt:0;p.bTo=to}
+/* You got to a teammate's bunker, or you'll beat them there: they go to another one. They wait up to a second and a half for a break in the paint before they leave cover.
+   Two at home off the break: one leaves a few seconds later. */
+function share(p,dt){const A=p.ai;if(p.out||A.passive||A.post)return;const d=A.state==='lesson'&&p.todo[0],n=d?d.k==='run'?d.n:A.node:A.state==='lane'?A.next:A.state==='move'||A.state==='cover'?A.node:null,b=n&&n.b;if(!b||asPut[p.side].has(b)){A.off=null;return}
+ const here=A.state==='cover',you=mates(p).find(q=>!q.ai),home=b===homes[p.side],go=()=>{A.off=A.next=null;p.todo=[];if(A.state==='lane')return;if(!here)A.stage=Math.max(0,A.stage-1);A.back=false;A.gun=A.path=null;A.state='think'};
+ if(you&&!here&&!(home&&offBreak())){const D=hyp(b.x-you.x,b.y-you.y);if(you.bAt===b&&you.bAtT>.3||you.bTo===b&&you.bToT>.25&&D<25&&D<hyp(b.x-p.x,b.y-p.y)){go();return}}
+ if(!here||!(you&&you.bAt===b||home&&mates(p).some(q=>q.i<p.i&&q.ai&&q.ai.state==='cover'&&q.ai.node&&q.ai.node.b===b))){A.off=null;return}
+ if(A.off==null)A.off=home&&offBreak()?rnd(2.5,1.5):.2;if((A.off-=dt)<=0&&(A.pin<.05||A.off<-1.5)){if(!p.side)call(p,'All yours, I’m moving!');go()}}
 // where to stand behind a bunker, as close as it gets to where the run was drawn, with room for a teammate who's there too
 function behind(p,b,x,y,used=[]){const m=p.ai.mem||{x:p.side?12:138,y:60},far=n=>hyp(n.x-x,n.y-y);return[coverPos(b,m,1),coverPos(b,m,-1)].filter(n=>n&&!used.some(u=>hyp(u.x-n.x,u.y-n.y)<2)).sort((a,b)=>far(a)-far(b))[0]||hideNear(p.side,x,y,b.r+3,used.map(u=>[u.x,u.y]))}
 function taughtRun(p){let L=linesHere(p,'run').filter(l=>!taken(p,l.b));
@@ -315,7 +332,7 @@ function inFan(p,l){let q;for(let i=0;i<4;i++){q=within([p.x,p.y],l);if(!blocked
 function startLessons(sure){const led=new Set();for(const s of[0,1]){const l=choose(TL[s].lessons,sure?0:OWN);if(!l)continue;const q=P.filter(p=>p.side===s&&!p.out).sort((a,b)=>a.y-b.y),W=parts(l,q.length),you=q.filter(p=>!p.ai).length,used=[];
   if(you)W.splice(rnd(W.length)|0,1);
   q.filter(p=>p.ai).forEach((p,i)=>{if(!W[i].length)return;led.add(p);const A=p.ai,L=W[i].map(d=>({...d})),runs=L.filter(d=>d.k==='run');
-   for(const d of runs){const e=d.path[d.path.length-1],b=atB(e);d.n=b&&behind(p,b,...e,used);if(d.n)used.push(d.n)}
+   for(const d of runs){const e=d.path[d.path.length-1],b=atB(e);d.n=b&&behind(p,b,...e,used);if(d.n){if(used.some(n=>n.b===d.n.b))asPut[s].add(d.n.b);used.push(d.n)}}
    const d=L[0],n=d.n;A.stage=0;p.waits=l.waits;A.back=!!n&&isBack(s?150-n.b.x:n.b.x,n.b.y,n.b.h);
    // to a back bunker with no shots drawn, or shot twice on the way there: as they would on their own
    if(A.back&&(p.burnt>=BURNT||!d.shots.length)){L.shift();A.next=n;plan(p,null)}else{A.state='lesson';A.stage=1;A.stateT=0;A.node=A.path=A.gun=null;A.next=runs.length?runs[runs.length-1].n:null}p.todo=L})}return led}
@@ -324,7 +341,7 @@ function wayAlong(p,L,n){let a=[p.x,p.y];const out=[],end=n?[n.x,n.y]:L[L.length
 const wayLeft=(p,L)=>L.reduce((n,q,i)=>n+(i?hyp(q[0]-L[i-1][0],q[1]-L[i-1][1]):hyp(q[0]-p.x,q[1]-p.y)),0);
 const canGo=p=>!p.waits||p.ai.stateT>8||!mates(p).some(q=>q.ai&&q.todo&&q.todo.some(d=>d.beat<p.todo[0].beat));
 // at a bunker, between two moments or after the last one: they gunfight from there
-function rest(p){const A=p.ai,n=A.node&&hyp(p.x-A.node.x,p.y-A.node.y)<8?A.node:hideNear(p.side,p.x,p.y,7);A.path=A.slide=A.gun=null;A.stateT=0;if(!n&&!p.todo.length){A.state='think';A.stage=0;return}A.node=n;A.next=null;A.state='cover';A.stage=Math.max(2,A.stage);A.hold=rnd(18,7)/A.nerve;A.hide=rnd(.4,.1);A.peek=0}
+function rest(p){const A=p.ai,n=A.node&&hyp(p.x-A.node.x,p.y-A.node.y)<8?A.node:hideNear(p.side,p.x,p.y,7);A.path=A.slide=A.gun=A.rush=null;A.stateT=0;if(!n&&!p.todo.length){A.state='think';A.stage=0;return}A.node=n;A.next=null;A.state='cover';A.stage=Math.max(2,A.stage);A.hold=rnd(18,7)/A.nerve;A.hide=rnd(.4,.1);A.peek=0}
 function follow(p,dt,c){const A=p.ai,d=p.todo[0];if(!d||!d.on&&!canGo(p)){rest(p);return null}
  if(!d.on){d.on=true;A.stuck=0;A.stateT=0;p.low=false;d.left=d.t;A.gun=null;if(d.k==='run'){A.path=wayAlong(p,d.path,d.n);d.near=d.far=wayLeft(p,A.path)||1}else{A.path=null;if(p.todo.length<2){if(A.node){p.todo.shift();return null}d.left=rnd(3,1.8)}}}
  let s=d;
@@ -336,8 +353,9 @@ function follow(p,dt,c){const A=p.ai,d=p.todo[0];if(!d||!d.on&&!canGo(p)){rest(p
  if(!s||p.hop<12){A.gun=null;return null}
  if(!A.gun||A.gun.s!==s||(A.gun.t-=dt)<=0)A.gun={...inFan(p,s),s};return A.gun}
 function plan(p,e){const A=p.ai,adv=(alive(p.side)+1)/(alive(1-p.side)+1);
- const rushy=e&&A.mem&&A.stage>0&&e.rl>.5&&hyp(A.mem.x-p.x,A.mem.y-p.y)<55&&Math.random()<A.nerve*.5||(A.stage>3&&Math.random()<.22*A.nerve*adv)||Math.random()<late()*.6;
- if(rushy&&!A.mem&&late()){A.rush=1;A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(rushy&&A.mem){A.rush=1;A.path=findPath(p.x,p.y,A.mem.x+rnd(-4,4),A.mem.y+(p.y>A.mem.y?4:-4));A.node=null}else{A.rush=0;const n=A.next;A.next=null;p.todo=[];A.node=n||taughtRun(p)||pick(p);A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):null}
+ let rushy=e&&A.mem&&A.stage>0&&e.rl>.5&&hyp(A.mem.x-p.x,A.mem.y-p.y)<55&&Math.random()<A.nerve*.5||(A.stage>3&&Math.random()<.22*A.nerve*adv)||Math.random()<late()*.6;
+ const m=rushy&&A.mem&&{x:A.mem.x+rnd(-4,4),y:A.mem.y+(p.y>A.mem.y?4:-4)},at=m?[bunkerBy(A.mem,3),bunkerBy(m,3)].filter(Boolean):[];if(at.some(b=>taken(p,b)))rushy=false;
+ if(rushy&&!A.mem&&late()){A.rush=[];A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(m&&rushy){A.rush=at;A.path=findPath(p.x,p.y,m.x,m.y);A.node=null}else{A.rush=null;const n=A.next;A.next=null;p.todo=[];A.node=n||taughtRun(p)||pick(p);A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):null}
  A.slide=A.at=null;A.state=A.path?'move':'cover';A.stateT=0;A.stage++;A.hold=rnd(opt.size>1?26:14,opt.size>1?10:5)/A.nerve/adv/(1+late());A.hide=rnd(.3,.9);A.peek=0;backRun(p)}
 /* The break: one or two on each team stop after a step or two, pick a gap the other team has to run through, and fill it with paint. */
 function gaps(s){const L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t;if(Math.abs(y-60)>6&&!solid(x,y,3.4))L.push({x,y,w:rnd()+Math.abs(y-60)*.012})}}return L}
@@ -452,7 +470,7 @@ function pickSpot(k){if(!canSpot()||paused||opt[boxKey()]===k)return;const me=P[
  put(me,to);opt[boxKey()]=k;save();crouchBox(0);if(brk)brkStart();spotRow()}
 let spotK='';
 function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&Math.abs(p.y-boxSpot(0,j)[1])<.5)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
-function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];rec=[];TM=[[],[]];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];
+function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];rec=[];TM=[[],[]];asPut=[new Set(),new Set()];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];
  for(const side of[0,1])for(let j=0;j<(drill&&!demo&&!side?1:n);j++){const you=!demo&&!side&&!j,flip=Math.random()<.5&&j===4,sty=n===1?(side&&!demo&&!any?opt.style:k[Math.random()*k.length|0]):!demo&&side&&!any&&j<3?opt.style:flip?'dorito':TEAM[j];
   const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,you?boxSpot(0,opt[boxKey()])[1]:60+(n>1?(j-(n-1)/2)*1.9:0));if(!demo&&!side&&!you&&Math.abs(p.y-P[0].y)<.5)p.y=p.y0=60-(n-1)/2*1.9;if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
  readTaught();const led=mode==='match'||demo?startLessons():new Set();for(const p of P)if(p.ai&&!led.has(p))plan(p,null);if(!demo){setLanes(led);crouchBox()}}
@@ -577,7 +595,7 @@ function tick(dt){
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}
  tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);
- const cs=P.map(p=>p.ai?think(p,dt):human(p));if(gunUp()<1)for(const c of cs)c.fire=false;P.forEach((p,i)=>step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
+ for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?think(p,dt):human(p));if(gunUp()<1)for(const c of cs)c.fire=false;P.forEach((p,i)=>step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
@@ -1447,7 +1465,7 @@ let play=null,watch=false,wasSize=5,mine=[],PE={sel:[0,0],tool:'run',view:'list'
 try{mine=JSON.parse(localStorage.getItem('dodgy:fps:plays')||'[]')}catch(e){mine=[]}
 const savePlays=()=>{try{localStorage.setItem('dodgy:fps:plays',JSON.stringify(mine))}catch(e){}},copy=o=>JSON.parse(JSON.stringify(o)),r1=v=>Math.round(v*10)/10;
 // the closest place to hide near a spot, on the side away from the other team
-function hideNear(side,x,y,max=99,used){let best=null,bd=max;const m={x:side?4:146,y:60};for(const b of B){if(b.type==='start'||hyp(b.x-x,b.y-y)>max+b.r+3)continue;for(const e of[-1,1]){const c=coverPos(b,m,e);if(!c)continue;const d=pip(b.p,x,y)?hyp(c.x-x,c.y-y)*.2:hyp(c.x-x,c.y-y);if(d<bd&&!(used&&used.some(u=>hyp(u[0]-c.x,u[1]-c.y)<5))){bd=d;best=c}}}return best}
+function hideNear(side,x,y,max=99,used){let best=null,bd=max;const m={x:side?4:146,y:60};for(const b of B){if(b.type==='start'||hyp(b.x-x,b.y-y)>max+b.r+3)continue;for(const e of[-1,1]){const c=coverPos(b,m,e);if(!c)continue;const d=pip(b.p,x,y)?hyp(c.x-x,c.y-y)*.2:hyp(c.x-x,c.y-y);if(d<bd&&!(used&&used.some(u=>u[2]===b||hyp(u[0]-c.x,u[1]-c.y)<5))){bd=d;best=c}}}return best}
 function boxSpot(s,j){return[s?146:4,60+(j-2)*1.9]}
 /* Ready-made plays, worked out for whichever layout is showing. Spots are [feet from your own box, feet across]. */
 const go=(d,y)=>({r:[d,y]}),lane=(d,y,t,until)=>({l:[d,y],t,until}),SAFE=[[go(24,96)],[lane(108,86,2),go(16,60)],[go(22,40)],[lane(108,34,2),go(24,70)],[go(24,20)]];
@@ -1462,8 +1480,8 @@ const READY=[
  ['sit','15 seconds to hit their box',[[96,20],[60,96]],[[36,94],[26,60]],15,'out'],
  ['break','Hold, and fill when one’s out',[[go(50,98),lane(110,96)],[go(24,96),lane(112,84,0,'mate'),go(44,98)],[lane(110,32,2),go(20,62)],[go(24,20),lane(112,30,0,'opp'),go(48,18)],[lane(108,88,2),go(16,78)]],SAFE]];
 function fromReady(q){const[kind,name,a,b,clock,goal]=q,out={name,kind,layout:layoutKey,clock:clock||180,goal:goal||'out',you:[0,0],runs:0,wins:0,team:[]};
- for(const s of[0,1]){const L=s?b:a,used=[],X=d=>s?150-d:d;out.team.push([0,1,2,3,4].map(j=>{const w=L[j];if(kind==='break'){return{at:boxSpot(s,j),out:false,steps:(w||[]).map(z=>{if(z.l)return{k:'shoot',to:[X(z.l[0]),z.l[1]],...(z.t?{t:z.t}:z.until?{until:z.until}:{})};const c=hideNear(s,X(z.r[0]),z.r[1],60,used)||{x:X(z.r[0]),y:z.r[1]};used.push([c.x,c.y]);return{k:'run',to:[r1(c.x),r1(c.y)]}})}}
-  if(!w)return{at:[X(8+j*3),s?116:4],out:true,steps:[]};const c=hideNear(s,X(w[0]),w[1],60,used)||{x:X(w[0]),y:w[1]};used.push([c.x,c.y]);return{at:[r1(c.x),r1(c.y)],out:false,steps:[]}}));
+ for(const s of[0,1]){const L=s?b:a,used=[],X=d=>s?150-d:d;out.team.push([0,1,2,3,4].map(j=>{const w=L[j];if(kind==='break'){return{at:boxSpot(s,j),out:false,steps:(w||[]).map(z=>{if(z.l)return{k:'shoot',to:[X(z.l[0]),z.l[1]],...(z.t?{t:z.t}:z.until?{until:z.until}:{})};const c=hideNear(s,X(z.r[0]),z.r[1],60,used)||{x:X(z.r[0]),y:z.r[1]};used.push([c.x,c.y,c.b]);return{k:'run',to:[r1(c.x),r1(c.y)]}})}}
+  if(!w)return{at:[X(8+j*3),s?116:4],out:true,steps:[]};const c=hideNear(s,X(w[0]),w[1],60,used)||{x:X(w[0]),y:w[1]};used.push([c.x,c.y,c.b]);return{at:[r1(c.x),r1(c.y)],out:false,steps:[]}}));
   // line up in the box by where each player is headed, so nobody crosses, then move any lane that a bunker blocks
   if(kind==='break'){const T=out.team[s],to=q=>where(q)[1];T.slice().sort((a,b)=>to(a)-to(b)).forEach((q,r)=>q.at=boxSpot(s,r));for(const q of T)q.steps.forEach((z,i)=>{if(z.k!=='shoot'||!blockedAt(q,i))return;const[x,y]=z.to;for(let d=2;d<34;d+=2)for(const[a,b]of[[0,d],[0,-d],[d/2,d],[-d/2,-d],[d/2,-d],[-d/2,d]]){z.to=[clamp(x+a,8,142),clamp(y+b,4,116)];if(!blockedAt(q,i))return}z.to=[x,y]})}}
  return out}
@@ -1489,6 +1507,7 @@ function getDown(p){const b=bunkerBy(p);if(p.tuck){p.low=true;p.prone=p.tuck===2
 function spawnPlay(){if(paint)clearPaint();pointLv=level();recapAt=null;recapSeen=false;faceField();pointT=0;balls=[];rec=[];TM=[[],[]];P=[];const[ys,yj]=play.you,mir=ys===1,X=x=>mir?150-x:x,m=MARK[opt.marker];
  // you are always on the near side: playing an opponent's spot turns the whole field around, since layouts are mirrored
  for(const s of[0,1]){const L=play.team[mir?1-s:s].map((q,j)=>({q,j}));if(!s)L.sort((a,b)=>(b.j===yj)-(a.j===yj));for(const{q,j}of L){const you=!s&&j===yj,p=mk(s,you&&!watch?null:brain(level(),TEAM[j]),P.length,q.at[1]);p.x=X(q.at[0]);p.y=q.at[1];p.x0=p.x;p.y0=p.y;p.nick='#'+(j+1);p.log=[];p.does=styleOf(q,mir?1-s:s);p.steps=q.steps.map(z=>({...z,to:z.to&&[X(z.to[0]),z.to[1]],gun:z.gun&&[X(z.gun[0]),z.gun[1]]}));kit(p,m);if(q.out){p.out=p.gone=true;p.outT=-99}P.push(p)}}
+ for(const s of[0,1]){const L=P.filter(p=>p.side===s&&!p.gone).flatMap(p=>[...new Set([p,...p.steps.filter(z=>z.k==='run').map(z=>({x:z.to[0],y:z.to[1]}))].map(q=>bunkerBy(q)))]);asPut[s]=new Set(L.filter((b,i)=>b&&L.indexOf(b)!==i))}
  if(play.kind==='break')crouchBox();else if(!watch)tuckIn(P[0]);
  for(const p of P){if(p.gone)continue;getDown(p);if(play.kind!=='break')for(const e of foes(p))TM[p.side][e.i]=spotOf(e)}
  for(const p of P)if(p.ai&&!p.gone){if(p.steps.length)p.ai.state='script';else settle(p,play.kind==='break')}
@@ -1522,7 +1541,7 @@ function placeUI(L){const q=one(),[s,j]=PE.sel,you=play.you[0]===s&&play.you[1]=
  <button class="tog" data-p="stay" aria-pressed="${opt.stayOut}">Hit opps stay out until you win</button>
  <div class="pgo"><button class="go" data-p="go" style="width:100%;margin:0">Start from here</button></div>`;planDraw()}
 // done with the script, or placed at a bunker: hold it, then play on like normal
-function settle(p,go){const A=p.ai,c=go?null:hideNear(p.side,p.x,p.y,7);A.path=A.slide=null;A.stateT=0;if(c){A.node=c;A.state='cover';A.stage=2;A.hold=rnd(18,7)/A.nerve;A.hide=rnd(.5,.1);A.peek=0}else{A.state='think';A.stage=go?0:2}}
+function settle(p,go){const A=p.ai,c=go?null:hideNear(p.side,p.x,p.y,7);A.path=A.slide=A.rush=null;A.stateT=0;if(c){A.node=c;A.state='cover';A.stage=2;A.hold=rnd(18,7)/A.nerve;A.hide=rnd(.5,.1);A.peek=0}else{A.state='think';A.stage=go?0:2}}
 function script(p,c,dt){const A=p.ai,z=p.steps[0];if(!z){settle(p);return null}if(!z.on){z.on=true;z.left=z.t||0;A.path=z.k==='run'?findPath(p.x,p.y,z.to[0],z.to[1]):null;A.stuck=0}
  if(noEnd(z))return holdOn(p,z,c,dt);
  if(z.k==='run'){const w=A.path[0],dx=w?w[0]-p.x:0,dy=w?w[1]-p.y:0,d=hyp(dx,dy),end=A.path.length===1;A.stuck=hyp(p.vx,p.vy)<2?A.stuck+dt:0;if(!w||A.stuck>1.2||d<(end?.8:1.7)){if(w)A.path.shift();if(!A.path.length||A.stuck>1.2){p.log.push(['run',matchT]);p.steps.shift()}}
