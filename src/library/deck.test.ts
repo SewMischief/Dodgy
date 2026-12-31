@@ -29,18 +29,16 @@ test('new pictures or films come with a new package number', () => {
   assert.equal(all.digest('hex').slice(0, 16), files, `raise ${version} in docs/physics-deck/README.md, then run scripts/build-deck.py`);
 });
 
-test('the flat shadow slide, and only that one, is fog and also comes with dark = safe', () => {
+test('the four shadow slides, and only those, also come with dark = safe', () => {
   const both = (deck.slides as { n: number; id: string; text: string; notes: string; safe?: { text: string; notes: string } }[]).filter((s) => s.safe);
-  assert.deepEqual(both.map((s) => s.id), ['shadows']);
-  // No fog in 3D (Goldy, Dec 30).
-  assert.deepEqual((deck.slides as { id: string; text: string; notes: string }[]).filter((s) => /\bfog\b/i.test(s.text + s.notes)).map((s) => s.id), ['shadows']);
+  assert.deepEqual(both.map((s) => s.id), ['shadows', 'shadows-3d', 'step-gain', 'shadows-step']);
   for (const s of both) {
     assert.ok(existsSync(`public/deck/slides/${s.n}-safe.webp`), `slide ${s.n} dark = safe`);
     // The words and notes flip with the picture, and nothing else in them changes.
     for (const k of ['text', 'notes'] as const) {
       const [a, b] = [s[k], s.safe![k]];
-      if (k === 'text') assert.match(a, /Black fog = all 3 can hit/);
-      if (k === 'text') assert.match(b, /Black fog = safe/);
+      if (k === 'text') assert.match(a, /[Ff]og = (all 3 can hit|they could)/);
+      if (k === 'text') assert.match(b, /(Black fog = safe|Thick fog = still safe)/);
       assert.deepEqual(b.match(/\d[\d,.]*\d/g), a.match(/\d[\d,.]*\d/g), `slide ${s.n} ${k}: same numbers both ways`);
     }
   }

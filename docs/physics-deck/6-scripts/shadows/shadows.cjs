@@ -1,5 +1,4 @@
-// Draws the four 3 v 3 safe ground slides (24 to 27) with an exact edge. 24 is flat: black fog, both ways (dark = danger, and dark = safe).
-// 25 to 27 are 3D: lit safe ground, one way only (Goldy, Dec 30: no fog in 3D).
+// Draws the four 3 v 3 safe ground slides (24 to 27) as black fog with an exact edge, each one both ways: dark = danger, and dark = safe.
 //   node docs/physics-deck/6-scripts/shadows/shadows.cjs [folder]     (then: python3 scripts/build-deck.py)
 // ONLY=26 draws just that slide. It opens the app's own Play page for the real layout, bunker shapes, and turf, and uses the app's own ball flight (src/physics/lanes.ts).
 // Our three shoot from 5 ft up at a crouched player, 3'6", low arc, 3 g at 290 fps. The fog's texture is only for looks: where it starts
@@ -16,14 +15,16 @@ const KEY = {
   danger: [['fog', 'Black fog', 'all 3 can hit you'], ['thin', 'Thin fog', 'only 1 or 2 can'], ['clear', 'Clear', 'safe: none of the 3 can']],
   safe: [['fog', 'Black fog', 'safe: none of the 3 can hit you'], ['thin', 'Thin fog', 'only 1 or 2 can'], ['clear', 'Clear', 'all 3 can']],
 };
-const LIT = { danger: [['lit', 'Lit', 'safe: none of the 3 can hit you'], ['dim', 'Dim', 'only 1 or 2 can'], ['clear', 'Not lit', 'all 3 can']] };
 // What one step opens is solid black (Goldy's pick, SH-W).
-const GAIN = { danger: [['gain', 'Solid black', 'opened up by the step'], ['lit', 'Lit', 'still safe'], ['clear', 'Dim or not lit', 'they could already hit you']] };
+const GAIN = {
+  danger: [['gain', 'Solid black', 'opened up by the step'], ['fog', 'Fog', 'they could already hit you'], ['clear', 'Clear', 'still safe']],
+  safe: [['gain', 'Solid black', 'opened up by the step'], ['fog', 'Thick fog', 'still safe'], ['clear', 'Thin fog or clear', 'they could already hit you']],
+};
 const SLIDES = [
   { n: 24, pic: 'X', id: 'shadows', title: 'Safe ground: where paint can’t reach', flat: true, guns: BOX, key: KEY, lead: 'Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.', foot: SETUP },
-  { n: 25, pic: 'Y', id: 'shadows-3d', title: 'Safe ground in 3D: one side', guns: BOX, key: LIT, lead: 'Our three at the box (yellow), 5 ft shooting height. The slide before, in 3D.', foot: SETUP },
+  { n: 25, pic: 'Y', id: 'shadows-3d', title: 'Safe ground in 3D: one side', guns: BOX, key: KEY, lead: 'Our three at the box (yellow), 5 ft shooting height. The slide before, in 3D.', foot: SETUP },
   { n: 26, pic: 'Z', id: 'step-gain', title: 'What one step buys you', guns: STEP, before: BOX, key: GAIN, lead: 'Solid black was safe from the box. After one step each, they can hit you there.', foot: 'About 550 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. ' + SETUP },
-  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Safe ground in 3D: three starters, one step', guns: STEP, key: LIT, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 29% to 24%. ' + SETUP },
+  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Safe ground in 3D: three starters, one step', guns: STEP, key: KEY, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 29% to 24%. ' + SETUP },
 ];
 
 // ---- In the game's page ----
@@ -63,7 +64,7 @@ function lowest(guns) {
   return { t, safe, open: open / K / K };
 }
 
-const SEEN = `
+const FOG = `
 varying vec2 u; uniform sampler2D tZ, tOld, tD; uniform mat4 inv; uniform vec3 eye; uniform float safe, gain;
 const vec3 dark = vec3(.012, .016, .022), lite = vec3(.16, .18, .20);
 float h3(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -77,20 +78,25 @@ float opened(vec2 q) { return gain * step(.5, hits(tZ, q)) * (1. - step(.5, hits
 // the exact line around the safe ground
 float line(vec2 q, float r) { float s = 0., z = step(.5, hits(tZ, q)); for (int i = 0; i < 8; i++) { float a = float(i) * .7854; s = max(s, abs(step(.5, hits(tZ, q + vec2(cos(a), sin(a)) * r)) - z)); } return s * (1. - z); }
 `;
-const FLAT = SEEN + `
+const FLAT = FOG + `
 void main() { vec2 p = vec2(u.x * 150., (1. - u.y) * 120.), q = abs(fract(p / 10. - .5) - .5) * 10.; vec3 g = vec3(.055, .24, .085);
   g = mix(g, vec3(.5), .3 * (1. - smoothstep(.06, .13, min(q.x, q.y)))); if (abs(p.x - 75.) < .2) g = mix(g, vec3(1.), .6);
   float c = count(p), n = fb(vec3(p.x * .16, 1., p.y * .16) + 3.), f = fb(vec3(p.x * .55, 2., p.y * .55));
   float a = c < 1. ? c * .30 : c < 2. ? mix(.30, .55, c - 1.) : mix(.55, .96, c - 2.); a *= mix(.72 + .5 * n, 1., smoothstep(2., 3., c));
   vec3 o = mix(g, mix(dark, lite, smoothstep(.30, .72, n * .6 + f * .4) * .34 + (3. - c) * .08), clamp(a, 0., .97));
   gl_FragColor = vec4(pow(mix(o, vec3(1.), line(p, .2) * .9), vec3(1. / 2.2)), 1.); }`;
-// Lit safe ground, painted on the turf wherever nothing stands in the way. Two of the three missing you lights it a little, and one a little less.
-const DEEP = SEEN + `
-void main() { vec4 w = inv * vec4(u * 2. - 1., texture2D(tD, u).r * 2. - 1., 1.); vec3 P = w.xyz / w.w; vec2 q = P.xz; gl_FragColor = vec4(0.);
-  if (P.y > .25 || q.x < 0. || q.x > 150. || q.y < 0. || q.y > 120.) return;
-  float c = hits(tZ, q), a = c < 1. ? mix(.72, .22, smoothstep(0., .5, c)) : mix(.22, 0., (c - 1.) / 2.), o = opened(q); vec3 col = mix(vec3(.62, .93, .42), vec3(0.), o);
-  a = max(a, o); float s = line(q, .12 + length(P - eye) * .0009) * .95 * (1. - o);
-  col = mix(col, vec3(1.), s); a = max(a, s); gl_FragColor = vec4(col * a, a); }`;
+const DEEP = FOG + `
+void main() { vec4 w = inv * vec4(u * 2. - 1., texture2D(tD, u).r * 2. - 1., 1.); vec3 P = w.xyz / w.w, r = P - eye; float L = length(r); r /= L;
+  // only through the foot of air the fog lies in, and only as far as whatever is in the way
+  vec3 a = -eye / r, b = (vec3(150., 1., 120.) - eye) / r, mn = min(a, b), mx = max(a, b);
+  float t0 = max(0., max(mn.x, max(mn.y, mn.z))), t1 = min(L, min(mx.x, min(mx.y, mx.z))), T = 1.; vec3 col = vec3(0.);
+  if (t1 > t0) { float dt = (t1 - t0) / 48., j = h3(vec3(gl_FragCoord.xy, 1.));
+    for (int i = 0; i < 48; i++) { vec3 p = eye + r * (t0 + dt * (float(i) + j)); float c = count(p.xz), o = opened(p.xz); if (c < .02 && o < .5) continue;
+      float n = fb(p * vec3(.16, .35, .16) + 3.), f = fb(p * vec3(.5, .9, .5)), den = c < 1. ? c * .45 : c < 2. ? mix(.45, 1., c - 1.) : mix(1., 5., c - 2.), lit = smoothstep(.30, .72, n * .65 + f * .35);
+      vec3 q = mix(dark, lite, lit * (.35 + .65 * p.y) * .42 + (3. - c) * .10); if (o > .5) { den = 9.; q = vec3(0.); }
+      float A = 1. - exp(-den * (.55 + 1.1 * n) * dt); col += T * A * q; T *= 1. - A; if (T < .01) break; } }
+  if (P.y < .25 && P.x > 0. && P.x < 150. && P.z > 0. && P.z < 120.) { float s = line(P.xz, .12 + L * .0009) * .95; col += s * T; T *= 1. - s; }
+  gl_FragColor = vec4(pow(col, vec3(1. / 2.2)), 1. - T); }`;
 
 function draw({ flat, guns, safe, W, H }) {
   gl.setPixelRatio(1);
@@ -184,7 +190,7 @@ h1{left:128px;top:96px;font-size:68px;font-weight:600;letter-spacing:-.01em;whit
 img{border-radius:12px;display:block}.deep img{left:128px;top:204px;width:1664px;height:624px}.flat img{left:128px;top:204px;width:930px;height:744px}
 .lead{font-size:30px;font-weight:600;line-height:1.35}.deep .lead{left:128px;right:128px;top:846px;text-align:center}.flat .lead{left:1106px;top:214px;width:690px}
 .key{display:flex;font-size:25px;color:#b9c4bd}.key b{color:#f2eee6;font-weight:600}.key span{display:flex;align-items:center;gap:.4em}.deep .key{left:128px;right:128px;top:902px;justify-content:center;gap:52px}.flat .key{left:1106px;top:378px;flex-direction:column;gap:16px;font-size:28px}
-i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{background:#1b1e22}.thin{background:#365a40}.clear{background:#3f8550}.gain{background:#000}.lit{background:#8fe05f}.dim{background:#56a356}
+i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{background:#1b1e22}.thin{background:#365a40}.clear{background:#3f8550}.gain{background:#000}
 .big{left:1106px;top:590px;font-size:44px}.sub{left:1106px;top:654px;font-size:25px;color:#b9c4bd}.note{left:1106px;top:740px;width:690px;font-size:22px;font-style:italic;color:#8d9a92;line-height:1.35}
 .foot{left:128px;right:128px;top:962px;font-size:22px;line-height:1.36;color:#b9c4bd}.flat .foot{top:978px}
 .cap{position:absolute;left:40px;top:1144px;display:flex;align-items:center;gap:28px;font-size:52px;font-weight:700;color:#fff}.cap u{min-width:82px;height:82px;padding:0 18px;border-radius:41px;background:#f2eee6;color:#0e2818;display:grid;place-items:center;text-decoration:none}
@@ -214,7 +220,7 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
   // Straight into the slides through one page of its own, at the size the package's pictures are.
   const paper = await (await page.context().browser().newContext({ viewport: { width: 2000, height: 1250 } })).newPage();
   for (const s of SLIDES.filter((s) => !process.env.ONLY || s.n === +process.env.ONLY))
-    for (const way of s.flat ? ['danger', 'safe'] : ['danger']) {
+    for (const way of ['danger', 'safe']) {
       const size = s.flat ? { W: 1860, H: 1488 } : { W: 3328, H: 1248 };
       const [count, img] = JSON.parse(await page.evaluate(`{ const FLAT = ${JSON.stringify(FLAT)}, DEEP = ${JSON.stringify(DEEP)}, RISE = ${JSON.stringify(rise)}, OLD = ${JSON.stringify(s.before ?? null)}; ${lowest} ${draw} draw(${JSON.stringify({ flat: s.flat, guns: s.guns, safe: way === 'safe', ...size })}) }`));
       await paper.setContent(html(s, way, img));

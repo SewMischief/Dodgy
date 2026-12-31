@@ -8,7 +8,7 @@ import { plant, stride, take } from './gait';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bannerGeometry } from '../lib/banners';
-import { litMaterial, litSheet } from '../lib/litGround';
+import { fogSheets, zoneMaterial } from '../lib/fogGround';
 import { EdgeWall } from '../lib/edgeWall';
 import { uiFont } from '../lib/font';
 import { inverted, setInverted, sign } from '../lib/invert';
@@ -1109,15 +1109,15 @@ function deadZones(c){if(!tall2)heights();const L=P.filter(e=>e.side&&!e.out);if
  if(!deadC){deadC=canvas(GW,GH,()=>{});deadI=deadC.getContext('2d').createImageData(GW,GH)}const D=deadI.data;for(let i=0;i<GW*GH;i++){let v=0;for(const e of L){const o=lit[e.i];if(o&&o[i]>v){v=o[i];if(v>1)break}}D[i*4]=4;D[i*4+1]=12;D[i*4+2]=26;D[i*4+3]=v>1?0:v?95:178}
  deadC.getContext('2d').putImageData(deadI,0,0);c.imageSmoothingEnabled=true;c.drawImage(deadC,0,0,FW,FH)}
 /* Lit safe ground, on the field itself (Goldy, Dec 29: "default off, but optional"). It follows the same rule as the dead zones, on squares a
-   third as wide: bright where no opp could see you, and dim where you'd be hidden if you crouched. There was a black fog too, until Goldy threw it out.
+   third as wide: bright where no opp could see you, and dim where you'd be hidden if you crouched. Play had a black fog too, until Goldy threw it out; Walk still has it.
    Each picture works out one place one opp looks from (sweep), only for opps who moved, and the ground changes 4 times a second at most. For
    the first 2 seconds of the break it works out three, to keep up with everyone running. With it off, none of this is made or run.
    The wall (Goldy, Dec 30) stands where the lit ground ends, and is worked out again only when its picture changes. It's off until picked too. */
 const XW=FW*2,XH=FH*2;let litM=null,litT=0,litNew=false,litSum=null,litLow=false,wall3=null;
 function sweep(X,Y,o){const Z=5.2,ox=X*2,oy=Y*2;for(let k=0;k<2*(XW+XH);k++){const ex=k<XW?k+.5:k<2*XW?k-XW+.5:k<2*XW+XH?0:XW,ey=k<XW?0:k<2*XW?XH:(k-2*XW)%XH+.5,dx=ex-ox,dy=ey-oy,n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))),sx=dx/n,sy=dy/n,st=hyp(sx,sy)/2;
  let m=-9;for(let i=0,x=ox,y=oy,d=0;i<n;i++,x+=sx,y+=sy,d+=st){const c=(y|0)*XW+(x|0);if(d<.7){o[c]=2;continue}const v=(3.3-Z)/d>=m?2:m<=0?1:0;if(!v)break;if(v>o[c])o[c]=v;const h=tall2[c];if(h>0&&(h-Z)/d>m)m=(h-Z)/d}}}
-function litMake(){if(litM)return;const t=new THREE.DataTexture(new Uint8Array(XW*XH*4),XW,XH);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;const m=litMaterial();m.uniforms.map.value=t;m.uniforms.dim.value=.26;m.uniforms.rim.value=.32;
- litM=new THREE.Mesh(litSheet(),m);litM.position.set(75,.05,60);litM.renderOrder=2;litM.visible=false;scene.add(litM);litSum=new Int32Array(XW*XH)}
+function litMake(){if(litM)return;const t=new THREE.DataTexture(new Uint8Array(XW*XH*4),XW,XH);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;const m=zoneMaterial();m.uniforms.lit.value=1;m.uniforms.map.value=t;m.uniforms.dim.value=.26;m.uniforms.rim.value=.32;
+ litM=new THREE.Mesh(fogSheets(),m);litM.geometry.setDrawRange(0,6);litM.position.set(75,.05,60);litM.renderOrder=2;litM.visible=false;scene.add(litM);litSum=new Int32Array(XW*XH)}
 function wallOff(){if(wall3){scene.remove(wall3.group);wall3.dispose();wall3=null}}
 function wallMake(){if(!wall3){wall3=new EdgeWall();scene.add(wall3.group);wallBuild()}wall3.show(opt.wall,T)}
 function wallBuild(){const D=litM.material.uniforms.map.value.image.data;wall3.build(XW,XH,(i,j)=>D[((XH-1-j)*XW+i)*4+1]-127.5,.5,P[0])}

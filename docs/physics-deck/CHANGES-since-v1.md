@@ -187,8 +187,3 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - step-gain, dark = safe: the key says thick fog is still safe, and thin fog or clear isn't (it said "Fog" for both).
 - Package v5.11. The app keeps pictures by this number, so it must rise whenever a picture or film changes; scripts/build-deck.py and a test now check that.
 - The 235 cu ft was counted again: 234.6, beams and cake, within 4 ft of cover. 6-scripts/dead-zone/snake3d/vol.py now counts that; it used to count the beams alone, with no 4 ft limit (298).
-
-## C70 (Dec 30, 2026): no fog in 3D (Goldy)
-- shadows-3d, step-gain, shadows-step: the fog is gone. The safe ground is lit bright green with a white line on its exact edge, dimmer where only one or two of our three can hit. What one step opens is still solid black. Same view, shots, and numbers.
-- These three come one way only now, because lit always means safe. The flat slide (shadows) keeps its black fog and its dark = safe switch.
-- Package v5.12.
