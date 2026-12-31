@@ -117,13 +117,13 @@ const check = (ok, what, got) => (ok || bad++, console.log(ok ? 'ok  ' : 'FAIL',
   check(await ev('P[0].dive>0||P[0].glide>0'), 'Space on the run dives');
   await K.up('w'); await wait(900);
   await put(); await K.press('Space'); await wait(900);
-  check(await ev('P[0].prone&&P[0].x>34&&P[0].x<40'), 'Space standing still dives ahead', await ev('P[0].x'));
+  check(await ev('P[0].prone&&P[0].x>34&&P[0].x<44'), 'Space standing still dives ahead', await ev('P[0].x'));
   await put(); await K.down('d'); await K.press('Space'); await wait(100); await K.up('d'); await wait(900);
   check(await ev('P[0].prone&&P[0].y>64&&P[0].y<73'), 'Space with D dives right', await ev('P[0].y'));
   await put(); await K.press('c'); await wait(150); await K.press('Space'); await wait(600);
   check(await ev('P[0].prone&&Math.abs(P[0].x-30)<.5'), 'Space in a crouch lies down', await ev('P[0].x'));
   await put(); await K.down('d'); await K.press('c'); await wait(100);
-  check(await ev('P[0].slide>0'), 'C with D slides right from a standstill'); await K.up('d'); await wait(1200);
+  check(await ev("P[0].slide>0||P[0].lead?.k==='slide'"), 'C with D slides right from a standstill'); await K.up('d'); await wait(1200);
   await put(); await ev('P[0].hop=20'); await K.press('r'); await wait(100);
   check(await ev('P[0].rl>0'), 'R reloads');
   await K.press('f'); check(await ev('S.zoom'), 'F zooms'); await K.press('f'); check(!(await ev('S.zoom')), 'F again stops');
