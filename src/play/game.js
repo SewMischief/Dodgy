@@ -878,6 +878,11 @@ const freeHand=(w,s,ground,j,run,k)=>putHand(w,s,!run?ground:!ground?run:between
    A dive: push off, chest first, falling the whole way with both arms stretched out ahead, then the legs kick up as you land and skid.
    A slide: down on one hip, leaned back, with the top leg straight out and the other bent under it. As it slows, you pop up over that front foot into a crouch.
    A slide cancel is the same pop-up, sooner: the front foot plants, the other leg drives you over it into a crouch, or on up to a run, and the marker stays up (rising). */
+globalThis.HOLD=0; // ROUGH: 1 up, 2 down, 3 across
+const HOLDS=[null,{at:[.42,-.72,.4],r:[0,.12,1.38],own:{x:-.02,y:-.2,z:.35,ry:0,rz:.95}},{at:[.3,-.95,.42],r:[0,-.1,-1.25],own:{x:-.02,y:-.12,z:.3,ry:.15,rz:-.75}},{at:[.62,-1,.55],r:[0,1.25,.62],own:{x:.1,y:-.12,z:.1,ry:.95,rz:.3}}];
+const GUNLEN=3.5; // from your middle to the tip of the barrel
+function room(p,x,y,a,z){const c=Math.cos(a),s=Math.sin(a),o=SIDE*handOf(p);for(let d=.5;d<GUNLEN;d+=.1)for(const h of[.1,-.3])if(solid(x+c*d-s*o,y+s*d+c*o,z+h))return d;return GUNLEN}
+const tuckTo=(p,x,y,a)=>HOLD&&p.dive<=0&&p.slide<=0&&!p.out&&p.st<2?ease(clamp((GUNLEN-room(p,x,y,a,gunZ(p)))/1.6,0,1)):0;
 function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p.dive>0&&!p.out,sl=p.slide>0&&!p.out;f.g.visible=true;f.g.position.set(x,0,y);
  {const d=hyp(x-cam.position.x,y-cam.position.z)/lerp(1,ZOOM,zoomK);w.far(d>50?2:d>20?1:0)}w.out(p.out);
  const sp=hyp(p.vx,p.vy),way=sp>1?Math.atan2(p.vy,p.vx):face,u=air?airU(p):1;
@@ -891,6 +896,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  if(air){const e=ease(u);f.h=lerp(f.o.h,.5,fall(u))+hop(p);f.t=lerp(f.o.t,1.36,Math.sin(Math.min(1,u*1.3)*HP))+.12*Math.sin(u*Math.PI);f.b=lerp(f.o.b,-1.3,e);f.p=e}
  else if(sl){if(turn&&w0){f.o.h+=.84*w0;f.o.t+=w0*(.42+.68*Math.cos(md));f.o.b+=.5*w0}const e=ease((p.sT-p.slide)/SLIDE.drop);f.h=lerp(f.o.h,1.32,e)-.84*out;f.t=lerp(f.o.t,.42,e)-out*(.42+.68*Math.cos(md));f.b=lerp(f.o.b,0,e)-.5*out;f.p*=1-e}
  else{const h=[3.02-.1*run,1.32+(p.lead?.62:.4)*Math.min(1,sp*.25),.5][st],K=(1-Math.exp(-dt*(h>f.h+.1?9:13)))*Math.min(1,.2+f.mt*8);f.h+=(h-f.h)*K;f.t+=([.13+.2*run,.42+.13*Math.min(1,sp*.25),1.36][st]-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;f.p+=((pr?1:0)-f.p)*K}
+ const tk0=tuckTo(p,x,y,face);f.tk=fresh?tk0:f.tk+(tk0-f.tk)*(1-Math.exp(-dt*14));const wasT=f.t;f.t*=1-.75*f.tk;
  const fp=f.p;{const th=.675,q=lerp(.62+.3*(f.h/3),.4,fp);f.sh.scale.set(lerp(1.75*q+.2,1.7,fp),lerp(.72,.8,fp),1);f.sh.rotation.z=(1-fp)*adiff(a,th);f.sh.position.x=(1-fp)*Math.cos(th-a)*1.25*q;f.shz=(1-fp)*Math.sin(th-a)*1.25*q}
  // On your feet, the hips, legs, and collar are recorded steps (gait.ts), and `on` is how much of them shows. A new move eases out of them, and they rise and fall with it (dy).
  const S1=f.run??=stride(),up=st===0&&!air&&!sl,cut=p.rise>0&&!f.rose,gone=cut?0:p.step-S1.last;S1.last=p.step;f.rose=p.rise>0;if(up||fresh){f.gv=sp;f.gw=way;f.gr=run}if(cut)plant(S1,handOf(p)>0,sp);
@@ -913,6 +919,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  let arm=null;if(pw>.001){const at=(v,s)=>[nk[0]+v[0]*(v[0]>0?1.25:1.05)+.12,nk[1]+v[1]+.12,nk[2]+v[2]+(s===R1?.12*(s?1:-1):0)];arm=[0,1].map(s=>[at(R.elbow[s],s),at(R.hand[s],s)]);
   const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
   mG.copy(between(mG,new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(new THREE.Vector3(...h).sub(l)),pw))}
+ if(HOLD&&f.tk>.002){const H=HOLDS[HOLD],q=f.hd;mG.copy(between(mG,new THREE.Matrix4().makeRotationFromEuler(eu.set(H.r[0]*q,H.r[1]*q,H.r[2],'YZX')).setPosition(nk[0]+H.at[0],nk[1]+H.at[1],nk[2]+H.at[2]*q),f.tk))}f.t=wasT;
  w.place(JT.gun,mG);
  for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
   const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;
@@ -1035,6 +1042,7 @@ const rise=u=>{if(u>=1)return 1;const k=Math.min(1,u/.68),e=1-(1-k)*(1-k);return
 function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
  hs+=(handOf(p)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
  {const d=1-rise(viewUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}} // down on the start box, and coming up
+ {const t=tuckTo(p,px(p),py(p),p.a);hand.tk=(hand.tk||0)+(t-(hand.tk||0))*(1-Math.exp(-dt*14));const k=hand.tk;if(HOLD&&k>.002){const H=HOLDS[HOLD].own;hand.position.x+=H.x*k*hs;hand.position.y+=H.y*k;hand.position.z+=H.z*k;hand.rotation.y+=H.ry*k*hs;hand.rotation.z+=H.rz*k}}
  holdOwn(r)}
 
 // where the barrel tip shows on screen, so your paint is drawn leaving it and joining the crosshair line by 30 ft
