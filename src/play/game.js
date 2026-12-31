@@ -152,17 +152,25 @@ const LEANBY=5,OPENLEAN=1.8,OPENEDGE=.8;
 const CLEAR=1.35;
 // How far you can lean that way and stay behind the bunker. Both sides of you, at three heights, have to be hidden from straight ahead, and nobody at any bunker
 // on their half can have a shot they didn't have while you were tucked in. It never looks at where they really are. If the bunker can't hide all of you, it's the spot that shows the least.
-function setLeanAt(p,dir,B0,st){const key=[dir,st,p.sl,p.x.toFixed(1),p.y.toFixed(1),Math.round(B0/DEG/3)].join();if(p.sk===key)return p.ss;p.sk=key;p.ss=0;if(!bunkerBy(p,LEANBY))return 0;
- const nx=-Math.sin(B0)*dir,ny=Math.cos(B0)*dir,front=[-10,0,10].map(d=>[Math.cos(B0+d*DEG),Math.sin(B0+d*DEG),0]),from=B.filter(b=>b.x>80).map(b=>[Math.min(148,b.x+b.r+1),b.y]).concat([[146,60]]);
- const open=l=>{const o=[];for(const w of[-RAD,0,RAD]){const x=p.x+nx*(l+w),y=p.y+ny*(l+w);for(const k of[.9,.6,.3]){const z=HT[st]*k,see=(c,s,up)=>{for(let d=.3;d<10;d+=.3)if(solid(x+c*d,y+s*d,z+up*d))return false;return true};
-   for(const f of front)o.push(see(...f));for(const[X,Y]of from){const d=hyp(X-x,Y-y);o.push(see((X-x)/d,(Y-y)/d,(MZ[0]-z)/d))}}}return o},was=open(0),N=3+from.length;
- let least=1e9;for(let l=Math.floor(p.sl*10)/10-.1;l>=-.81;l-=.1){if(Math.abs(l)>.05&&solid(p.x+nx*l,p.y+ny*l,.3,1))continue;const n=open(Math.abs(l)<.05?0:l).reduce((n,o,i)=>n+(o&&(!was[i]||i%N<3)?1:0),0);if(n<least){least=n;p.ss=l}if(!n)break}return p.ss}
+// It keeps the last answer while that's still hidden, moving it a step or two, so turning costs little.
+function setLeanAt(p,dir,B0,st){const key=[dir,st,p.sl,p.x.toFixed(1),p.y.toFixed(1),Math.round(B0/DEG/4)].join();if(p.sk===key)return p.ss;const same=p.sk&&p.sg===dir*3+st&&Math.abs(p.ss)<=p.sl,last=same?p.ss:null;p.sk=key;p.sg=dir*3+st;p.ss=0;if(!bunkerBy(p,LEANBY))return 0;
+ const nx=-Math.sin(B0)*dir,ny=Math.cos(B0)*dir,rays=[-10,0,10].map(d=>[Math.cos(B0+d*DEG),Math.sin(B0+d*DEG),0,true]),seen={};
+ // places close together in the same direction count once
+ for(const b of B)if(b.x>80){const dx=Math.min(148,b.x+b.r+1)-p.x,dy=b.y-p.y,d=hyp(dx,dy),k=Math.round(Math.atan2(dy,dx)/DEG/2);if(!seen[k]){seen[k]=1;rays.push([dx/d,dy/d,d,false])}}
+ const list=[];for(const w of[-RAD,RAD])for(const k of[.9,.6,.3])for(const r of rays)list.push([w,HT[st]*k,...r,null]);
+ const open=(l,q)=>{const x=p.x+nx*(l+q[0]),y=p.y+ny*(l+q[0]),up=q[4]?(MZ[0]-q[1])/q[4]:0;for(let d=.3;d<8;d+=.35)if(solid(x+q[2]*d,y+q[3]*d,q[1]+up*d))return false;return true};
+ // how much shows there, given up on once it's no better than most. What gave it away goes first next time.
+ const shows=(l,most)=>{if(Math.abs(l)>.05&&solid(p.x+nx*l,p.y+ny*l,.3,1))return 1e9;let n=0;for(let i=0;i<list.length&&n<most;i++){const q=list[i];if(open(l,q)&&(q[5]||!(q[6]??=open(0,q)))){n++;if(i){list.splice(i,1);list.unshift(q)}}}return n},top=Math.floor(p.sl*10)/10-.1;
+ // the last spot, or a step or two from it, unless that shows more than it did. The whole way is searched again at most four times a second.
+ if(last!=null){let l=Math.min(top,last),n=shows(l,p.sn+1);if(n>p.sn)n=1e9;else while(l+.1<=top&&l<last+.25&&shows(l+.1,n+1)<=n)l+=.1;for(const d of n<1e9?[]:[-.1,.1,-.2,-.3]){const m=Math.min(top,last)+d;if(m>top||m<-.81)continue;const k=shows(m,n);if(k<n){n=k;l=m}if(n<=p.sn)break}
+  if(n<=p.sn||n<1e9&&T-p.sT0<.25){p.sn=n;return p.ss=l}}
+ let least=1e9;for(let l=top;l>=-.81;l-=.1){const n=shows(l,least);if(n<least){least=n;p.ss=l}if(!n)break}p.sn=least;p.sT0=T;return p.ss}
 // Slid across to the other side (Goldy, Dec 30), your marker stays in the hand it was in, so you lean far enough for it to clear the edge too, where you can reach.
 function setSide(p,a,dir,far=1,flat=false,edge=null){const r=p.low?p.rest:0,top=flat?r:p.prone?2:0,B0=a+p.tw,at=l=>[p.x-Math.sin(B0)*l*dir,p.y+Math.cos(B0)*l*dir],free=l=>!solid(...at(l),.3,1),over=!p.ai&&p.hd*dir<0,clear=(l,st,m)=>free(l)&&gunClear(...at(l),CG[st],a)&&gunClear(...at(l),CE[st],a)&&(!m||gunClear(...at(l-SIDE),CG[st],a));
  if(p.dir!==dir||p.sr!==r||flat&&p.sst<r||!clear(p.sl,p.sst,p.sm)){let best=null;p.sm=false;for(let st=r;st>=top&&!best;st--)for(const m of over?[true,false]:[false]){for(let l=st===r&&edge==null?.6:st===r?.5:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st,m)){if(edge!=null){for(let i=0;i<3&&l>.5&&clear(l-.05,st,m);i++)l-=.05;best=[l,st]}else best=[clear(l+.2,st,m)?l+.2:l,st];p.sm=m;break}if(best)break}
   if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}if(best[1]===r&&!bunkerBy(p,LEANBY))while(best[0]<(edge==null?OPENLEAN:OPENEDGE)-.1&&clear(best[0]+.2,r))best[0]+=.2;p.dir=dir;p.sr=r;[p.sl,p.sst]=best}
  // far runs from 0, tucked in, through 1, just clear of the edge, to 2, as far as you can lean
- p.pst=null;p.pop=p.sst===r||far<(edge==null?.5:1.15)?-1:p.sst;let l=p.sl*Math.min(1,far);if(edge!=null){const s=setLeanAt(p,dir,B0,r),out=p.sl+(edge&&clear(p.sl+edge,p.sst,p.sm)?edge:0);l=far<=1?s*far:lerp(s,out,Math.min(1,(far-1)/(CLEAR-1)));far=1+Math.max(0,(far-CLEAR)/(2-CLEAR))}if(far>1)for(const w=p.sl+(far-1)*Math.max(0,3.2-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir}
+ p.pst=null;p.pop=p.sst===r||far<(edge==null?.5:1.15)?-1:p.sst;let l=p.sl*Math.min(1,far);if(edge!=null){const s=far<CLEAR?setLeanAt(p,dir,B0,r):0,out=p.sl+(edge&&clear(p.sl+edge,p.sst,p.sm)?edge:0);l=far<=1?s*far:lerp(s,out,Math.min(1,(far-1)/(CLEAR-1)));far=1+Math.max(0,(far-CLEAR)/(2-CLEAR))}if(far>1)for(const w=p.sl+(far-1)*Math.max(0,3.2-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir}
 function bunkerBy(p,far=1.5){let m=far,o=null;for(const b of B){if(hyp(p.x-b.x,p.y-b.y)>b.r+far+1.5)continue;const d=near(b.p,p.x,p.y)[0]-RAD;if(d<m){m=d;o=b}}return o}
 function restStance(b){return!b?1:b.h>=5.7?0:b.h>=3.4?1:2}
 // Shooting on the run is RUNGUN of the sprint the whole way, getting up to speed too (Goldy, Dec 29).
@@ -946,8 +954,9 @@ const HOLDM=HOLDS.map(h=>[1,-1].map(q=>new THREE.Matrix4().makeRotationFromEuler
 // places on the marker: the tip and middle of the barrel, the hopper, the grip, and the tank
 const GUNPTS=[[1.83,.05],[.9,.05],[.2,.55],[0,0],[-1,-.5]].map(v=>new THREE.Vector3(v[0],v[1],0)),HELD=HOLDM.map(m=>m.map(h=>GUNPTS.map(v=>v.clone().applyMatrix4(h).toArray()))),COLLAR=[[.07,5],[.2,3.3]];
 const REACH=[3.3,3.7,3.9]; // from your middle to the tip of the barrel, held out
-// is anything in the way of the marker, held out at your shoulder and pointed up or down by pi? more is extra room to want, ahead and all around
-function tight(p,x,y,pi,more){const c=Math.cos(p.a),s=Math.sin(p.a),z=gunZ(p),t=Math.tan(pi),R=REACH[p.st]+more*2;for(const w of more?[0,-more,more]:[0]){const o=SIDE*handOf(p)+w,X=x-s*o,Y=y+c*o;for(let d=.5;d<R;d+=.15)if(solid(X+c*d,Y+s*d,z+t*d+.1-more)||solid(X+c*d,Y+s*d,z+t*d-.25-more))return true}return false}
+// is anything in the way of the marker, held out at your shoulder and pointed up or down by pi? Cross-handed it's rolled, so its hopper sticks out one side and its tank the other. more is extra room to want, ahead and all around
+function tight(p,x,y,pi,more){const c=Math.cos(p.a),s=Math.sin(p.a),z=gunZ(p),t=Math.tan(pi),R=REACH[p.st]+more*2,h=handOf(p),row=(w,d,R)=>{const o=SIDE*h+w,X=x-s*o,Y=y+c*o;for(;d<R;d+=.15)if(solid(X+c*d,Y+s*d,z+t*d+.1-more)||solid(X+c*d,Y+s*d,z+t*d-.25-more))return true;return false};
+ return row(0,.5,R)||more&&(row(-more,.5,R)||row(more,.5,R))||p.cr>.5&&(row(.6*h,.9,2.1+more)||row(-.45*h,.1,.8+more))}
 function shows(p,k){const c=Math.cos(p.a),s=Math.sin(p.a),[n,h]=COLLAR[p.st];let q=0;for(const v of HELD[k][handOf(p)>0?0:1]){const f=n+v[0],x=px(p)+c*f-s*v[2],y=py(p)+s*f+c*v[2],z=h+v[1];if(solid(x,y,z)){q+=7;continue}for(let i=-3;i<4;i++){const a=p.a+i*.35;if(sees(x,y,z,x+Math.cos(a)*50,y+Math.sin(a)*50,4.5))q++}}return q}
 function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<m){m=q;k=i}}return k}
 // p.tk is how far in the marker is, 0 to 1, and p.hk is which way. Going out, it's led by where you're leaning to, so it's level by your first shot.
