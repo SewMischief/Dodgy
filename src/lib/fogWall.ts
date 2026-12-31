@@ -55,18 +55,18 @@ function smooth(line: Line): Line {
 }
 
 /** The looks, in the order of Play's setting: 1 fog (low, along the floor), 2 light, and 3 stripes. Feet high, and how many layers deep. */
-const LOOKS = [{ high: 1.5, deep: 3 }, { high: 5, deep: 1 }, { high: 3.4, deep: 1 }];
+const LOOKS = [{ high: 1.8, deep: 3 }, { high: 5, deep: 1 }, { high: 3.4, deep: 1 }];
 /** Where one layer stands, in feet from the one before. */
 const GAP = 0.7;
 
-const vertexShader = `attribute vec4 spot; attribute vec2 side; uniform float high; varying float s, v, layer, d, y;
+const vertexShader = `attribute vec4 spot; attribute vec2 side; uniform float high; varying float s, v, layer, d, y, face;
 void main() {
   s = spot.z; v = spot.w; layer = float(gl_InstanceID); y = v * high;
   vec2 p = spot.xy + side * layer * ${GAP};
-  d = distance(p, cameraPosition.xz);
+  d = distance(p, cameraPosition.xz); face = abs(dot(side, cameraPosition.xz - p)) / max(d, .1);
   gl_Position = projectionMatrix * viewMatrix * vec4(p.x, y + .04, p.y, 1.);
 }`;
-const fragmentShader = `uniform float look, time; varying float s, v, layer, d, y;
+const fragmentShader = `uniform float look, time; varying float s, v, layer, d, y, face;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 void main() {
@@ -76,6 +76,7 @@ void main() {
   if (look < 1.5) {
     float q = noise(vec2(s * .8 + layer * 7.3 + time * .25, y * 1.2 - time * .2)) * .6 + noise(vec2(s * 2. - layer * 3.1, y * 2.4 - time * .35)) * .4;
     a = (1. - smoothstep(.3, .85, v + (.5 - q) * 1.2)) * min(.85, .04 + 1.7 * q * q * q + .3 * q);
+    a *= (1. - smoothstep(.5, 1., v)) * smoothstep(0., .5, face); // no hard top, and no hard edge where it turns a corner
     col = mix(vec3(.05, .055, .065), vec3(.62, .63, .66), smoothstep(.3, .75, q));
   } else if (look < 2.5) {
     float beams = .35 + 1.44 * noise(vec2(s * 2.6, time * .4)) * noise(vec2(s * .7 + 9., time * .2));
