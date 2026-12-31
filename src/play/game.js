@@ -109,7 +109,7 @@ const HT=[6,3.9,1.7],MZ=[4.9,3.1,1.15],EYE=[5.5,3.4,2.7],RAD=.95,V0=290,KD=.0071
    KD comes from a chronograph test, 290.5 fps at the barrel and 205.7 at 50 ft (mcarterbrown.com, external ballistics thread),
    corrected from 1,000 ft up to sea level. Everyone's paint uses the same numbers, except that you can set your own marker to 300, 290, 280, or 270. */
 const vel=p=>p.ai?V0:opt.fps,flight=(d,v=V0)=>(Math.exp(KD*d)-1)/(KD*v),drop=(d,v=V0)=>G/(4*KD*KD*v*v)*(Math.exp(2*KD*d)-2*KD*d-1);
-function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,rh:0,out:false,step:0,aimD:110,aimZ:4,lastFire:-9,resp:0,
+function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,rh:0,out:false,step:0,lead:null,aimD:110,aimZ:4,lastFire:-9,resp:0,
  stats:{shots:0,elims:0,bunk:0,run:0,long:0},seenT:0,visT:0,last:null}}
 /* How wide a body is to paint. Someone sprinting off the break is mostly side-on and narrow, so paint has to be closer to
    count. That is about the width you see drawn. It is the same for everyone. */
@@ -167,6 +167,11 @@ function run(p,mx,my,v,mag,dt,q=1){const k=1-Math.exp(-dt*9),tv=mag*v;if(tv<.5){
    A tap in the middle of one is a slide cancel (Goldy, Dec 30): SLIDE.up seconds in, at the soonest, it ends, and you come up over your front foot into a crouch, still moving if you push.
    A second tap takes you on up to a run, with the speed you had at that tap, but never more than you ran in with, so it can't make you faster. Your stride picks up with that foot planted (step). SLIDE.rise is how long that lasts while your thumb gets back to the stick (popUp). */
 const DIVE={push:5,air:.35,skid:4.9},CRAWL=7.2,SLIDE={more:2,t0:.375,drop:.25,up:.3,rise:.3,turn:7};
+/* You can dive and slide from a standstill too (Goldy, Dec 30: "slides, sideways moves between bunkers are common", and "take a step and kinda jump into the dive, and
+   make the player take a step first too"). STEP.t is how long that step takes, STEP.hop how high the jump is, and STEP.air how much longer you're in it. They shrink with the
+   speed you already have, and at STEP.under ft/s there's no step. STEP.v is how fast a standing dive leaves, and it grows until at 15 ft/s it's the running dive.
+   The computer's players don't use any of it. */
+const STEP={t:.34,under:8,v:14,hop:.9,air:.07},diveV=sp=>sp<15?lerp(STEP.v,24,sp/15):clamp(sp+DIVE.push,24,32),busyNow=p=>!!p.lead||p.dive>0||p.slide>0||p.glide>0;
 /* You can dive over a snake beam, and only that bunker (Goldy, Dec 29). This looks down the line of the dive for one to clear: the way across
    has to be short, so never down its length, and the grass past it open. It gives back how far to fly and how high to hop, or nothing. */
 function overBeam(p,a,v){const x=Math.cos(a),y=Math.sin(a),at=(t,beam,r)=>B.some(b=>(b.type==='snake')===beam&&hyp(p.x+x*t-b.x,p.y+y*t-b.y)<b.r+r&&(pip(b.p,p.x+x*t,p.y+y*t)||near(b.p,p.x+x*t,p.y+y*t)[0]<r));
@@ -183,10 +188,13 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  const sp=hyp(p.vx,p.vy);
  // a slide keeps you up on your knees with your marker ready, and ends in a crouch. A dive goes flat.
  // You stay flat after a dive, or a flick down, until you choose to get up. Moving, shooting, and leaning all happen from there.
- const busy=p.dive>0||p.slide>0||p.glide>0,down=()=>{p.t0=topOf(p);p.e0=p.ez;p.cut=p.rise=0};if(c.prone&&!p.prone&&!busy){p.prone=p.low=true;p.auto=p.stay=false;p.st=p.rest=2;p.pop=-1;p.pst=null;fx.push({k:'dust',x:p.x,y:p.y,t:.4});sfx('dive',p.x)}
- else if(!p.prone&&c.slide!=null&&!busy){down();p.can=false;p.v0=sp;p.dv=clamp(sp+6,14,28);p.slide=p.sT=2*(p.dv*SLIDE.t0+SLIDE.more)/p.dv;p.dvx=Math.cos(c.slide);p.dvy=Math.sin(c.slide);p.low=true;p.slid=1;p.auto=false;p.st=p.rest=1;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
- else if(!p.prone&&c.dive&&!busy){down();const a=c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a;p.dv=clamp(sp+DIVE.push,24,32);{const o=p.ai?null:overBeam(p,a,p.dv);p.over=o;p.dive=p.air=o?o.air:DIVE.air;p.arc=o?o.arc:0}p.dvx=Math.cos(a);p.dvy=Math.sin(a);p.low=true;p.auto=false;p.st=2;p.prone=!p.ai;p.rest=p.ai?1:2;p.glide=p.dv;p.gd=p.dv*p.dv/2/DIVE.skid;p.pst=null;p.held=c.mx||c.my;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
- if(p.dive>0||p.glide>0){if(p.dive>0){p.dive-=dt;if(p.dive<=0&&!p.ai)sfx('step')}else p.glide=Math.max(0,p.glide-p.gd*dt);p.vx=p.dvx*p.glide;p.vy=p.dvy*p.glide;if(p.glide<=0){p.dive=0;p.auto=!p.prone}}
+ let s0=sp,lead=0;if(p.lead){const l=p.lead;l.t-=dt;c={...c,prone:false,dive:false,slide:null};if(l.t<=0){p.lead=null;s0=l.sp;lead=l.f;c.go=l.a;if(l.k==='dive')c.dive=true;else c.slide=l.a}}
+ else if(!p.ai&&!p.prone&&sp<STEP.under&&(c.dive||c.slide!=null)&&!busyNow(p)){const f=1-sp/STEP.under,dive=c.slide==null,a=dive?c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a:c.slide;p.lead={k:dive?'dive':'slide',a,f,sp,t:STEP.t*f,T:STEP.t*f,d:0,v:dive?diveV(sp):14};p.cut=p.rise=0;p.box=p.auto=false;c={...c,dive:false,slide:null}}
+ const busy=busyNow(p),down=()=>{p.t0=topOf(p);p.e0=p.ez;p.cut=p.rise=0};if(c.prone&&!p.prone&&!busy){p.prone=p.low=true;p.auto=p.stay=false;p.st=p.rest=2;p.pop=-1;p.pst=null;fx.push({k:'dust',x:p.x,y:p.y,t:.4});sfx('dive',p.x)}
+ else if(!p.prone&&c.slide!=null&&!busy){down();p.can=false;p.v0=s0;p.dv=clamp(s0+6,14,28);p.slide=p.sT=2*(p.dv*SLIDE.t0+SLIDE.more*(1-lead))/p.dv;p.dvx=Math.cos(c.slide);p.dvy=Math.sin(c.slide);p.low=true;p.slid=1;p.auto=false;p.st=p.rest=1;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
+ else if(!p.prone&&c.dive&&!busy){down();const a=c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a;p.dv=p.ai?clamp(sp+DIVE.push,24,32):diveV(s0);{const o=p.ai?null:overBeam(p,a,p.dv);p.over=o;p.dive=p.air=o?o.air:DIVE.air+STEP.air*lead;p.arc=o?o.arc:STEP.hop*lead}p.dvx=Math.cos(a);p.dvy=Math.sin(a);p.low=true;p.auto=false;p.st=2;p.prone=!p.ai;p.rest=p.ai?1:2;p.glide=p.dv;p.gd=p.dv*p.dv/2/(DIVE.skid*Math.min(1,(p.dv/24)**2));p.pst=null;p.held=c.mx||c.my;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
+ if(p.lead){const l=p.lead,v=lerp(l.sp,l.v,1-l.t/l.T);p.vx=Math.cos(l.a)*v;p.vy=Math.sin(l.a)*v;l.d+=v*dt;p.st=p.rest=p.low?1:0;p.step+=v*dt}
+ else if(p.dive>0||p.glide>0){if(p.dive>0){p.dive-=dt;if(p.dive<=0&&!p.ai)sfx('step')}else p.glide=Math.max(0,p.glide-p.gd*dt);p.vx=p.dvx*p.glide;p.vy=p.dvy*p.glide;if(p.glide<=0){p.dive=0;p.auto=!p.prone}}
  else if(p.slide>0){p.slide-=dt;const cut=!p.ai&&!p.low;if((cut||p.can)&&p.sT-p.slide>=SLIDE.up){p.l0=laid(p);p.slide=0;p.cut=p.rise=SLIDE.rise;p.st=p.rest=p.low?1:0;{const at=(handOf(p)>0?.5:1.5)*Math.PI,k=2*Math.PI;p.step=(Math.ceil((p.step*.62-at)/k)*k+at)/.62}}else{const b=p.dv*Math.max(0,p.slide/p.sT),v=cut?Math.max(b,Math.min(sp,p.v0)):b;p.vx=p.dvx*v;p.vy=p.dvy*v;p.st=1;if(p.slide<=0&&p.ai)p.auto=true}}
  else{
   // However far you push the stick, a crouch stays a crouch (Goldy, Dec 25). Only crouch() gets you up: a tap, a flick up, the button, or a fresh push after a slide. The start box is the one exception, below.
@@ -506,7 +514,7 @@ function layoutCard(){card(`<div class="ptop"><h2>Layouts</h2><button data-l="" 
 $('card').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;$('card').hidden=true;if(b.dataset.l!=='')goLayout(+b.dataset.l)});
 function goLayout(i){loadLayout(i);save();if($('plan').hidden)spawn(true);else{planBg=null;planUI()}}
 function viewCard(){const t=opt.view3,arrow={vh:'↕ ',vs:'↔ '};camF.clear();camG=null;card('<div class="cv">'+viewSeg().replaceAll(' person','')+(t?`<div class="row pn"><b>Pinch</b><div class="seg">${[[0,'Distance'],[1,'Width']].map(([v,n])=>`<button data-pn="${v}" aria-pressed="${pinchW===!!v}">${n}</button>`).join('')}</div></div>`:'')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div><p class="now">'+SL.filter(q=>t||q[0]==='vw').map(([k,n,,,f])=>`<span>${t?arrow[k]||'':'Pinch: '}${n} <b data-o="${k}">${f(opt[k])}</b></span>`).join('')+'</p>','sheet game cam','view');still3=0}
-function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:view.pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy}))}}
+function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:view.pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy}))}}
 let lastKill=[0,0],still=0;
 // short calls from teammates, shown under the score
 const NAME=[['You','Juno','Mako','Pepper','Dash'],['Blitz','Onyx','Rook','Viper','Zed']];let calls=[];
@@ -597,14 +605,16 @@ function landing(p){let ref=1e9;{let bo=7*DEG;for(const e of P)if(e.side&&!e.out
  for(let i=0;i<360;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;const w=through(ax,ay,az,x,y,z);if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return{x,y,z:0,d,k:'turf'};
    for(const e of P)if(e.side&&!e.out&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return{x,y,z,d,k:'opp',e};if(w)return{x,y,z,d,k:'bunker'}}
   if(d>=ref+1.5)return{x,y,z,d,k:'past'}}return{x,y,z,d,k:'none'}}
-function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!p.low||p.can);S.slid=p.slide>0?.4:S.slid-1/60;const mv=up?null:S.move;if(!up)S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:S.dive&&run15||!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:S.dive&&!run15||!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false,tip:false};S.dive=S.rel=false;
+function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!p.low||p.can);S.slid=p.slide>0||p.lead?.4:S.slid-1/60;const mv=up?null:S.move;if(!up)S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false,tip:false},tapped=S.dive;S.dive=S.rel=false;
  if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
- let r=0,f=0;const R=stickR;if(S.m&&S.m.held&&!mv&&p.dive<=0&&p.slide<=0&&!(p.glide>0)){S.m.held=false;S.m.tr=[];S.m.rest=p.cut>0&&!p.low?null:[S.m.x,S.m.y]}
+ let r=0,f=0;const R=stickR;if(S.m&&S.m.held&&!mv&&!busyNow(p)){S.m.held=false;S.m.tr=[];S.m.rest=p.cut>0&&!p.low?null:[S.m.x,S.m.y]}
  if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!S.m.held&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/(R*.85));r=dx/d*k;f=-dy/d*k}}
  const K=S.keys,[kx,ky]=keyWay();if(kx||ky){const l=hyp(kx,ky)*(K.shift?2:1);r=kx/l;f=ky/l}
  // After a slide you're down on a knee. Keep pushing and you move in a crouch. Let the stick go back to the middle, and the next full push gets you up to sprint.
  // After a slide cancel, the lift that made the tap doesn't count (slid 3): the first push is a crouch. During the slide only a second tap or the button stands you up: a push could be the start of a flick, and a flick is always a slide or a dive that way (Goldy, Dec 30).
  if(p.slid){const push=kx||ky||S.m&&(S.m.held||hyp(S.m.x-S.m.ox,S.m.y-S.m.oy)>R*.14);if(!p.low||p.prone)p.slid=0;else if(p.slid===3){if(push)p.slid=1}else if(!push)p.slid=2;else if(p.slid===2&&p.slide<=0&&hyp(r,f)>.72)crouch()}
+ // The Dive button, or Space: at a sprint, or with the stick pushed, you dive that way (from a crouch, at least halfway, because a resting thumb is never quite centered). Standing still, you dive where you're looking. Crouched, leaning, or right up against something, you lie down where you are.
+ if(tapped){const a=view.yaw;if(run15||hyp(r,f)>(p.low?.49:.15)||!p.low&&!S.lt&&!keyLean()&&clearTo(p,p.x+Math.cos(a)*5,p.y+Math.sin(a)*5))c.dive=true;else c.prone=true}
  /* Post Up (S.peek) only holds a lean. While it's on, you stay out where you were left, by your thumb, a tip, or Shoot, until you
     run, slide, or dive. While it's off, letting go brings you back in. The side you lean out picks your hand, and it stays (Goldy, Dec 29).
     Moving ends a tip's lean right away, and however you hold the device by then is the new center. */
@@ -655,7 +665,7 @@ async function startTilt(){if(tilt.on)return true;try{
 function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=tilt.w=null;tilt.t0=0;center();tilt.y=tilt.p=0}
 
 function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused||e.pointerType==='mouse'&&canLock())return;e.preventDefault();
- if((onStick(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)){S.hd=s;S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};return}
+ if((onStick(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!busyNow(p)){S.hd=s;S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};return}
   S.m={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0,on:onStick(e.clientX,e.clientY),tr:[[e.clientX,e.clientY,e.timeStamp]]}}else grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
 /* Hold just beside the Run stick, anywhere on the field, to lean out on that side, and let go to tuck back in. You start out just far
@@ -666,30 +676,36 @@ function leanMove(e){const o=S.lt;o.tr.push([e.clientX,e.clientY,e.timeStamp]);w
 function pmove(e){if(S.lt&&S.lt.id===e.pointerId){leanMove(e);return}const o=S.m;if(o&&o.id===e.pointerId){o.x=e.clientX;o.y=e.clientY;const d=hyp(o.x-o.ox,o.y-o.oy);o.far=Math.max(o.far,d);{const L=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of L.length?L:[e]){o.x=q.clientX;o.y=q.clientY;if(flick(o,q.timeStamp||e.timeStamp))break}o.x=e.clientX;o.y=e.clientY;if(o.rest&&e.timeStamp<(o.wait||0))o.rest=[o.x,o.y];}return}
  const l=S.looks.get(e.pointerId);if(l){if(S.fly<=0&&phase!=='look')look(e.clientX-l.x,e.clientY-l.y,e.timeStamp-l.t);l.x=e.clientX;l.y=e.clientY;l.t=e.timeStamp}}
 /* Flicking the Run stick while you move slides you that way, at any speed, and you stay low after it.
+   From a standstill the same snap could be the start of a run, so your thumb has to come right off the stick (Goldy, Dec 30). Then you slide the way you flicked,
+   and a flick up from standing dives you ahead. Held out, it's a push, and you run. Crouched right by a bunker, or leaned out by a tip, a quick jab never slides you out of cover: push that way first, and then flick.
    Down is different: at a sprint it dives, and any slower, even standing still, it drops you flat. You stay flat until you
    tap the stick or Stand. It has to be a quick snap of the thumb. Steering, even hard, is slower than that,
    a flick up and off, from a crouch or from flat, raises you one step, and a snap straight across the stick (a juke) has to be quicker still. The stick itself stays put. After a dive your thumb does nothing until you move it again, so you don't crawl backward.
    After a slide it does the same, so you stay on a knee. Let it spring back first, and a full push stands you up (human). */
 const UPMS=220;function flickUp(o,t){const quick=o.up&&t-o.up[0]<UPMS;o.up=null;if(!quick)return;S.move={k:'rise'};o.tr=[];o.wait=t+350;o.rest=P[0].prone?[o.x,o.y]:null;o.slow=P[0].prone}
+function flickOff(o,t){const p=P[0];if(o.easy&&t-o.easy[0]<150&&p.low&&!p.prone&&!o.held&&!S.move&&phase==='live'&&!p.out&&S.fly<=0&&!busyNow(p)){S.move=slideTo(view.yaw+o.easy[1],Math.atan2(p.vy,p.vx),hyp(p.vx,p.vy));o.far=99;return}
+ const f=o.off;if(!f||t-f[0]>=UPMS||o.held||S.move||phase!=='live'||p.out||p.prone||S.fly>0||busyNow(p)||p.low&&bunkerBy(p)||tilt.on&&tilt.lean)return;S.move={k:f[1],a:view.yaw+f[2]};o.far=99}
 function flick(o,t){const p=P[0];if(o.held)return true;if(o.up){if(t-o.up[0]>=UPMS)o.up=null;else{o.up[1]=Math.min(o.up[1],o.y-o.oy);if(o.y-o.oy-o.up[1]>stickR*.45)flickUp(o,t);return false}}const L=o.tr||(o.tr=[]);const z=L[L.length-1];
  // a resting thumb sends nothing, so it was still there until just now (unless the picture itself hung)
  if(z&&t-z[2]>40&&t-lt<45)L.push([z[0],z[1],t-16]);L.push([o.x,o.y,t]);while(L.length>2&&t-L[0][2]>95)L.shift();
- if(phase!=='live'||p.out||S.fly>0||p.dive>0||p.slide>0&&(p.low&&!p.can||o.did)||p.glide>0)return false;if(t<(o.wait||0)){if(o.rest)o.rest=[o.x,o.y];return false}const sp=hyp(p.vx,p.vy),still=(sp<4||S.moved<.12)&&!(p.cut>0);if(L.length<2)return false;
+ if(phase!=='live'||p.out||S.fly>0||p.lead||p.dive>0||p.slide>0&&(p.low&&!p.can||o.did)||p.glide>0)return false;if(t<(o.wait||0)){if(o.rest)o.rest=[o.x,o.y];return false}const sp=hyp(p.vx,p.vy),still=(sp<4||S.moved<.12)&&!(p.cut>0);if(L.length<2)return false;
  // the fastest stretch ending now
  const hx=o.x-o.ox,hy=o.y-o.oy;if(hyp(hx,hy)>stickR*.4&&!(o.from&&t-o.from[2]<170&&hx*o.from[0]+hy*o.from[1]<0))o.from=[hx,hy,t]; // the side the thumb was last held out on
+ // Crouched and already moving, a softer snap farther out the same way slides you too, once your thumb comes off, so it's easy to go from one bunker to the next (Goldy, Dec 30).
+ if(p.low&&!p.prone&&S.moved>=.2&&!(S.slid>0&&o.did))for(const q of L){const u=q[0]-o.ox,v=q[1]-o.oy,X=o.x-q[0],Y=o.y-q[1],g=hyp(u,v),d=hyp(X,Y);if(g>stickR*.4&&d>stickR*.5&&(X*u+Y*v)/(g*d)>.7&&Math.abs(Y)<=Math.abs(X)*1.1){o.easy=[t,Math.atan2(X,-Y)];break}}
  let x=0,y=0,ok=false;for(const q of L){let X=o.x-q[0],Y=o.y-q[1];{const u=q[0]-o.ox,v=q[1]-o.oy,g=hyp(u,v),m=stickR*1.25;if(g>m&&X*u+Y*v<0){const e=Math.min(1,m/(hyp(hx,hy)||1));X=hx*e-u*m/g;Y=hy*e-v*m/g}} // coming back from far past the ring counts from the ring
   const d=hyp(X,Y),F=o.from,across=F&&t-F[2]<170&&(X*F[0]+Y*F[1])/(d*hyp(F[0],F[1])||1)<-.7&&!(Y>Math.abs(X)&&sp>=15);if(d>stickR*(across?1.2:.72)&&d/Math.max(8,t-q[2])>stickR*(across?.02:.0125)){x=X;y=Y;ok=true;break}}if(!ok)return false;
  const a=Math.atan2(p.vy,p.vx),down=y>Math.abs(x)*1.1,up=-y>Math.abs(x)*1.1;
  // up, from a crouch or from flat, is one step higher, once the thumb comes off or springs back. Held out, it was a push to move,
  // and you stay down. From flat it has to be a full, quick snap.
  if(up&&p.low){if(p.prone&&hyp(x,y)<stickR*.9)return false;o.up=[t,hy];o.far=99;o.tr=[];return true}
- if(p.prone||S.slid>0&&o.did||still&&!down)return false;let m;if(sp>=15&&down&&Math.cos(adiff(a,view.yaw))>-.3)m={k:'dive',a};
+ if(p.prone||S.slid>0&&o.did)return false;if(still&&!down){if((!o.off||t-o.off[0]>=UPMS)&&hyp(hx,hy)>stickR*.6&&hx*x+hy*y>0)o.off=[t,up?'dive':'slide',Math.atan2(x,-y)];return false}let m;if(sp>=15&&down&&Math.cos(adiff(a,view.yaw))>-.3)m={k:'dive',a};
  else if(down)m={k:'prone'};
  // where you flicked, pulled toward where you were already going the faster you run
  else m=slideTo(view.yaw+Math.atan2(x,-y),a,sp);
  S.move=m;o.held=o.did=true;o.rest=null;o.far=99;return true}
 function slideTo(g,a,sp){const k=.47*Math.min(1,sp/30);return{k:'slide',a:Math.atan2(Math.sin(g)+Math.sin(a)*k,Math.cos(g)+Math.cos(a)*k)}}
-function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup')flickUp(o,e.timeStamp);S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on){if(tilt.lean&&P[0].low){center();S.post=null}else crouch()}}}}
+function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup'){flickUp(o,e.timeStamp);flickOff(o,e.timeStamp)}S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on){if(tilt.lean&&P[0].low){center();S.post=null}else crouch()}}}}
 // While a tip has you leaned out low, a tap on the Run stick only tucks you in, and that's the new center. Otherwise
 // a quick tap on the Run stick, or the Crouch button: flat goes to a crouch, a crouch stands up, and standing crouches.
 // Only that, a flick up, or a fresh push after a slide ever gets you up. In the middle of a slide, the first one ends it in a crouch (a slide cancel), and the second stands you up out of it still moving.
@@ -873,7 +889,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  hs1=f.hd??1; // you lie on the hip away from your marker hand
  if(air){const e=ease(u);f.h=lerp(f.o.h,.5,fall(u))+hop(p);f.t=lerp(f.o.t,1.36,Math.sin(Math.min(1,u*1.3)*HP))+.12*Math.sin(u*Math.PI);f.b=lerp(f.o.b,-1.3,e);f.p=e}
  else if(sl){if(turn&&w0){f.o.h+=.84*w0;f.o.t+=w0*(.42+.68*Math.cos(md));f.o.b+=.5*w0}const e=ease((p.sT-p.slide)/SLIDE.drop);f.h=lerp(f.o.h,1.32,e)-.84*out;f.t=lerp(f.o.t,.42,e)-out*(.42+.68*Math.cos(md));f.b=lerp(f.o.b,0,e)-.5*out;f.p*=1-e}
- else{const h=[3.02-.1*run,1.32+.4*Math.min(1,sp*.25),.5][st],K=(1-Math.exp(-dt*(h>f.h+.1?9:13)))*Math.min(1,.2+f.mt*8);f.h+=(h-f.h)*K;f.t+=([.13+.2*run,.42+.13*Math.min(1,sp*.25),1.36][st]-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;f.p+=((pr?1:0)-f.p)*K}
+ else{const h=[3.02-.1*run,1.32+(p.lead?.62:.4)*Math.min(1,sp*.25),.5][st],K=(1-Math.exp(-dt*(h>f.h+.1?9:13)))*Math.min(1,.2+f.mt*8);f.h+=(h-f.h)*K;f.t+=([.13+.2*run,.42+.13*Math.min(1,sp*.25),1.36][st]-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;f.p+=((pr?1:0)-f.p)*K}
  const fp=f.p;{const th=.675,q=lerp(.62+.3*(f.h/3),.4,fp);f.sh.scale.set(lerp(1.75*q+.2,1.7,fp),lerp(.72,.8,fp),1);f.sh.rotation.z=(1-fp)*adiff(a,th);f.sh.position.x=(1-fp)*Math.cos(th-a)*1.25*q;f.shz=(1-fp)*Math.sin(th-a)*1.25*q}
  // On your feet, the hips, legs, and collar are recorded steps (gait.ts), and `on` is how much of them shows. A new move eases out of them, and they rise and fall with it (dy).
  const S1=f.run??=stride(),up=st===0&&!air&&!sl,cut=p.rise>0&&!f.rose,gone=cut?0:p.step-S1.last;S1.last=p.step;f.rose=p.rise>0;if(up||fresh){f.gv=sp;f.gw=way;f.gr=run}if(cut)plant(S1,handOf(p)>0,sp);
@@ -910,6 +926,8 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
   else{ // leaning: the near foot steps out under the hips, and the far one stays put, up on its toes, for as long as that leg reaches
    const fx=stand*(1-go),z0=(back+z*lerp(1.25,.55,go))*G,far=Math.min(2,.3+Math.sqrt(Math.max(.04,((L3+L4)*.98)**2-(hh-.33-.14*w1)**2-fx*fx))),fz=L>.01?G*Math.max(z0,hip[2]*G+(q===G?.5:-far)):z*lerp(1.25,.55,go);
    to=[f.b+Math.cos(md)*sw+fx,l,fz+Math.sin(md)*sw,-l*.7-(q===-G?.55*w1:0)-kn*1.05-Math.max(0,-sw)*.35];
+   // the step into a slide, from a crouch: the foot on that side reaches out and plants, and the other one stays put and pushes (Goldy, Dec 30)
+   if(p.lead&&st===1){const D=p.lead.d,k=1-p.lead.t/p.lead.T,c=Math.cos(md),n=Math.sin(md),near=Math.abs(n)>.3?q*n>0:q>0,g=ease(k/.6),far=2.5*p.lead.f,x=near?lerp(.2,far+.2,g)-D:Math.max(-2,-.2-D),e=[c*x,near?.4*Math.sin(Math.PI*Math.min(1,k/.6)):.25*ease((D-1.6)/.8),z*.9+n*x,near?0:-.9*ease(D/1.6)],m=ease(k*6);to=to.map((v,i)=>lerp(v,e[i],m))}
    if(out){const F=lead?2.75:.75,Z=z*(lead?.5:-.2),c=Math.cos(md),n=Math.sin(md),e=[hip[0]+F*c-Z*n,0,back+F*n+Z*c,lead?.95:-.5];to=to.map((v,i)=>lerp(v,e[i],out))}}
   // a new move starts from where the foot was, so nothing jumps
   // going over a snake beam, feet and knees tuck up out of its way
@@ -983,7 +1001,7 @@ const o3=new THREE.Object3D(),c3=new THREE.Color(),q3=new THREE.Vector3();
 function toScreen(x,y,z){q3.set(x,z,y).project(cam);return q3.z>1?null:[(q3.x+1)*W/2,(1-q3.y)*H/2]}
 function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',rc=phase==='recap',rp=phase==='replay'||rc,st=rc?recapNow():rp?rec[Math.min(rec.length-1,rep.f|0)]:null,me=P[0];setCam(dt,al);edges();if(opt.fog)fogOn(m&&!rp&&phase!=='done',!dt);else if(fogM)fogOff();
  for(const f of figs)if(f)f.g.visible=false;
- const L=!Player?[]:st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0,slide:0,glide:0},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
+ const L=!Player?[]:st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0,slide:0,glide:0,lead:null},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,HT[p.st]*.8-cam.position.y)<(mine?2.2:p.side?2.6:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
   const F=pose(p,x,y,p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):p.ai?0:view.pitch});F.g.scale.setScalar(rc?recap.big:1)}
  // paint in the air, stretched along its path so you can follow it
@@ -1269,7 +1287,7 @@ function keyWay(){const K=S.keys;return[(K.d?1:0)-(K.a?1:0),(K.w?1:0)-(K.s?1:0)]
 // both held: the one pressed last
 function keyLean(){const K=S.keys;return K.q&&K.e?S.hd:K.e?1:K.q?-1:0}
 function press(a){downs.add(a);S.keys[a]=true;const p=P[0];if(a==='dive')S.dive=true;else if(a==='r')S.rel=true;else if(a==='zoom')S.zoom=!S.zoom;else if(a==='post')S.peek=!S.peek;else if(a==='q'||a==='e'){if(!p.out)S.hd=a==='q'?-1:1}
- else if(a==='c'){const sp=hyp(p.vx,p.vy),[x,y]=keyWay(),go=Math.atan2(p.vy,p.vx);if(phase==='live'&&!p.out&&S.fly<=0&&!p.low&&sp>12&&!S.keys.shift&&!(p.dive>0||p.slide>0||p.glide>0))S.move=slideTo(x||y?view.yaw+Math.atan2(x,y):go,go,sp);else crouch()}}
+ else if(a==='c'){const sp=hyp(p.vx,p.vy),[x,y]=keyWay(),go=Math.atan2(p.vy,p.vx);if(phase==='live'&&!p.out&&S.fly<=0&&!p.low&&(sp>12||x||y)&&!S.keys.shift&&!busyNow(p))S.move=slideTo(x||y?view.yaw+Math.atan2(x,y):go,go,sp);else crouch()}}
 function lift(a){downs.delete(a);S.keys[a]=false}
 addEventListener('keydown',e=>{if(waiting&&$('cardIn').querySelector('[data-key]')&&!$('card').hidden){e.preventDefault();if(!e.repeat)setKey(e.code);return}
  if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;const esc=e.key==='Escape',a=e.ctrlKey||e.metaKey||e.altKey?null:doing(e.code);if(a&&playing())e.preventDefault();if(e.repeat)return;if(gl)audio();if(ctl){if(esc)closeCtl();return}if($('hud').hidden)return;

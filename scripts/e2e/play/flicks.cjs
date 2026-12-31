@@ -3,7 +3,7 @@ const F=s=>`(()=>{const R=stickR,X=R+40,Y=H-R-40;let now=1e4;const ev=(t,x,y)=>(
 let mx,my;const down=()=>{mx=X;my=Y;pdown(ev('pointerdown',X,Y))},step1=()=>{now+=1000/60;lt=now;tick(1/60)},
 move=(dx,dy,ms)=>{const n=Math.max(1,Math.round(ms/16.67)),a=mx,b=my;for(let i=1;i<=n;i++){now+=1000/60;lt=now-8;mx=a+dx*i/n;my=b+dy*i/n;pmove(ev('pointermove',mx,my));tick(1/60)}},wait=n=>{for(let i=0;i<n;i++)step1()},up=()=>pup(ev('pointerup',mx,my));
 const go=()=>{S.m=S.move=null;opt.size=1;opt.mode='practice';startMatch();while(phase!=='live')tick(1/60);B.length=0;occ.fill(0);const p=P[0];p.x=40;p.y=60;P[1].x=148;P[1].y=118;P[1].safe=1e9;p.safe=1e9;view.yaw=0};
-const state=()=>{const p=P[0];return p.dive>0?'dive':p.slide>0?'slide':p.prone?'prone':'none'};${s}})()`;
+const state=()=>{const p=P[0];return p.lead?p.lead.k:p.dive>0?'dive':p.slide>0?'slide':p.prone?'prone':'none'};${s}})()`;
 module.exports=[['_flicks while sprinting',F(`const o={};for(const[n,dx,dy]of[['down',0,1],['up',0,-1],['left',-1,0],['right',1,0]])for(const ms of[50,80]){go();down();move(0,-R,120);wait(80);const p=P[0],x=p.x,y=p.y;move(dx*R*1.3,dy*R*1.3,ms);step1();const k=state(),a=Math.round(Math.atan2(p.vy,p.vx)/DEG);S.fire.add(1);const s=p.stats.shots;wait(50);S.fire.clear();o[n+' '+ms]=k+', heading '+a+', went '+hyp(p.x-x,p.y-y).toFixed(0)+' ft, stance '+p.st+', shots '+(p.stats.shots-s);wait(30);const x2=p.x;wait(30);o[n+' '+ms]+=', then drifts '+Math.abs(p.x-x2).toFixed(1);up()}return o`)],
 ['_must not set it off',F(`const o={};const run=(n,f)=>{go();down();let k=new Set();const T=tick;f(k);o[n]=[...k].join()||'none';up()};const w=(k,n)=>{for(let i=0;i<n;i++){step1();k.add(state())}k.delete('none')};
 run('start running fast',k=>{move(0,-R,40);w(k,40)});
