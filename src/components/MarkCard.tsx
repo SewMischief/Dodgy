@@ -54,11 +54,11 @@ export default function MarkCard({ m, flat = false, layout, library, gun, onChan
     setLow({ id: m.id, on: Math.min(...ys) < FIELD_WIDTH - Math.max(...ys) });
   }
   return (
-    <div className={'mark-card' + (flat ? ' flat' : '') + (flat && low.on ? ' low' : '')} role="group" aria-label={'Picked ' + info.one.toLowerCase()}>
+    <div className={'mark-card' + (flat ? ' flat' : '') + (flat && low.on ? ' low' : '') + (onLock ? '' : ' look')} role="group" aria-label={'Picked ' + info.one.toLowerCase()}>
       <span className="mark-card-name">
         <i style={{ background: info.color }} />
         <span>
-          {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} <Ic n="edit" /></b></button> : <b>{m.name || info.one}</b>}
+          {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} <Ic n="edit" /></b></button> : <b>{m.name || (m.layer === 'lane' ? <><span>Shooting </span>lane</> : info.one)}</b>}
           <small><span>{!onLock ? 'Tap Shoot to try it' : m.locked ? 'Locked in place' : 'Drag its points to adjust'}{m.by && ' · '}</span>{m.by && 'by ' + m.by}</small>
         </span>
         {onNote && <button className="mark-card-note" onClick={onNote} aria-label="Note on this line"><Ic n="note" /></button>}

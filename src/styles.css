@@ -1657,7 +1657,7 @@ html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; 
   html.phone:not(.tablet) body:has(.nt-box) .plan-field { padding-bottom: calc(var(--safe-bottom) + 6px); }
   html.phone:not(.tablet) body:has(.nt-box):has(.plan-field) :is(.fm-plan.flat .fm-plan-tools, .fm-plan.flat .fm-plan-done, .fit-bar) { visibility: hidden; }
 }
-@media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } }
+@media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } html.phone .fm-plan:not(.flat) { gap: 4px; } }
 /* Held sideways, Redo shows up where the top tool is, so that one steps to its left until it's gone. */
 @media (orientation: landscape) { html.phone body:has(.ur-c.redo) .fm-plan.flat .fm-plan-tools > :last-child { position: relative; right: 72px; } }
 .fm-plan-done { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: #2e7d4f; color: #fff; font: 700 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
@@ -1799,8 +1799,10 @@ html .sheet.in-menu { position: static; width: auto; max-width: none; max-height
 .mark-heights .sim-slide input[type='range'] { grid-column: 2; grid-row: 1; height: 36px; }
 .mark-heights .sim-slide b { grid-column: 3; text-align: right; }
 .mark-card-btns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.mark-card-btns .btn { min-height: 40px; padding: 0 6px; font-size: 14px; }
-html .mark-card .btn.mark-set { background: #2e7d4f; color: #fff; border-color: #1f5a38; }
+.mark-card-btns .btn { min-height: 40px; padding: 0 6px; font-size: 14px; white-space: nowrap; }
+.mark-card-btns:has(.mark-shoot) { grid-auto-columns: auto; }
+.mark-card-btns:has(.mark-shoot) .btn { padding: 0 3px; }
+html .mark-card .btn.mark-set, html .mark-card.look .btn.mark-shoot { background: #2e7d4f; color: #fff; border-color: #1f5a38; }
 html .mark-card .btn.mark-del { color: #b8483f; }
 html.tablet .mark-card { zoom: 1.3; }
 /* Wide screens: the buttons sit beside the name, and the card goes between the logo and Undo (or to the bottom, .low). */
@@ -1811,6 +1813,17 @@ html.tablet .mark-card { zoom: 1.3; }
   .mark-card-btns { grid-column: 2; grid-row: 1; grid-auto-columns: 72px; }
   .mark-heights { grid-column: 1 / -1; }
 }
+/* Short of room, a lane that has Shoot is just "Lane". */
+@media (orientation: portrait) { html.phone:not(.tablet) .mark-card.flat:has(.mark-shoot) b > span { display: none; } }
+.mark-card-name b::first-letter { text-transform: uppercase; }
+/* Only to look at and shoot: a smaller card, under the name of the plan someone sent. */
+@media (min-width: 640px) {
+  .mark-card.look { width: min(360px, calc(100vw - 170px)); }
+  html.tablet .mark-card.look:not(.low) { top: calc(var(--safe-top) + 76px); }
+  .mark-card.look .mark-card-btns { grid-auto-columns: 76px; }
+}
+@media (min-width: 1000px) { .mark-card:has(.mark-shoot):not(.look) { width: 540px; } .mark-card:not(.look) .mark-card-btns:has(.mark-shoot) { grid-auto-columns: 66px; } }
+@media (max-width: 380px) { .mark-card.flat .mark-card-btns:has(.mark-shoot) .btn { padding: 0; font-size: 12px; } html.phone:not(.tablet) .mark-card.flat .mark-card-btns:has(.mark-shoot) { flex-basis: 0; gap: 3px; } }
 /* While naming, Our codes and Public have the top, so a picked line's card opens at the bottom. */
 @media (min-width: 640px) and (min-height: 501px) {
   html body:has(.name-pick) .mark-card.flat { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); }
@@ -1829,6 +1842,8 @@ html.tablet .mark-card { zoom: 1.3; }
   .mark-card:not(.flat) { left: calc(env(safe-area-inset-left) + 290px); transform: none; width: min(320px, calc(100vw - 430px - env(safe-area-inset-left) - env(safe-area-inset-right))); padding: 8px 10px; gap: 4px; }
   .mark-card:not(.flat) .mark-card-btns { grid-auto-columns: 60px; gap: 4px; }
   .mark-card:not(.flat) .mark-card-btns .btn { font-size: 13px; padding: 0; }
+  .mark-card:not(.flat) .mark-card-btns:has(.mark-set ~ .btn):has(.mark-shoot) { grid-auto-columns: 52px; }
+  .mark-card:not(.flat):has(.mark-shoot) b > span { display: none; }
   .mark-card:not(.flat) .mark-card-name small { display: none; }
   .mark-card.flat { left: calc(env(safe-area-inset-left) + 8px); top: calc(var(--safe-top) + 72px); bottom: auto; transform: none; grid-template-columns: 1fr; gap: 6px; width: 204px; min-width: 0; padding: 8px; }
   .mark-card.flat .mark-card-btns { grid-column: 1; grid-row: auto; grid-auto-columns: 1fr; gap: 4px; }

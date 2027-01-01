@@ -1888,8 +1888,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               miniItem,
               { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
-  // From where you stand, as your own player. Overhead you don't stand anywhere.
-  const shootItem = onShoot && !build && !birdsEye && { key: 'add-shoot', label: 'Shoot', icon: WALK_ICON.shoot, onClick: () => onShoot.from(startHere(here().x, here().y, state.current.yaw, opps, onShoot.save)) };
+  // From where you stand, as your own player. Overhead you don't stand anywhere, and a picked line has its own Shoot.
+  const shootItem = onShoot && !build && !birdsEye && !pickedObj && { key: 'add-shoot', label: 'Shoot', icon: WALK_ICON.shoot, onClick: () => onShoot.from(startHere(here().x, here().y, state.current.yaw, opps, onShoot.save)) };
   const logoItems = logos ? [logosItem(wears, () => (setWxOpen(false), setSimOpen(false), setOppsOpen(false), setPlayerOpen(false), logos.open()))] : [];
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
   useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems, ...logoItems], extra: viewExtra, extraName: viewExtraName }] : []);
