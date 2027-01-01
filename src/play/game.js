@@ -1852,9 +1852,14 @@ const SHOTS=[],LANEUI={};let laneOn=false,laneBusy=false,lanePic=null;
 function laneOpps(me,back){const Q=fromReady(['sit','',[],[[50,98],[46,18],[30,92],[24,24],[22,60]]]).team[1],L=[];for(const q of Q){if(q.out)continue;const x=back?150-q.at[0]:q.at[0],y0=q.at[1];let at=[x,y0];
  for(let d=0;d<9;d+=.5){const y=[y0+d,y0-d].find(y=>laneFree(x,y)&&hyp(x-me[0],y-me[1])<115&&laneSees(me,[x,y]));if(y!==undefined){at=[x,y];break}}L.push({x:at[0],y:at[1],low:false})}return L}
 const laneFree=(x,y)=>x>2&&x<148&&y>2&&y<118&&!B.some(b=>hyp(b.x-x,b.y-y)<b.r+1.2&&(pip(b.p,x,y)||near(b.p,x,y)[0]<1.05));
+// A lane drawn to a bunker is for whoever plays it, and nobody stands inside one: the closest spot beside or behind it that you can see, or just the closest
+const laneIn=(x,y)=>[[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].some(([a,b])=>solid(x+a,y+b,.3,1)||solid(x+a,y+b,2.5));
+function laneBeside(m,o){if(!laneIn(o.x,o.y))return o;const a=Math.atan2(o.y-m[1],o.x-m[0]);let best=null,any=null,bd=1e9,ad=1e9;
+ for(let r=.5;r<=14;r+=.5)for(let i=0;i<24;i++){const t=a+i*TAU/24,x=o.x+Math.cos(t)*r,y=o.y+Math.sin(t)*r,d=r*(1+2*Math.max(0,-Math.cos(t-a)));if(d>=bd||!laneFree(x,y))continue;if(d<ad){ad=d;any=[x,y]}if(laneSees(m,[x,y],o.low)){bd=d;best=[x,y]}}
+ const q=best||any;return q?{...o,x:q[0],y:q[1]}:o}
 // could you lean out at m, either way, and see that spot's chest?
-function laneSees(m,e){const a=Math.atan2(e[1]-m[1],e[0]-m[0]);for(const l of[1.8,-1.8,2.6,-2.6]){const x=m[0]-Math.sin(a)*l,y=m[1]+Math.cos(a)*l;if(!solid(x,y,.3,1)&&!through(x,y,5.2,e[0]-Math.cos(a)*1.2,e[1]-Math.sin(a)*1.2,4.2))return true}return false}
-function laneStart(){const back=Math.abs(LANE.look)>90,tuck=LANE.here&&laneFree(LANE.x,LANE.y)?null:hideNear(back?1:0,LANE.x,LANE.y,4),at=tuck?[tuck.x,tuck.y]:[clamp(LANE.x,1,149),clamp(LANE.y,1,119)],opps=LANE.opps.length?LANE.opps:laneOpps(at,back);
+function laneSees(m,e,low){const a=Math.atan2(e[1]-m[1],e[0]-m[0]);for(const l of[1.8,-1.8,2.6,-2.6]){const x=m[0]-Math.sin(a)*l,y=m[1]+Math.cos(a)*l;if(!solid(x,y,.3,1)&&!through(x,y,5.2,e[0]-Math.cos(a)*1.2,e[1]-Math.sin(a)*1.2,low?2.6:4.2))return true}return false}
+function laneStart(){const back=Math.abs(LANE.look)>90,tuck=LANE.here&&laneFree(LANE.x,LANE.y)?null:hideNear(back?1:0,LANE.x,LANE.y,4),at=tuck?[tuck.x,tuck.y]:[clamp(LANE.x,1,149),clamp(LANE.y,1,119)],opps=LANE.opps.length?LANE.opps.map(o=>laneBeside(at,o)):laneOpps(at,back);
  Object.assign(opt,{view3:0,size:5,fps:290,ptype:1,marker:'electro',help:0,tilt:false,lit:0,wall:0,marks:true,mode:'practice'});if(opt.xh===3)opt.xh=1;
  menu();BT={...BT,gone:{...BT.gone,vb:true,bD:true,bR:true,bL:false}};const spot=(x,y)=>({at:[x,y],out:false,steps:[],does:'still'});play={name:'',kind:'prac',layout:layoutKey,clock:180,goal:'out',you:[0,0],runs:0,wins:0,team:[[spot(...at)],opps.map(o=>spot(o.x,o.y))]};
  watch=drill=brk=false;spawnPlay();const me=P[0];for(const p of P)if(p.side){const o=opps[+p.nick.slice(1)-1];[p.x,p.y]=[p.x0,p.y0]=[o.x,o.y];laneStand(p,o.low);p.lx=p.ly=p.tx=p.ty=0;p.a=Math.atan2(me.y-p.y,me.x-p.x)}

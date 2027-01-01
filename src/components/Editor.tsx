@@ -1148,6 +1148,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             dots={showDots && !SOLO ? noteDots(layout, library) : undefined}
             zonesEditable={!review && !naming}
             picking={noting}
+            looking={review}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
             onHoldBunker={!SOLO && mode === 'edit' && !naming && !noting ? (id) => { setSelected(null); setCardId(id); } : undefined}

@@ -64,6 +64,8 @@ interface Props {
   zonesEditable?: boolean;
   /** A tap only says what a note is about: every bunker, line, and zone can be tapped, and nothing moves or draws. */
   picking?: boolean;
+  /** Just looking: a line can be tapped to shoot it, but nothing moves. */
+  looking?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
   /** Bunker labels to show in place of our codes: the public names, blue where one was picked. */
@@ -94,7 +96,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
   const holdBunker = useCallback((id: string) => propsRef.current.onHoldBunker?.(id), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
-  const { layout, library, settings, selected, picking } = props;
+  const { layout, library, settings, selected, picking, looking } = props;
   const mode = picking ? 'edit' : props.mode;
   const lanes0 = laneLook(settings, layout.site);
   // Same wind, same object, so the marks (memo) don't all redraw on every render.
@@ -432,7 +434,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     turn={turn}
                     selected={false}
                     editable={mode === 'edit'}
-                    pinned={picking}
+                    pinned={picking || looking}
                     onSelect={selectMark}
                     onMove={moveMark}
                   />
@@ -470,7 +472,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     turn={turn}
                     selected
                     editable={mode === 'edit'}
-                    pinned={picking}
+                    pinned={picking || looking}
                     onSelect={selectMark}
                     onMove={moveMark}
                   />

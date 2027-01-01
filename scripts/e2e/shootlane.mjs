@@ -124,7 +124,8 @@ async function run(device) {
   await coach.page.locator('.play-game').waitFor({ state: 'detached' });
   await coach.page.waitForTimeout(1500);
   await coach.view('2D');
-  await coach.tapAt(LANE[2], LANE[3]);
+  // Where it starts: its far end can be under the card of the lane that's still picked.
+  await coach.tapAt(LANE[0], LANE[1]);
   check(await coach.button.isVisible(), 'Plan: a picked lane has Shoot');
   await coach.snap('plan-2d-lane');
   await coach.view('3D');
@@ -181,6 +182,7 @@ async function run(device) {
   await player.snap('sent-2d');
   await player.tapAt(LANE[2], LANE[3]);
   check(await player.button.isVisible(), 'a sent plan: a tapped lane has Shoot');
+  check(!(await player.page.evaluate(() => window.Konva.stages[0].find('Circle').filter((c) => c.draggable()).length)), 'and no points to drag');
   check(!(await player.page.locator('.mark-card').getByRole('button', { name: /Delete|Set|New/ }).count()) && !(await player.page.locator('.mark-card input').count()), 'and nothing that changes it');
   await player.snap('sent-2d-lane');
   await player.tapAt(RUN[4], RUN[5]);

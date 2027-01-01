@@ -9,7 +9,7 @@ import type { Opp } from '../lib/sight';
 import type { Mark } from '../lib/types';
 
 const { cleanMarks } = await import('../lib/importCheck.ts');
-const { NEEDS, NEEDS_LOB, needsOf } = await import('../plans/format.ts');
+const { NEEDS, NEEDS_LOB, needsOf, tooNew } = await import('../plans/format.ts');
 
 const opp = (x: number, y: number, pose: Opp['pose'] = 'standing'): Opp => ({ id: 'o', x, y, dir: 180, width: 90, pose, on: true, color: '#fff' });
 const lane: Mark = { id: 'a', layer: 'lane', points: [20, 60, 100, 60] };
@@ -66,4 +66,9 @@ test('from where you stand, you look the way the 3D view does', () => {
   // The view at yaw 0 looks toward -z, which is up the field's y.
   assert.equal(Math.round(startHere(10, 20, 0, [], true).look), -90);
   assert.ok(Math.abs(startHere(10, 20, -Math.PI / 2, [], true).look) < 1e-9);
+});
+
+test('this Dodgy can open its own plans with a lob', () => {
+  // Otherwise the newest version would refuse its own team's plans, and no update would fix it.
+  assert.equal(tooNew(NEEDS_LOB), false);
 });

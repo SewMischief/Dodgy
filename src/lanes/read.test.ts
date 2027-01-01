@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aimFor, numbersOf, partAt, readShot, sayShot, type Body, type End, type Flown, type PathPoint } from './read.ts';
+import { aimFor, length, numbersOf, partAt, readShot, sayShot, type Body, type End, type Flown, type PathPoint } from './read.ts';
 import { dragK, fly } from '../physics/ballistics.ts';
 
 const opp = (x: number, y = 60): Body => ({ x, y, top: 6, low: false });
@@ -53,4 +53,16 @@ test('body parts, standing and crouched', () => {
   assert.equal(partAt(4.2, { top: 6, low: false }), 'the chest');
   assert.equal(partAt(1.95, { top: 3.9, low: true }), 'the chest');
   assert.equal(partAt(0.5, { top: 6, low: false }), 'the feet');
+});
+
+test('a lob never says to aim a mile over their head', () => {
+  const who = opp(60);
+  const path: PathPoint[] = [[10, 60, 4.9, 290, 0], [40, 60, 160, 90, 3], [59, 60, 6, 80, 9], [61, 60, 2, 80, 9.1]];
+  const r = readShot({ path, ux: 1, uy: 0, up: 1.4, eye: [10, 60, 5.1], pitch: 1.4 }, 'ground', who);
+  assert.equal(aimFor(r), '');
+  assert.equal(sayShot(r), 'Low. The lob passed at the chest.');
+  assert.match(numbersOf(r)[1][0], /^\d+ ft$/);
+  assert.equal(sayShot(readShot({ path, ux: 1, uy: 0, up: 1.4, eye: [10, 60, 5.1], pitch: 1.4 }, 'hit', who)).includes('crosshair'), false);
+  assert.equal(length(119), '119 in');
+  assert.equal(partAt(10, { top: 6, low: false }), '4 ft over their head');
 });

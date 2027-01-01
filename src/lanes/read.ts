@@ -74,30 +74,35 @@ export function readShot(f: Flown, end: End, who?: Body): Reading {
 /** A height on somebody, in words. */
 export function partAt(z: number, b: Pick<Body, 'top' | 'low'>): string {
   const f = z / b.top;
-  if (f > 1.01) return Math.max(1, Math.round((z - b.top) * 12)) + ' in over their head';
+  if (f > 1.01) return (z - b.top > 3 ? Math.round(z - b.top) + ' ft' : Math.max(1, Math.round((z - b.top) * 12)) + ' in') + ' over their head';
   if (b.low) return f > 0.9 ? 'the top of the mask' : f > 0.72 ? 'the mask' : f > 0.34 ? 'the chest' : 'the legs';
   return f > 0.93 ? 'the top of the mask' : f > 0.84 ? 'the mask' : f > 0.77 ? 'the neck' : f > 0.56 ? 'the chest' : f > 0.44 ? 'the belt' : f > 0.2 ? 'the legs' : 'the feet';
 }
 
-/** Where to put the crosshair for the chest, from this same spot. */
-export const aimFor = (r: Reading) => (r.reached && r.who ? partAt((r.who.low ? CHEST.low : CHEST.up) + r.under / 12, r.who) : '');
+/** Lobbed: the crosshair is far up in the sky, so it can't say where to aim. */
+export const isLob = (r: Pick<Flown, 'up'>) => r.up > 0.6;
 
-const inches = (v: number) => (Math.abs(v) < 9.95 ? v.toFixed(1) : String(Math.round(v)));
+/** Where to put the crosshair for the chest, from this same spot. */
+export const aimFor = (r: Reading) => (r.reached && r.who && !isLob(r) ? partAt((r.who.low ? CHEST.low : CHEST.up) + r.under / 12, r.who) : '');
+
+/** Inches, or feet once it's 10 ft or more. */
+export const length = (v: number) => (Math.abs(v) >= 120 ? Math.round(v / 12) + ' ft' : (Math.abs(v) < 9.95 ? v.toFixed(1) : Math.round(v)) + ' in');
 
 /** The four big numbers. */
 export const numbersOf = (r: Reading): Array<[value: string, name: string]> => [
   [Math.round(r.dist) + ' ft', 'Distance'],
-  [inches(r.drop) + ' in', 'Drop'],
+  [length(r.drop), 'Drop'],
   [r.at[4].toFixed(2) + ' s', 'Flight'],
   [Math.round(r.at[3]) + ' fps', r.word === 'Hit' ? 'At the hit' : 'Out there'],
 ];
 
 /** One line on how it went, and what to do about it. */
 export function sayShot(r: Reading): string {
-  const under = `Paint dropped ${inches(r.under)} in under the crosshair.`;
-  if (!r.reached || !r.who) return `${r.word === 'Bunker' ? 'It hit a bunker' : r.word === 'Out' ? 'It left the field' : r.word === 'Short' ? 'Short, it hit the turf' : 'It hit the turf'}. ${under}`;
+  const lob = isLob(r);
+  if (!r.reached || !r.who) return `${r.word === 'Bunker' ? 'It hit a bunker' : r.word === 'Out' ? 'It left the field' : r.word === 'Short' ? 'Short, it hit the turf' : 'It hit the turf'}. ${lob ? 'That was a lob.' : `Paint dropped ${length(r.under)} under the crosshair.`}`;
+  const part = partAt(r.at[2], r.who);
+  if (lob) return r.word === 'Hit' ? `Hit ${part}, with a lob.` : `${r.word}. The lob passed ${part.includes('over') ? '' : 'at '}${part}.`;
   const aim = `For the chest, put the crosshair on ${aimFor(r)}.`;
   if (r.word !== 'Hit') return `${r.word}. ${aim}`;
-  const part = partAt(r.at[2], r.who);
   return part === 'the chest' ? `Hit the chest. The crosshair was on ${partAt(r.cross, r.who)}.` : `Hit ${part}. ${aim}`;
 }

@@ -3,7 +3,7 @@
 import { uiFont } from '../lib/font';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { SLIDE_H, SLIDE_W, type Rect } from '../slides/layout';
-import { aimFor, alongOf, numbersOf, type Reading } from './read';
+import { aimFor, alongOf, isLob, length, numbersOf, type Reading } from './read';
 
 type Ctx = CanvasRenderingContext2D;
 type Spot = [x: number, y: number];
@@ -264,15 +264,15 @@ export function laneSlide(p: LanePicture): HTMLCanvasElement {
     words(c, name, x, 1030, 24, 500, SOFT);
     x += w + 52;
   }
-  const aim = aimFor(s), under = Math.round(s.under);
-  const big = aim || `${under} in over your target`;
-  words(c, aim ? 'To hit the chest, aim at' : 'Aim this much higher', right, 962, 26, 500, SOFT, 'right');
+  const aim = aimFor(s), lob = isLob(s), under = length(Math.round(s.under));
+  const big = lob ? `${Math.round((s.up * 180) / Math.PI)}° up` : aim || `${under} over your target`;
+  words(c, lob ? 'A lob, with the barrel' : aim ? 'To hit the chest, aim at' : 'Aim this much higher', right, 962, 26, 500, SOFT, 'right');
   let size = 46;
   for (; size > 24; size -= 2) {
     c.font = `800 ${size}px ${uiFont()}`;
     if (c.measureText(big).width < right - x) break;
   }
   words(c, big, right, 1010, size, 800, '#fff', 'right');
-  words(c, aim ? `That is ${under} in above where the paint lands` : 'Paint lands that far under the crosshair', right, 1046, 24, 500, SOFT, 'right');
+  words(c, lob ? 'Too high for the crosshair to show' : aim ? `That is ${under} above where the paint lands` : 'Paint lands that far under the crosshair', right, 1046, 24, 500, SOFT, 'right');
   return canvas;
 }

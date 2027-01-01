@@ -6,6 +6,7 @@ import { heightNames, layerInfo, markHeights, setMarkHeight } from '../lib/marks
 import { feetInches } from './ShotPanel';
 import Slide from './Slide';
 import { Ic } from '../lib/lineIcons';
+import { WALK_ICON } from './WalkColumn';
 
 /** Slides in inches: barrel and target as in Shot sim, and a bounce only as high as the bunker it hits. */
 const BARREL = [6, 84], TARGET = [3, 96];
@@ -53,19 +54,20 @@ export default function MarkCard({ m, flat = false, layout, library, gun, onChan
     const ys = m.points.filter((_, i) => i % 2);
     setLow({ id: m.id, on: Math.min(...ys) < FIELD_WIDTH - Math.max(...ys) });
   }
-  return (
+  const says = m.layer === 'lane' ? 'Shoot this lane' : 'Shoot from the end of this breakout';
+  const card = (
     <div className={'mark-card' + (flat ? ' flat' : '') + (flat && low.on ? ' low' : '') + (onLock ? '' : ' look')} role="group" aria-label={'Picked ' + info.one.toLowerCase()}>
       <span className="mark-card-name">
         <i style={{ background: info.color }} />
         <span>
-          {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} <Ic n="edit" /></b></button> : <b>{m.name || (m.layer === 'lane' ? <><span>Shooting </span>lane</> : info.one)}</b>}
+          {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} <Ic n="edit" /></b></button> : <b>{m.name || info.one}</b>}
           <small><span>{!onLock ? 'Tap Shoot to try it' : m.locked ? 'Locked in place' : 'Drag its points to adjust'}{m.by && ' · '}</span>{m.by && 'by ' + m.by}</small>
         </span>
         {onNote && <button className="mark-card-note" onClick={onNote} aria-label="Note on this line"><Ic n="note" /></button>}
       </span>
       {!m.locked && onChange && onLock && <MarkHeights m={m} layout={layout} library={library} gun={gun} onChange={onChange} />}
       <span className="mark-card-btns">
-        {onShoot && <button className="btn mark-shoot" onClick={onShoot} aria-label={m.layer === 'lane' ? 'Shoot this lane' : 'Shoot from the end of this breakout'}>Shoot</button>}
+        {!onLock && onShoot && <button className="btn mark-shoot" onClick={onShoot} aria-label={says}>Shoot</button>}
         {onLock ? (
           <>
             {m.locked ? (
@@ -81,5 +83,13 @@ export default function MarkCard({ m, flat = false, layout, library, gun, onChan
         )}
       </span>
     </div>
+  );
+  if (!onLock || !onShoot) return card;
+  // Beside Note, so the card keeps all its room.
+  return (
+    <>
+      {card}
+      <button className="mark-shoot round" onClick={onShoot} aria-label={says}>{WALK_ICON.shoot}<small>Shoot</small></button>
+    </>
   );
 }
