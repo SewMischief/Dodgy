@@ -1818,6 +1818,8 @@ html.tablet .mark-card { zoom: 1.3; }
 .mark-shoot.round svg { width: 20px; height: 20px; }
 .mark-shoot.round small { font: 700 11px/1 var(--font); }
 html.tablet .mark-shoot.round { zoom: 1.4; }
+/* On iPads this wide, the centered card would cover it, so the card starts to its right. Narrower, it goes under them (notes.css). */
+@media (min-width: 981px) and (max-width: 1150px) { html.tablet:has(.mark-shoot.round) .mark-card:not(.low) { left: 212px; transform: none; } }
 /* Field Day has no Note, so Shoot takes its place. */
 html:not([data-notes]) .mark-shoot.round { left: calc(env(safe-area-inset-left) + 72px); }
 body:has(.nt-box, .name-pick, .sheet-backdrop) .mark-shoot.round, body.tour-page .mark-shoot.round { visibility: hidden; }

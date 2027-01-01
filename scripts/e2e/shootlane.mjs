@@ -131,6 +131,17 @@ async function run(device) {
   await coach.view('3D');
   check(await coach.button.isVisible(), 'Plan 3D: so does its card there');
   await coach.snap('plan-3d-lane');
+  // The card must never cover Shoot, on any iPad: older ones are 1024 wide, and a shared screen can be 981.
+  if (/iPad/.test(device)) {
+    const full = coach.page.viewportSize();
+    for (const [width, height] of [[1024, 768], [981, 1366], [768, 1024]]) {
+      await coach.page.setViewportSize({ width, height });
+      await coach.page.waitForTimeout(800);
+      check(await coach.button.evaluate((b) => { const r = b.getBoundingClientRect(); return [0.1, 0.5, 0.9].every((k) => b.contains(document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2))); }), `nothing covers Shoot at ${width}x${height}`);
+    }
+    await coach.page.setViewportSize(full);
+    await coach.page.waitForTimeout(800);
+  }
   let at = await coach.shoot(coach.button);
   check(near(at, LANE[0], LANE[1]) && at.save && at.opps?.length > 0, 'it opens Play as the lane’s shooter, and a shot can be saved: ' + JSON.stringify(at));
   g = await coach.game();
