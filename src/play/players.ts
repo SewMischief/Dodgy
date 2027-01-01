@@ -80,8 +80,8 @@ if(hit.a!=0.){vec3 d=vRest*vec3(1.,1.,hit.a)-vec3(1.05,4.18,-.12);if(abs(d.x)<.4
 q=min(min(q,length((d.yz-vec2(clamp(d.y,-.33,0.),-.09))*vec2(.6,1.))-.018),min(length(d.yz-vec2(.2,.27))-.03,min(length(d.yz-vec2(.3,-.12))-.022,length(d.yz-vec2(-.12,-.3))-.026)));float s=smoothstep(.012,-.012,q);diffuseColor.rgb=mix(diffuseColor.rgb,hit.rgb,s*.94);orm.g=mix(orm.g,.2,s);}}`;
 // Play's shade is very blue, which turns black cloth navy: take most of that color out of the light on players, like a camera would
 const CALM = ['irradiance', 'iblIrradiance', 'radiance'].map((v) => `${v}=mix(vec3(dot(${v},vec3(.2126,.7152,.0722))),${v},.35);`).join('') + '\n#include <lights_fragment_end>';
-// cloth is too rough to mirror the sky, so it's looked up once there instead of twice
-const SKY = 'iblIrradiance+=getIBLIrradiance(geometryNormal);if(material.roughness>.8)radiance+=iblIrradiance*RECIPROCAL_PI;else radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);';
+// cloth is too rough to mirror the sky, so it's looked up once there instead of twice. A see-through marker hardly shows it, so that goes too, fading out on the way to 70% or it would flicker as the marker comes up
+const SKY = 'iblIrradiance+=getIBLIrradiance(geometryNormal);vec3 dull=iblIrradiance*RECIPROCAL_PI;if(material.roughness>.8||opacity<=.7)radiance+=dull;else radiance+=mix(dull,getIBLRadiance(geometryViewDir,geometryNormal,material.roughness),min(1.,opacity/.3-.7/.3));';
 // folds and gear shade each other from the sun too, which the game has no shadows for
 const SHADE = THREE.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'orm.r') + '\nreflectedLight.directSpecular*=ambientOcclusion;reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.6);';
 // Less work for the same look: the joints go in as numbers, not as a picture to look them up in (no point follows more than three), and every picture shares one set of places
