@@ -95,6 +95,8 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
 /* ---- pick one (Game, Players, Opponent, Marker, ...) ---- */
 .seg { gap: 4px; padding: 0; background: none; border-radius: 0; }
 .seg button { min-height: 44px; border-radius: 4px; background: var(--panel-2); font-size: 14px; }
+/* Goldy, Dec 31: the four paints stay in one row, on the smallest iPhone too */
+.seg.one button { padding: 0 2px; font-size: 13px; white-space: nowrap; }
 .seg button[aria-pressed=true], .who button[aria-pressed=true] { background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 /* ---- layout and time arrows ---- */
 .step { gap: 4px; padding: 0; background: none; }

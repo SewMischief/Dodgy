@@ -1354,9 +1354,9 @@ function sfx(k,x,y,s=0){if(k==='cheer'){if(ac&&opt.sound&&ac.state==='running'&&
 function whizz(b){const m=P[0];if(b.wz||b.s===m.side||m.out)return;if(hyp(b.x-px(m),b.y-py(m),b.z-m.ez)<6){b.wz=1;sfx('whizz',b.x,b.y)}}
 
 /* ---------- menu ---------- */
-const seg=(k,l,o,w)=>`<div class="row"><b>${l}</b><div class="seg${w?' wr':''}">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(opt[k])===String(v)}">${n}</button>`).join('')}</div></div>`;
+const seg=(k,l,o,w)=>`<div class="row"><b>${l}</b><div class="seg${w?w==='one'?' one':' wr':''}">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(opt[k])===String(v)}">${n}</button>`).join('')}</div></div>`;
 // Settings, the same in the menu and on Pause
-const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]))+seg('ptype','Your paint',PAINT.map((q,i)=>[i,q.n]),1)+'<p class="nt" data-n="ptype">'+PAINT[opt.ptype].t+'</p>';
+const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]))+seg('ptype','Your paint',PAINT.map((q,i)=>[i,q.n]).reverse(),'one')+'<p class="nt" data-n="ptype">'+PAINT[opt.ptype].t+'</p>';
 /* The buttons, where you put them. Until you move one, play.css places them all. After that, each is shifted from its own spot there, the
    Run stick and Shoot first, so whatever else needs room moves around those. */
 const BTN={run:'Run',bF:'Shoot',bZ:'Zoom',bL:'Crouch',bP:'Post Up',bD:'Dive',bG:'Shoot 2',vb:'View',bR:'Reload',mini:'Map'},THUMBS=['run','bF','bZ','bL','bP','bD','bG'];
