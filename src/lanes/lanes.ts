@@ -13,11 +13,15 @@ export interface Target {
 }
 
 export interface LaneStart {
-  /** Where the shooter's feet are, ft. The game tucks them in behind a bunker that's right there. */
+  /** Where the shooter's feet are, ft. */
   x: number;
   y: number;
   /** Which way they look at first, in degrees (0 = toward +x). */
   look: number;
+  /** Just where you stood in 3D. Without it, the game tucks the shooter in behind a bunker that's right there. */
+  here?: true;
+  /** The lane's own barrel height, if it has one: the shooter stands or crouches to match, ft. */
+  barrel?: number;
   /** What it's called on the screen and the slide. */
   name: string;
   opps: Target[];
@@ -40,7 +44,7 @@ const targets = (opps: Opp[]): Target[] => opps.map((o) => ({ x: o.x, y: o.y, lo
 
 /** From where you stand in 3D. `yaw` is the view's own, in radians. */
 export function startHere(x: number, y: number, yaw: number, opps: Opp[], save: boolean): LaneStart {
-  return { x, y, look: (Math.atan2(-Math.cos(yaw), -Math.sin(yaw)) * 180) / Math.PI + 0, name: 'Your shot', opps: targets(opps), save };
+  return { x, y, look: (Math.atan2(-Math.cos(yaw), -Math.sin(yaw)) * 180) / Math.PI + 0, here: true, name: 'Your shot', opps: targets(opps), save };
 }
 
 /** As the shooter of a lane, or as a runner at the end of their breakout. A bounce shot has no start to shoot from yet. */
@@ -52,7 +56,7 @@ export function startOn(m: Mark, opps: Opp[], save: boolean): LaneStart | null {
   const all = targets(opps);
   // A lane is for somebody: with no opp there, one stands at its end.
   if (!all.some((o) => Math.hypot(o.x - x1, o.y - y1) <= AT_END)) all.push({ x: x1, y: y1, low: markHeights(m)[1] < 2.5 });
-  return { x: p[0], y: p[1], look: turned(p[0], p[1], x1, y1), name: m.name?.trim() || 'Lane', opps: all, save };
+  return { x: p[0], y: p[1], look: turned(p[0], p[1], x1, y1), name: m.name?.trim() || 'Lane', ...(m.heights && { barrel: m.heights[0] }), opps: all, save };
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;

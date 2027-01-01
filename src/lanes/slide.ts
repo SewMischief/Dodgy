@@ -214,12 +214,21 @@ function fromSide(c: Ctx, p: LanePicture) {
     line(c, [...s.path.map((q): Spot => [along(q[0], q[1]), q[2]]).filter(([d]) => d < s.dist), [s.dist, s.at[2]] as Spot].map((q) => at(...q)));
     dot(c, at(s.dist, s.at[2]), 7, PAINT);
     const [, a] = at(0, s.line), [end, b] = at(s.dist, s.at[2]), x = end + (s.reached ? 2.6 * k : 16);
-    c.strokeStyle = DROP;
-    c.lineWidth = 4;
     c.beginPath();
     for (const [u, v, w, z] of [[x - 8, a, x + 8, a], [x, a, x, b], [x - 8, b, x + 8, b]]) (c.moveTo(u, v), c.lineTo(w, z));
-    c.stroke();
-    words(c, 'Drop ' + numbersOf(s)[1][0], x + 16, (a + b) / 2 + 8, 24, 700, DROP);
+    for (const [w, color] of [[10, AIR], [4, DROP]] as const) {
+      c.lineWidth = w;
+      c.strokeStyle = color;
+      c.stroke();
+    }
+    const drop = 'Drop ' + numbersOf(s)[1][0], y = (a + b) / 2 + 8;
+    // A light edge, so it reads over a bunker too.
+    c.font = `700 24px ${uiFont()}`;
+    c.textAlign = 'left';
+    c.lineWidth = 9;
+    c.strokeStyle = AIR;
+    c.strokeText(drop, x + 16, y);
+    words(c, drop, x + 16, y, 24, 700, DROP);
     if (gap && gap.in < 36) {
       const [gx, gy] = at(gap.d, Math.max(gap.z, barrel + Math.tan(s.up) * gap.d));
       words(c, `Clears by ${Math.round(gap.in)} in`, Math.max(r.x + 120, Math.min(r.x + r.w - 120, gx)), Math.max(r.y + 30, gy - 12), 22, 700, DARK, 'center');
