@@ -159,7 +159,7 @@ function snapLean(p,c,want,mag,dt){const A=p.ai,still=hyp(p.vx,p.vy)<=10&&p.dive
 const SIDE=.66; // how far the marker sits to your shooting side: at the shoulder (Goldy, Dec 29). What fits past a bunker's edge goes by this
 /* The hold (Goldy, Dec 30): the back of the tank sits in the pocket of your shoulder, the marker tilts inward so less of the hopper shows, and you look over
    the top of it, down the barrel. That tilt brings the barrel in from the shoulder, almost under your eye: BORE is how far to the side it ends up. */
-const INWARD=35*DEG,BORE=.36,bore=p=>handOf(p)*lerp(BORE,1,p.cr||0); // cross-handed, the roll swings the barrel out instead
+const INWARD=45*DEG,BORE=.36,bore=p=>handOf(p)*lerp(BORE,1,p.cr||0); // cross-handed, the roll swings the barrel out instead
 const CE=[5.35,3.4,1.45],CG=[5.15,3.2,1.25]; // your eye and marker heights: standing, ducked, lying down
 function setPeek(p,a){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx=p.ty=0;p.pop=-1;return}const r=p.low?p.rest:0,ok=(l,st)=>{const x=p.x-Math.sin(a)*l,y=p.y+Math.cos(a)*l;return!(l&&solid(x,y,.3,1))&&gunClear(x,y,CG[st],a)&&gunClear(x,y,CE[st],a)},put=(l,st)=>{p.pl=l;p.tx=-Math.sin(a)*l;p.ty=Math.cos(a)*l;p.pop=st===r?-1:st;p.pst=st;return true};
  if(p.pst!=null&&(p.pst<=r)&&ok(p.pl,p.pst))return put(p.pl,p.pst);
@@ -1132,7 +1132,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  const own=o.line&&!p.out&&!rel&&!air&&!sl,hot=own&&T-p.lastFire<.5,onLine=k=>{if(k<=0)return;const e=o.line,c=Math.cos(e.pitch+e.lift),v=Math.sin(e.pitch+e.lift),yw=adiff(e.yaw,a),d=[c*Math.cos(yw),v,c*Math.sin(yw)],u=under(0,0,e.ez,yw,e.pitch);
   mH.extractRotation(mG);const r=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch+e.lift,'YZX')).multiply(mH.makeRotationX(lerp(-INWARD,CROSS.roll,p.cr||0)*f.hd));vA.set(1.87,.0625,0).applyMatrix4(r);
   r.setPosition(u[0]+d[0]*TIP3-vA.x,u[2]+d[1]*TIP3-vA.y,u[1]+d[2]*TIP3-vA.z);mG.copy(between(mG,r,k))};if(own)onLine(hot?1:in1);
- {const k=in1*(1-(p.cr||0))*(1-(p.tk||0))*(1-pw);if(k>0){vA.set(...CHEEK).applyMatrix4(mG).sub(vB.set(...NOSE).applyMatrix4(hM));const e=hM.elements;vA.multiplyScalar(k*Math.min(1,lerp(CRANE,.55,fp)/(vA.length()||1)));for(let i=0;i<3;i++)e[12+i]+=vA.getComponent(i);w.place(JT.head,hM)}}
+ {const k=in1*(1-(p.cr||0))*(1-(p.tk||0))*(1-pw);if(k>0){vA.set(...CHEEK).applyMatrix4(mG).sub(vB.set(...NOSE).applyMatrix4(hM));const e=hM.elements;vA.multiplyScalar(k*Math.min(1,lerp(CRANE,.65,fp)/(vA.length()||1)));for(let i=0;i<3;i++)e[12+i]+=vA.getComponent(i);w.place(JT.head,hM)}}
  // the pumping arms, from the same recorded run: where each hand and elbow is, and the marker pointing along that forearm
  let arm=null;if(pw>.001){const at=(v,s)=>[nk[0]+v[0]*(v[0]>0?1.25:1.05)+.12,nk[1]+v[1]+.12,nk[2]+v[2]+(s===R1?.12*(s?1:-1):0)];arm=[0,1].map(s=>[at(R.elbow[s],s),at(R.hand[s],s)]);
   const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
@@ -1221,16 +1221,18 @@ function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fov
 let tpK=0,tpIn=1,tpUp=0,tpS=null,tpH=1;
 /* Leaning moves the camera gently, not with a jerk, and it swings across when you switch hands. That goes with the game's own steps, not the pictures, so a shot knows right where the
    camera is. ride(0) is where a step starts. between steps, rideAt puts it in between. tpO is how far it's moved with your lean, and tpL is the lean itself */
-let tpS0=[0,0],tpL0=[0,0],tpO=[0,0],tpL=[0,0];
+let tpS0=[0,0],tpL0=[0,0],tpO=[0,0],tpL=[0,0],eased=false; // eased: a step already cleared the camera's way, so the next picture doesn't
 function rideAt(k){const me=P[0],m=(a,b)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];tpL=m(tpL0,[me.lx,me.ly]);if(tpS)tpO=m(tpS0,tpS)}
-function ride(dt){const me=P[0],K=1-Math.exp(-dt*9);if(!dt){tpL0=[me.lx,me.ly];tpS0=tpS||tpL0}else{if(tpS)tpS=[tpS[0]+(me.lx-tpS[0])*K,tpS[1]+(me.ly-tpS[1])*K];tpH+=((me.hd||1)-tpH)*(1-Math.exp(-dt*7))}rideAt(1)}
+function ride(dt){const me=P[0],K=1-Math.exp(-dt*9);if(!dt){tpL0=[me.lx,me.ly];tpS0=tpS||tpL0}else{if(tpS)tpS=[tpS[0]+(me.lx-tpS[0])*K,tpS[1]+(me.ly-tpS[1])*K];tpH+=((me.hd||1)-tpH)*(1-Math.exp(-dt*7))}rideAt(1);if(dt&&tpS&&third()&&phase==='live'){clearBoom(px(me),py(me),me.ez,view.yaw,eyeOn?eyeIn.pitch:view.pitch,dt);eased=true}}
 function boomAt(x,y,z,yaw,pitch,up){const D=back3(pitch),c=Math.cos(yaw),s=Math.sin(yaw);return[x-c*D-s*opt.vs*tpH,y-s*D+c*opt.vs*tpH,Math.max(1.3,high3(z,pitch)+up)]}
 // how much of the way from your head to the camera is open, with room around it
 function boomFree(a,b){const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.4);for(let i=1;i<=n;i++){const k=i/n,x=lerp(a[0],b[0],k),y=lerp(a[1],b[1],k),z=lerp(a[2],b[2],k),r=.25+.35*k;for(const[u,v,w]of[[0,0,-r],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0]])if(solid(x+u,y+v,z+w))return Math.max(0,(i-1)/n)}return 1}
-function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],at=eyeOn?eyeIn.pitch:pitch;if(!tpS||!dt||hyp(tpS[0]-me.lx,tpS[1]-me.ly)>4){tpS=tpS0=[me.lx,me.ly];tpL0=tpS;tpH=me.hd||1;rideAt(1)}
- const ax=x-tpL[0]+tpO[0],ay=y-tpL[1]+tpO[1],head=[ax,ay,Math.max(z,2.2)+.7];
+// up over anything solid between you and the camera, and in if that isn't enough
+function clearBoom(x,y,z,yaw,at,dt){const ax=x-tpL[0]+tpO[0],ay=y-tpL[1]+tpO[1],head=[ax,ay,Math.max(z,2.2)+.7];
  let up=0,f=0,b=null;for(const u of[0,1.5,3,5,7]){const c=boomAt(ax,ay,z,yaw,at,u);c[0]=clamp(c[0],-OUT3,FW+OUT3);c[1]=clamp(c[1],-OUT3,FH+OUT3);const g=boomFree(head,c);if(g>f+.02){f=g;up=u;b=c}if(g===1)break}
- tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,at,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));
+ tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,at,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));}
+function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],at=eyeOn?eyeIn.pitch:pitch;if(!tpS||!dt||hyp(tpS[0]-me.lx,tpS[1]-me.ly)>4){tpS=tpS0=[me.lx,me.ly];tpL0=tpS;tpH=me.hd||1;rideAt(1)}
+ if(!eased||!dt)clearBoom(x,y,z,yaw,at,dt);eased=false;
  tpK=k*tpIn;return camAt(x,y,z,yaw,pitch,k)}
 // where that puts the camera for an eye at x, y, and z, and the way it looks
 function camAt(x,y,z,yaw,pitch,k,plain){const at=eyeOn?eyeIn.pitch:pitch,q=tpIn,ax=x-tpL[0]+tpO[0],ay=y-tpL[1]+tpO[1],hz=Math.max(z,2.2)+.7,b=boomAt(ax,ay,z,yaw,at,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);

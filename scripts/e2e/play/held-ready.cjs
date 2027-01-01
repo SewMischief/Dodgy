@@ -17,4 +17,18 @@ for(const b of B.filter(b=>b.type!=='start'))for(const s of[1,-1]){const c=cover
   if(S&&v3){const m=[0,1,2].reduce((n,i)=>n+(S[i]-O[i])*u[i],0),d=hyp(...[0,1,2].map(i=>O[i]+u[i]*m-S[i]))*12;far=Math.max(far,d);if(d>12)(o.miss=o.miss||[]).push([b.type,k,s,low?'crouched':'standing',+d.toFixed(0),S.map(a=>+a.toFixed(1))].join(' '))}late=Math.max(late,i)}else{none++;by['no shot '+b.type]=(by['no shot '+b.type]||0)+1}}
  pup(ev('pointerup',0));clearInput();balls.length=0}}
  o[k0]={tried:n,tucked,notReady,inside,offAim:+worst.toFixed(2),tilt:+tilt.toFixed(1),shots,none,firstBallInches:+far.toFixed(1),ticksToFirstBall:late,by};if(inside||worst>3||far>12||notReady||!shots)bad.push(k0)}
-gauss=r0;toMenu();if(bad.length)throw Error(bad.join('; ')+JSON.stringify(o));return o})()`]];
+gauss=r0;toMenu();if(bad.length)throw Error(bad.join('; ')+JSON.stringify(o));return o})()`],
+// Running, crouched, and changing direction past bunkers with Shoot down, in third person: every ball's line passes the spot under the crosshair, in the picture it shows up in
+['_every ball on the run', `(()=>{const o={balls:0,over12:0,edge:0,worst:0,miss:[]},r0=gauss,l0=launch;gauss=()=>0;let B0=null,sd=5;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};launch=(p,a,b,...r)=>{const n=balls.length;l0(p,a,b,...r);if(p===P[0]){B0=balls[n];const h=Math.cos(b);B0.at=[Math.cos(a)*h,Math.sin(a)*h,Math.sin(b)]}};const v=new THREE.Vector3();
+for(let g=0;g<240;g++){toMenu();loadLayout(g%LAYOUTS.length);Object.assign(opt,{size:1,mode:'practice',recap:false,help:0,view3:1,race:0});startMatch();clearInput();while(phase!=='live')tick(1/60);pointT=9;const p=P[0],e=P.find(q=>q.side);e.ai.passive=true;let x,y,n=0;do{x=12+rnd()*110;y=8+rnd()*104}while(B.some(b=>pip(b.p,x,y)||near(b.p,x,y)[0]<1.1)&&n++<200);
+ Object.assign(p,{x,y,x0:x,y0:y,vx:0,vy:0,lx:0,ly:0,low:g%3===0,stay:g%3!==0,auto:false});view.yaw=(rnd()-.5)*1.2;view.pitch=(rnd()-.5)*.08;
+ for(let i=0;i<150;i++){if(i%30===0){for(const k of'wasd')S.keys[k]=false;S.keys['wad'[rnd()*3|0]]=true;if(rnd()<.5)S.keys['ad'[rnd()*2|0]]=true}S.keys.f=true;p.safe=9;p.hop=200;Object.assign(e,{x:148,y:2,vx:0,vy:0});B0=null;tick(1/60);draw(1/60,1);if(!B0)continue;const A=B0;
+  // its barrel's line, without what your run carries it: from the ball in this picture back to where you are
+  const d0=[A.ox+p.vx/60,A.oy+p.vy/60,A.oz],C=cam.position,sp=A.at;
+  // inches from that line to the first thing past you on the line of sight px pixels beside the crosshair
+  const off=dx=>{const R=v.set(2*dx/W,1-2*crossY(),.5).unproject(cam).sub(C).normalize();let t=(px(p)-C.x)*R.x+(py(p)-C.z)*R.z+1,Q=null;for(;t<160;t+=.05){const a=[C.x+R.x*t,C.z+R.z*t,C.y+R.y*t],b=solid(...a);if(b&&near(b.p,px(p),py(p))[0]>4.2||a[2]<.9||a[0]>150||a[0]<0||a[1]<0||a[1]>120){Q=a;break}if(b)break}
+   if(!Q)return -1;const m=[0,1,2].reduce((n,i)=>n+(Q[i]-d0[i])*sp[i],0);return m<5?-1:hyp(...[0,1,2].map(i=>d0[i]+sp[i]*m-Q[i]))*12};
+  let d=off(0);if(d<0)continue;if(d>12){ // right at a bunker's edge, either side of the edge is a fair spot
+   o.edge++;for(const a of[-2,2]){const e=off(a);if(e>=0)d=Math.min(d,e)}}
+  o.balls++;o.worst=Math.max(o.worst,d);if(d>12){o.over12++;if(o.miss.length<8)o.miss.push([g,i,+d.toFixed(0),[px(p),py(p)].map(a=>+a.toFixed(1))].join(' '))}}}
+launch=l0;gauss=r0;clearInput();toMenu();o.worst=+o.worst.toFixed(1);if(o.over12||o.balls<2000)throw Error(JSON.stringify(o));return o})()`]];
