@@ -1658,6 +1658,8 @@ html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; 
   html.phone:not(.tablet) body:has(.nt-box):has(.plan-field) :is(.fm-plan.flat .fm-plan-tools, .fm-plan.flat .fm-plan-done, .fit-bar) { visibility: hidden; }
 }
 @media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } html.phone .fm-plan:not(.flat) { gap: 4px; } }
+/* Four of them on the shortest iPhone screen, clear of Undo. */
+@media (orientation: landscape) and (max-height: 340px) { html.phone .fm-plan:not(.flat) .fm-plan-add { min-height: 39px; } }
 /* Held sideways, Redo shows up where the top tool is, so that one steps to its left until it's gone. */
 @media (orientation: landscape) { html.phone body:has(.ur-c.redo) .fm-plan.flat .fm-plan-tools > :last-child { position: relative; right: 72px; } }
 .fm-plan-done { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: #2e7d4f; color: #fff; font: 700 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
@@ -1816,6 +1818,8 @@ html.tablet .mark-card { zoom: 1.3; }
 .mark-shoot.round svg { width: 20px; height: 20px; }
 .mark-shoot.round small { font: 700 11px/1 var(--font); }
 html.tablet .mark-shoot.round { zoom: 1.4; }
+/* Field Day has no Note, so Shoot takes its place. */
+html:not([data-notes]) .mark-shoot.round { left: calc(env(safe-area-inset-left) + 72px); }
 body:has(.nt-box, .name-pick, .sheet-backdrop) .mark-shoot.round, body.tour-page .mark-shoot.round { visibility: hidden; }
 .mark-card.look .mark-card-btns { grid-template-columns: 1fr 1fr; }
 /* Only to look at and shoot: a smaller card, under the name of the plan someone sent. */

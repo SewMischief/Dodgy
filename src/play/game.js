@@ -688,14 +688,13 @@ const ZOOM=2.3;
    In third person the camera is wherever you set it ("My eyeball doesn't have to align with it... as long as the gun shoots at the target"). Your barrel points at whatever is in the
    middle of the picture (barrel, which Goldy picked after playing both), with nothing added for drop, leading, or opponents. What the camera itself looks at (aimAt) comes only from your
    settings, your eye's height, and how far up or down you look, so nothing on the field ever moves the crosshair or turns your view. */
-const MEET=80,OVER=.14,OVER3=.04,ZUP=.1,ZSIDE=.12,FAR3=95,/* how far down the screen the crosshair is in third person, at every setting and pose: where v4.72 had it at Goldy's own view (they picked it over the exact middle, Jan 1) */CROSSY=.34,SPOT=3.1,OUT3=28,soft=x=>x>30?x:Math.log1p(Math.exp(x));
+const MEET=80,OVER=.14,OVER3=.04,FAR3=95,/* how far down the screen the crosshair is in third person, at every setting and pose: where v4.72 had it at Goldy's own view (they picked it over the exact middle, Jan 1) */CROSSY=.34,SPOT=3.1,OUT3=28,soft=x=>x>30?x:Math.log1p(Math.exp(x));
 /* Where the barrel's line starts: about 1.7 inches under your eye, and half an inch in third person, where you aren't looking over the marker. It used to be 2, and leaned out at a bunker
-   you could just see over, the top of it stopped your paint with the crosshair in the clear (6 of 38 tries in your own view, 11 in third person; none now). Zoomed in, you look along the
-   side of the marker, clear of the hopper, and the same whenever it's lined up in your own view (Goldy, Dec 31: "along the side of the marker down the barrel is where our eyes look", and picked Old-I), so the barrel is ZSIDE over from your
-   eye. Your eye is what moves, not the barrel: moved in toward a bunker you lean out from, it would hit it. It turns in by that much to meet the crosshair MEET ft out. */
+   you could just see over, the top of it stopped your paint with the crosshair in the clear (6 of 38 tries in your own view, 11 in third person; none now). Lined up in your
+   own view, your eye is right over the barrel, with the hopper tipped INWARD out of the way, zoomed or not (Goldy picked Tip-E over the side of the marker, Jan 1). */
 const own=()=>!third()||eyeOn,bore0=()=>own()?OVER:OVER3,under=(x,y,z,yaw,pitch)=>{const o=bore0(),h=Math.sin(pitch)*o;return[x+h*Math.cos(yaw),y+h*Math.sin(yaw),z-Math.cos(pitch)*o]};
-// how far the barrel is under your eye, and over from it, and how much it tips up and turns in to meet the crosshair's line
-const below=()=>own()?lerp(OVER,ZUP,atSide()):OVER3,/* how far your eye is over at the side of the marker: all the way while it's lined up, so zooming in from there only brings the field closer */atSide=()=>third()?ease(zoomK):Math.max(ease(zoomK),ease(sideK)),besideEye=(k=atSide())=>ZSIDE*hs*(2*P[0].cr-1)*k,beside=()=>own()?besideEye():0,/* where your eye goes for that */besideBarrel=(yaw,k=atSide())=>{const b=besideEye(k);return[b*Math.sin(yaw),-b*Math.cos(yaw),(ZUP-OVER)*k]},tipUp=()=>Math.atan(below()/MEET),turnIn=()=>Math.atan(beside()/MEET);
+// how much the barrel tips up to meet the crosshair's line
+const tipUp=()=>Math.atan(bore0()/MEET);
 // how far behind you the camera sits, and how high, before anything lifts it
 const back3=(pitch,d=far3())=>d*Math.cos(pitch*.6),high3=(z,pitch,d=far3())=>Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*d*.45);
 /* Set high and close, the camera used to tip down to keep you in the picture (v4.97). The middle is the crosshair now, so it backs up instead, only as far as it takes to have your head
@@ -715,11 +714,10 @@ function aimAt3(ez,pitch,d){const D=back3(pitch,d),y=high3(ez,pitch,d),m=(y-ez-M
 let eyeOn=false,eyeIn={pitch:0,yaw:0,spot:MEET,was:null,out:null};
 function toEye(){const on=third()&&S.zoom&&phase==='live'&&!P[0].out&&S.fly<=0;if(on===eyeOn)return;const{x0:x,y0:y,ez:z}=P[0];
  if(on){const a=barrel(x,y,z);eyeIn={pitch:view.pitch,yaw:view.yaw,spot:0,was:null,out:null};
-  // it looks there from beside the barrel, where your eye will be
-  const d=a.s||MEET,b=besideEye(1),s=eyeIn.spot=Math.sqrt(Math.max(.25,d*d-b*b));view.yaw=a.yaw+Math.atan(b/s);view.pitch=Math.atan((Math.tan(a.pitch)*d+OVER-ZUP)/s);eyeIn.was=[view.yaw%TAU,view.pitch,x,y,z,a.yaw,a.pitch];eyeOn=true;return}
+  eyeIn.spot=Math.max(.5,a.s||MEET);view.yaw=a.yaw;view.pitch=a.pitch;eyeIn.was=[view.yaw%TAU,view.pitch,x,y,z,a.yaw,a.pitch];eyeOn=true;return}
  let e=view.pitch,w=view.yaw;const o=eyeIn.was;eyeOn=false;if(!third())return;let d=eyeIn.spot;
  if(o&&Math.abs(adiff(w,o[0]))+Math.abs(e-o[1])<1e-6&&hyp(x-o[2],y-o[3],z-o[4])<.1){view.yaw=eyeIn.yaw;view.pitch=eyeIn.pitch;w=o[5];e=o[6]}
- else{const b=besideBarrel(w),q=spotOn([x+b[0],y+b[1],z+b[2]],[Math.cos(w)*Math.cos(e),Math.sin(w)*Math.cos(e),Math.sin(e)],x,y);d=Math.max(1,hyp(q[0]-x,q[1]-y));w=Math.atan2(q[1]-y,q[0]-x);e=Math.atan2(q[2]-z,d);const X=x+Math.cos(w)*d,Y=y+Math.sin(w)*d,Z=z+Math.tan(e)*d;
+ else{const q=spotOn([x,y,z],[Math.cos(w)*Math.cos(e),Math.sin(w)*Math.cos(e),Math.sin(e)],x,y);d=Math.max(1,hyp(q[0]-x,q[1]-y));w=Math.atan2(q[1]-y,q[0]-x);e=Math.atan2(q[2]-z,d);const X=x+Math.cos(w)*d,Y=y+Math.sin(w)*d,Z=z+Math.tan(e)*d;
   // the look that puts that spot in the middle of the camera, and the nearest one to how you looked before if there are two
   const miss=v=>{const c=camAt(x,y,z,w,v,1,true);return c[2]+Math.tan(c[4])*hyp(X-c[0],Y-c[1])-Z};let best=eyeIn.pitch,m=1e9;
   for(let v=-1.15,l=miss(v);v<1.1;v+=.01){const n=miss(v+.01);let a=v,b=v+.01;if(l*n<=0)for(let i=0;i<20;i++){const c=(a+b)/2;miss(c)*l>0?a=c:b=c}const k=Math.abs(miss(b)),r=k<.02?Math.abs(b-eyeIn.pitch)*1e-3:k;if(r<m){m=r;best=b}l=n}
@@ -1198,7 +1196,7 @@ function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT
  // that sleeve ends at the shoulder, and a bent arm would show its open end on an upright phone, so it runs on out of sight
  if(load)w.mesh.skeleton.bones[A[+!R][0]].matrix.multiply(mG.makeScale(1,2,1).setPosition(0,-L1,0))}
 function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty();placeBtns();if(ctl)ctlUI()}
-/* Width is saved apart for each view, so a narrow third person leaves your own view alone. Zoomed in from third person, it's your own view's. */const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch,wideKey=()=>opt.view3?'vw':'vw1',crossY=()=>third()?lerp(CROSSY,.5,ease(zoomK)):.5,widen=()=>third()?lerp(opt.vw,opt.vw1,ease(zoomK)):opt.vw1;let zoomK=0,hs=1,rush=0,lined=0,sideK=0,upK=0,bare=0,ownT=1;
+/* Width is saved apart for each view, so a narrow third person leaves your own view alone. Zoomed in from third person, it's your own view's. */const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch,wideKey=()=>opt.view3?'vw':'vw1',crossY=()=>third()?lerp(CROSSY,.5,ease(zoomK)):.5,widen=()=>third()?lerp(opt.vw,opt.vw1,ease(zoomK)):opt.vw1;let zoomK=0,hs=1,rush=0,lined=0,upK=0,bare=0,ownT=1;
 const lerp=(a,b,k)=>a+(b-a)*k;
 const EDGE=[];function edges(){const c=cam.position;for(const[o,x,z,r]of EDGE)o.visible=tpK<=0||(r?(c.x-x)*(75-x)>0:(c.z-z)*(60-z)>0)}
 function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fovs();const over=!m||phase==='done'||phase==='replay'||phase==='recap'||watch;if(!over)fov+=widen();cam.clearViewOffset&&cam.clearViewOffset();let x,y,z,yaw,pitch;
@@ -1213,7 +1211,6 @@ function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fov
   else if(S.fly>0&&S.from){const k=clamp((1.25-S.fly-.25)/.95,0,1),e=k*k*(3-2*k),o=S.from;x=lerp(o.x,x,e);y=lerp(o.y,y,e);z=lerp(o.z,z,e)+Math.sin(e*Math.PI)*13;pitch=lerp(o.pitch,pitch,e)-Math.sin(e*Math.PI)*.4;yaw=o.yaw+adiff(yaw,o.yaw)*e}
   rush+=((calm||third()&&!eyeOn||phase!=='live'?0:clamp((sp-16)/14,0,1))-rush)*(1-Math.exp(-dt*4));fov=2*Math.atan(Math.tan((fov+rush*6)*DEG/2)/lerp(1,ZOOM,zoomK))/DEG}
  if(!over&&third())[x,y,z,yaw,pitch]=boom(x,y,z,yaw,pitch,dt,(phase==='look'?ease(phT/2):1)*(1-ease(zoomK)));else tpK=0;
- if(!over&&!third()){const e=besideBarrel(yaw);x+=e[0];y+=e[1];z+=e[2]}
  if(!over)pitch+=Math.atan((1-2*crossY())*-Math.tan(fov*DEG/2));cam.fov=fov;cam.position.set(x,z,y);cam.rotation.set(pitch,-yaw-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.f=[Math.cos(yaw),Math.sin(yaw)]}
 /* Third person. The camera rides behind the shoulder you shoot from, swinging across when you
    switch hands (opt.vs is how wide: .2 ft each way to start with, Goldy, Dec 29), and well above your head, so it looks over bunkers and down the field.
@@ -1238,8 +1235,7 @@ function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],at=eyeOn?eyeIn.pitch:pitch;if(
 // where that puts the camera for an eye at x, y, and z, and the way it looks
 function camAt(x,y,z,yaw,pitch,k,plain){const at=eyeOn?eyeIn.pitch:pitch,q=tpIn,ax=x-tpL[0]+tpO[0],ay=y-tpL[1]+tpO[1],hz=Math.max(z,2.2)+.7,b=boomAt(ax,ay,z,yaw,at,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);
  const c=[lerp(x,lerp(ax,b[0],q),k),lerp(y,lerp(ay,b[1],q),k),lerp(z,lerp(hz,b[2],q),k)],to=(a,s,h)=>{const X=x+Math.cos(a)*s-c[0],Y=y+Math.sin(a)*s-c[1];return[Math.atan2(Y,X),Math.atan2(h-c[2],hyp(X,Y))]};
- if(!plain){const e=besideBarrel(yaw);for(const i of[0,1,2])c[i]+=e[i]}
- if(eyeOn&&!plain){const e=besideBarrel(yaw,1),s=eyeIn.spot,X=x+e[0]+Math.cos(yaw)*s-c[0],Y=y+e[1]+Math.sin(yaw)*s-c[1];return[...c,Math.atan2(Y,X),Math.atan2(z+e[2]+Math.tan(pitch)*s-c[2],hyp(X,Y))]}
+ if(eyeOn&&!plain){const s=eyeIn.spot;return[...c,...to(yaw,s,z+Math.tan(pitch)*s)]}
  const A=aimAt(z,pitch),l=[to(yaw,Math.cos(at)*FAR3,0)[0],to(yaw,A.s,A.z)[1]],/* sideways it looks far down your line, so a wide Swing leaves you where you are in the picture however you look */o=eyeIn.out;if(plain||!o||!zoomK)return[...c,...l];
  const n=to(yaw+o.yaw,o.s,z+Math.tan(A.pitch+o.pitch)*o.s),f=ease(Math.min(1,zoomK*3));return[...c,l[0]+adiff(n[0],l[0])*f,lerp(l[1],n[1],f)]}
 /* Where your barrel points, from an eye at x, y, and z. In your own view, straight ahead. In third person, at the first thing under the crosshair: a bunker, an opp in plain view, or the
@@ -1252,7 +1248,7 @@ const GRASS=.9,BYYOU=3;
 // the first thing along a line of sight from c, once it's past you at x and y
 function spotOn(c,u,x,y){const h2=u[0]*u[0]+u[1]*u[1],by=B.filter(b=>hyp(b.x-x,b.y-y)<b.r+BYYOU+1&&(pip(b.p,x,y)||near(b.p,x,y)[0]<BYYOU)),opp=P.filter(q=>q.side&&!q.out&&!q.gone&&(!opt.lit||P[0].eyes[q.i])),t0=((x-c[0])*u[0]+(y-c[1])*u[1])/h2;
  let t=t0+1,a=c.map((q,i)=>q+u[i]*t);for(;t<t0+140;t+=.45){const q=c.map((q,i)=>q+u[i]*t),W=through(...a,...q,by);if(W)return[W.x,W.y,W.z];a=q;if(q[2]<8&&opp.some(e=>{const k=bend(e,q[2]);return q[2]<topOf(e)&&hyp(q[0]-e.x-e.lx*k,q[1]-e.y-e.ly*k)<wide(e)})||q[2]<GRASS||q[0]<0||q[1]<0||q[0]>FW||q[1]>FH)break}return a}
-function barrel(x,y,z){const yaw=view.yaw;if(own()||!tpS||S.fly>0){const a=aimAt(z,view.pitch);return{yaw:yaw-turnIn(),pitch:a.pitch,lift:a.lift,s:own()?0:a.s}}
+function barrel(x,y,z){const yaw=view.yaw;if(own()||!tpS||S.fly>0){const a=aimAt(z,view.pitch);return{yaw,pitch:a.pitch,lift:a.lift,s:own()?0:a.s}}
  const[X,Y,Z,w,e]=camAt(x,y,z,yaw,view.pitch,1-ease(zoomK)),h=Math.cos(e),u=[Math.cos(w)*h,Math.sin(w)*h,Math.sin(e)];
  const a=spotOn([X,Y,Z],u,x,y);
  const dx=a[0]-x,dy=a[1]-y,s=Math.max(1,hyp(dx,dy)),g=Math.atan2(a[2]-z,s);return{yaw:yaw+adiff(Math.atan2(dy,dx),yaw),pitch:g,lift:Math.atan(OVER3/hyp(s,a[2]-z)),s}}
@@ -1299,9 +1295,9 @@ function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kic
    holding the lean, i should see the marker see-through. Zoom button just zooms further in", "And like, aiming"). Shooting, it's there by the time the
    first ball leaves, because paint only comes out of the barrel. It eases back to the open view half a second after, so running keeps it. */
  {const aim=aiming(dt),up=held()&&own(),on=p.rl<=0&&p.dive<=0&&p.slide<=0&&!p.sw&&viewUp()>=1&&(T-p.lastFire<.5||firing()&&p.hop>0||S.zoom||!third()&&(aim||up||!!(p.tx||p.ty||p.pop>=0)&&!!(S.post||tilt.on&&tilt.lean)));const hot=on&&T-p.lastFire<.5;if(hot)lined=1;else lined+=(+on-lined)*(1-Math.exp(-dt*(up?20:on?11.4:7)));if(lined<.002)lined=0;upK+=(+up-upK)*(1-Math.exp(-dt*(up?20:7)));if(upK<.002)upK=0;
-  const open=(1-skyward(p))*(1-(p.tk||0)*(1-upK));sideK+=(on*open-sideK)*(1-Math.exp(-dt*(up?20:on?11.4:7)));if(sideK<.002)sideK=0;
-  const k=ease(lined)*(hot?1:open);handC.fov=lerp(tall?66:52,fovs()+widen(),k);handC.updateProjectionMatrix();
-  if(k){const q=hand.scale.x,v=LEVEL.set(0,.0625,0).applyMatrix4(OWNG),h=hand.position,R=hand.rotation;h.set(lerp(h.x,(beside()-v.z)*q,k),lerp(h.y,(-below()-v.y)*q,k),lerp(h.z,-BEHIND*q+kick*.03,k));R.set(R.x*(1-k),lerp(R.y,HP+turnIn(),k),R.z*(1-k)+barrel(p.x0,p.y0,p.ez).lift*k)}
+  const open=(1-skyward(p))*(1-(p.tk||0)*(1-upK));
+  const k=ease(lined)*(hot?1:open);handC.fov=lerp(tall?66:52,cam.fov,k);handC.updateProjectionMatrix();
+  if(k){const q=hand.scale.x,v=LEVEL.set(0,.0625,0).applyMatrix4(OWNG),h=hand.position,R=hand.rotation;h.set(lerp(h.x,-v.z*q,k),lerp(h.y,(-OVER-v.y)*q,k),lerp(h.z,-BEHIND*q+kick*.03,k));R.set(R.x*(1-k),lerp(R.y,HP,k),R.z*(1-k)+barrel(p.x0,p.y0,p.ez).lift*k)}
   /* With no room for it ahead it stays tucked in, or it would be inside the bunker, but it still goes see-through. Holding a lean button brings it up anyway, as shooting does */const e=Math.max(k,ease(lined)),m=hand.who.mesh.material;bare=k;m.opacity=lerp(1,SEEN,e);m.transparent=hand.tube.visible=e>0;m.blending=e>0?THREE.NormalBlending:THREE.NoBlending;hand.tube.material.opacity=SEEN*e}
  holdOwn(r);
  // Lined up, your own arms are right against your face: they shrink away, so there's less to draw, and more of the field to see
@@ -1896,10 +1892,10 @@ function laneOver(c){for(const b of balls)if(b.fly)laneEye(b.fly);const s=SHOTS[
  c.beginPath();c.arc(q[0],q[1],4.5,0,TAU);c.fillStyle='#ffd83a';c.fill();c.lineWidth=2;c.strokeStyle=INK;c.stroke();if(T-s.born<3)badge(c,s.word,q[0]+s.word.length*5+34,q[1]+5,'#fff')}
 
 /* The slide. It draws the field again from your eye at that shot, once with your marker up, and once closer. */
-function lanePhoto(s,w,h,fov,gun){const c=document.createElement('canvas');c.width=w;c.height=h;const me=P[0],was=[W,H,tall,me.lastFire,kick,hs,lined,upK,sideK,me.tk,zoomK,opt.vw1];laneBusy=true;opt.vw1=0;
+function lanePhoto(s,w,h,fov,gun){const c=document.createElement('canvas');c.width=w;c.height=h;const me=P[0],was=[W,H,tall,me.lastFire,kick,hs,lined,upK,me.tk,zoomK,opt.vw1];laneBusy=true;opt.vw1=0;
  for(const q of SHOTS)q.tube.visible=gun&&q===s;gl.setPixelRatio(1);gl.setSize(w,h,false);W=w;H=h;tall=false;cam.clearViewOffset();cam.aspect=w/h;cam.fov=fov;cam.position.set(s.eye[0],s.eye[2],s.eye[1]);cam.rotation.set(s.pitch,-s.yaw-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();balls3.count=0;
- gl.clear();gl.render(scene,cam);if(gun){me.lastFire=T-.1;me.tk=zoomK=0;hs=s.hand;sideK=1;handC.aspect=w/h;drawHand(me,0);drawOwn()}c.getContext('2d').drawImage(gl.domElement,0,0,w,h);const hit=toScreen(...s.at);
- [W,H,tall,me.lastFire,kick,hs,lined,upK,sideK,me.tk,zoomK,opt.vw1]=was;for(const q of SHOTS)q.tube.visible=true;laneBusy=false;return{pic:c,hit}}
+ gl.clear();gl.render(scene,cam);if(gun){me.lastFire=T-.1;me.tk=zoomK=0;hs=s.hand;handC.aspect=w/h;drawHand(me,0);drawOwn()}c.getContext('2d').drawImage(gl.domElement,0,0,w,h);const hit=toScreen(...s.at);
+ [W,H,tall,me.lastFire,kick,hs,lined,upK,me.tk,zoomK,opt.vw1]=was;for(const q of SHOTS)q.tube.visible=true;laneBusy=false;return{pic:c,hit}}
 async function laneSlide(){const s=SHOTS[0];if(!s||lanePic)return;const{laneSlide:make,VIEW,CLOSE_SIZE}=await import('../lanes/slide');
  // close enough to show the spot, the crosshair, and most of whoever it's for
  const half=Math.max(s.dist*Math.tan(1.5*DEG),s.who?4:3,Math.abs(s.under)/12*1.35+.8),near=2*Math.atan(half/Math.max(1,s.dist))/DEG,view3=lanePhoto(s,VIEW.w,VIEW.h,58,true),close=near<32?{...lanePhoto(s,CLOSE_SIZE,CLOSE_SIZE,near,false),times:Math.tan(29*DEG)/Math.tan(near*DEG/2)}:undefined;resize();draw(0,1);
