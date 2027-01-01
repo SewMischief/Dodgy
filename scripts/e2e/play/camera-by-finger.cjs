@@ -26,7 +26,7 @@ async function device(browser, w, h) {
     for (let i = 1; i <= 10; i++) await send('touchMove', a.map((p, j) => [0, 1].map((k) => p[k] + ((b[j][k] - p[k]) * i) / 10)));
     if (end) await send('touchEnd', []);
   };
-  const v = () => page.evaluate('({vd:opt.vd,vh:opt.vh,vs:opt.vs,vw:opt.vw})');
+  const v = () => page.evaluate('({vd:opt.vd,vh:opt.vh,vs:opt.vs,vw:opt.vw,vw1:opt.vw1})');
   const same = (a, b, but) => Object.keys(a).every((k) => k === but || a[k] === b[k]);
   const shot = async (n) => {
     if (!shots) return;
@@ -57,14 +57,14 @@ async function device(browser, w, h) {
   check(same(a, await v()), `${name}: first person, one finger does nothing`);
   await pinch(130, 90);
   let b = await v();
-  check(b.vw > 5 && same(a, b, 'vw'), `${name}: first person, pinching sees wider: ${b.vw}`);
+  check(b.vw1 > 5 && same(a, b, 'vw1'), `${name}: first person, pinching sees wider, and leaves third person alone: ${b.vw1}`);
   const fov = await page.evaluate('setCam(0,1),cam.fov-fovs()');
-  check(Math.abs(fov - b.vw) < 0.01, `${name}: and the camera shows it`);
+  check(Math.abs(fov - b.vw1) < 0.01, `${name}: and the camera shows it`);
   await shot('first');
   await pinch(40, 160);
-  check((await v()).vw === -20, `${name}: spreading all the way stops at the narrowest`);
+  check((await v()).vw1 === -20, `${name}: spreading all the way stops at the narrowest`);
   await page.tap('#card [data-a=viewreset]');
-  check((await v()).vw === 0, `${name}: Reset`);
+  check((await v()).vw1 === 0, `${name}: Reset`);
 
   // Third person
   await page.tap('#card [data-k=view3][data-v="1"]');
@@ -105,7 +105,7 @@ async function device(browser, w, h) {
   a = await v();
   await pinch(130, 100);
   b = await v();
-  check(b.vw > 3 && same(a, b, 'vw'), `${name}: on Width, pinching sees wider: ${b.vw}`);
+  check(b.vw > a.vw + 3 && same(a, b, 'vw'), `${name}: on Width, pinching sees wider: ${b.vw}`);
 
   // One finger left down after a pinch doesn't nudge anything
   a = [[cx - 120, cy], [cx + 120, cy]];
