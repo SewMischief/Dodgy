@@ -53,6 +53,9 @@ const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt
 /* duel: one on one, once they know where you are (they saw you, or heard you shoot), paint on you is steady at any level: how fast, as a
    share of the marker's full rate. "In 1v1, the bad guy should be shooting like 5x what they are", and "If they know where you are, it
    should be pretty consistent" (Goldy, Dec 29). */
+/* What they notice, in degrees and seconds. side and busy: how far to each side they see, looking around and while aiming down a lane. tell: how
+   long a teammate's call takes, and rough: how many feet off it can easily be. look: how often they check a side while tucked in. stare: how long
+   they keep shooting at the last spot they knew, which is what tunnel vision looks like. */
 /* run: off the break, how far off, in degrees, they are leading someone who's running and gunning. SPRINTAIM more on someone flat out and
    not shooting. Set by measuring runs to the corners with paint coming at them: hit about 5% of the time by Rec, 50% by Pro, and even
    steps in between, and half that when sprinting (Goldy, Dec 30). scripts/e2e/play/corner-runs.cjs holds the numbers. */
@@ -62,11 +65,11 @@ const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt
 const TEAMPLAY={peek:[.95,.45],hide:[2.8,1.1],low:[5,2.5],hold:3.2,duck:.6},teamPlay=A=>!!A.fight&&alive(0)+alive(1)>2;
 const SPRINTAIM=7;
 const DIVS=[ // react s, aim error deg, share of full fire rate, dodge, nerve, speed
- {n:'Rec',react:1,err:4,rate:.28,dodge:0,nerve:.4,sp:.76,run:4,duel:.5},
- {n:'Rookie',react:.6,err:3,rate:.45,dodge:0,nerve:.5,sp:.84,run:1.2,duel:.6},
- {n:'D3',react:.4,err:2.2,rate:.65,dodge:.3,nerve:.8,sp:.92,run:.6,duel:.75},
- {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.7,duel:.9},
- {n:'Pro',react:.17,err:.45,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.5,duel:1,fight:true}];
+ {n:'Rec',react:1,err:4,rate:.28,dodge:0,nerve:.4,sp:.76,run:4,duel:.5,side:65,busy:30,tell:2,rough:6,look:0,stare:12},
+ {n:'Rookie',react:.6,err:3,rate:.45,dodge:0,nerve:.5,sp:.84,run:1.2,duel:.6,side:70,busy:38,tell:1.5,rough:5,look:0,stare:10},
+ {n:'D3',react:.4,err:2.2,rate:.65,dodge:.3,nerve:.8,sp:.92,run:.6,duel:.75,side:75,busy:45,tell:1.1,rough:4,look:.2,stare:8},
+ {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.7,duel:.9,side:80,busy:55,tell:.8,rough:3,look:.4,stare:7},
+ {n:'Pro',react:.17,err:.45,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.5,duel:1,fight:true,side:80,busy:65,tell:.5,rough:2,look:.6,stare:7}];
 const MARK={electro:{n:'Electro',bps:10.5,spread:1.15,hop:200,pod:140,pods:3},semi:{n:'Semi',bps:6,spread:.95,hop:200,pod:140,pods:2},pump:{n:'Pump',bps:2.1,spread:.55,hop:50,pod:50,pods:3}};
 const TC=['#ffd21a','#ff3d9a','#ff8a1a','#36d64a','#a45bff','#2fc4ff','#f4f4f4'],TCD=['#1b1f22','#5a0f38','#4a2208','#0f3d1a','#2b1452','#0c3350','#2b3034'],TCN=['Yellow','Pink','Orange','Green','Purple','Sky blue','White'];
 let drill=false,RC={m:0,w:0,pts:0,hits:0,shots:0,long:0,run:0,drill:0};
@@ -131,7 +134,7 @@ function sink(p,dt){const to=sinkTo(p);p.sunk+=(to-p.sunk)*(1-Math.exp(-dt*12));
    KD comes from a chronograph test, 290.5 fps at the barrel and 205.7 at 50 ft (mcarterbrown.com, external ballistics thread),
    corrected from 1,000 ft up to sea level. Everyone's paint uses the same numbers, except that you can set your own marker to 300, 290, 280, or 270. */
 const vel=p=>p.ai?V0:opt.fps,flight=(d,v=V0)=>(Math.exp(KD*d)-1)/(KD*v),drop=(d,v=V0)=>G/(4*KD*KD*v*v)*(Math.exp(2*KD*d)-2*KD*d-1);
-function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,cx:false,cr:0,sw:0,tw:0,yb:0,yto:null,sv:false,rh:0,out:false,step:0,lead:null,tall:1,sunk:0,lift:0,liftTo:0,popZ:null,aimD:110,aimZ:4,lastFire:-9,resp:0,
+function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],mem:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,cx:false,cr:0,sw:0,tw:0,yb:0,yto:null,sv:false,rh:0,out:false,step:0,lead:null,tall:1,sunk:0,lift:0,liftTo:0,popZ:null,aimD:110,aimZ:4,lastFire:-9,resp:0,
  stats:{shots:0,elims:0,bunk:0,run:0,long:0},seenT:0,visT:0,last:null}}
 /* How wide a body is to paint. Someone sprinting off the break is mostly side-on and narrow, so paint has to be closer to
    count. That is about the width you see drawn. It is the same for everyone. */
@@ -150,9 +153,13 @@ const breaking=e=>phase==='live'&&pointT<6&&!(play&&play.kind!=='break')&&hyp(e.
 const TIPS=2*Math.sin(41*DEG),tipped=l=>TIPS*Math.tanh(l/TIPS),HIPH=[.52,.38,1];
 const bend=(e,z)=>{const l=hyp(e.lx,e.ly);if(e.st===2||l<.01)return 1;const u=z/tallAt(e,HT),h=HIPH[e.st],k=1-tipped(l)/l;return u<h?k*lerp(.55,1,Math.max(0,u)/h):Math.min(1,k+(1-k)*(u-h)/(.85-h))};
 const px=p=>p.x+p.lx,py=p=>p.y+p.ly;
-let P=[],balls=[],T=0,fx=[],TM=[[],[]],tk=0,planT=0;const alive=s=>P.reduce((n,p)=>n+(p.side===s&&!p.out),0),foes=p=>P.filter(e=>e.side!==p.side&&!e.out);
-// people see about 80 degrees to each side, and hear anyone right next to them
-function canSee(p,e){return !e.out&&(hyp(e.x-p.x,e.y-p.y)<12||Math.abs(adiff(Math.atan2(e.y-p.y,e.x-p.x),p.a))<80*DEG)&&(sees(px(p),py(p),tallAt(p,EYE),px(e),py(e),tallAt(e,HT)*.86)||sees(px(p),py(p),tallAt(p,EYE),px(e)+.6*-Math.sin(e.a),py(e)+.6*Math.cos(e.a),tallAt(e,HT)*.7))}
+let P=[],balls=[],T=0,fx=[],calling=[],tk=0,planT=0;const alive=s=>P.reduce((n,p)=>n+(p.side===s&&!p.out),0),foes=p=>P.filter(e=>e.side!==p.side&&!e.out);
+/* Who a computer player notices. They see `side` degrees each way from where they face, and only `busy` while they're leaned out or shooting
+   down a lane. Behind them, they notice you inside 5 ft, or 12 if you run or shoot (Goldy, Jan 1, 2027: "if he's facing one way, He
+   shouldn't know i'm moving in another direction entirely"). Your own eyes stay as they were: they only decide what gets marked for you. */
+const NEAR=5,LOUD=12,loud=e=>T-e.lastFire<.5||e.st===0&&hyp(e.vx,e.vy)>14,busy=p=>p.ai.peek>0&&p.ai.state==='cover'||p.ai.state==='lane'||T-p.lastFire<.5;
+const inView=(p,e)=>{const A=p.ai;return hyp(e.x-p.x,e.y-p.y)<(A&&!loud(e)?NEAR:LOUD)||Math.abs(adiff(Math.atan2(e.y-p.y,e.x-p.x),p.a))<(A?busy(p)?A.busy:A.side:80)*DEG};
+function canSee(p,e){return !e.out&&inView(p,e)&&(sees(px(p),py(p),tallAt(p,EYE),px(e),py(e),tallAt(e,HT)*.86)||sees(px(p),py(p),tallAt(p,EYE),px(e)+.6*-Math.sin(e.a),py(e)+.6*Math.cos(e.a),tallAt(e,HT)*.7))}
 function gunClear(x,y,z,a){const c=Math.cos(a),s=Math.sin(a);for(let d=.4;d<7.5;d+=.15)if(solid(x+c*d,y+s*d,z-.08))return false;return true}
 // Snap shooting: find the smallest lean, or the lowest pop-up, that clears the bunker you are on
 // Once they're out they stay on that side, at that height, while any of it still works, instead of hopping about. This gives back whether there's a way out.
@@ -334,7 +341,7 @@ function coverPos(b,m,e){const d=hyp(b.x-m.x,b.y-m.y)||1,ux=(b.x-m.x)/d,uy=(b.y-
  const l=b.top<1?(b.k[0]-b.x)*vx+(b.k[1]-b.y)*vy+e*.3:e<0?Math.min(0,lo+1.15):Math.max(0,hi-1.15);for(let k=b.r+2;k>-b.r;k-=.12){const x=b.x+ux*k+vx*l,y=b.y+uy*k+vy*l;if(near(b.p,x,y)[0]<1.12){if(x<2||x>148||y<2||y>118)return null;for(const q of B)if(q!==b&&hyp(x-q.x,y-q.y)<q.r+1.1&&(pip(q.p,x,y)||near(q.p,x,y)[0]<1.02))return null;
   const c=freeCell(cell(x,y));return reach[c]&&hyp((c%GW+.5)*GS-x,((c/GW|0)+.5)*GS-y)<1.8?{x,y,b,e}:null}}return null}
 function brain(div,style){const k=Object.keys(STY);return{...DIVS[div],style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:null,passive:false,post:null}}
-function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has);
+function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>p.mem[e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has);
  for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||allBy(n).some(b=>taken(p,b,M)))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;const st=restStance(n.b);
   let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(f(n.x)-want)*.6-Math.abs(n.y-S.y)*(A.stage>2?.15:.4);
   if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;(A.stage>0&&d>62?far:L).push([s,n,st])}}
@@ -345,7 +352,7 @@ function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},kno
   if(!sees(m.x,m.y,5.2,n.x,n.y,HT[st]*.85))s+=24;if(sees(n.x,n.y+2.2,4.9,m.x,m.y,4)||sees(n.x,n.y-2.2,4.9,m.x,m.y,4))s+=12;
   for(const k of known)if(sees(k.x,k.y,5.2,n.x,n.y,HT[st]*.85))s-=9;if(s>bs){bs=s;best=n}}return best}
 // who to shoot at: closest one in view, then the last one a teammate called out
-function focus(p){const A=p.ai;let best=null,bs=1e9;for(const e of P){if(e.side===p.side||e.out)continue;const v=p.eyes[e.i],m=TM[p.side][e.i];if(!v&&!m)continue;const d=hyp((v?e.x:m.x)-p.x,(v?e.y:m.y)-p.y)+(v?0:60+(T-m.t)*12)-(A.foc===e?15:0);if(d<bs){bs=d;best=e}}if(best!==A.foc){A.foc=best;p.seenT=A.on=0}return best}
+function focus(p){const A=p.ai;let best=null,bs=1e9;for(const e of P){if(e.side===p.side||e.out)continue;const v=p.eyes[e.i],m=p.mem[e.i];if(!v&&!m)continue;const d=hyp((v?e.x:m.x)-p.x,(v?e.y:m.y)-p.y)+(v?0:60+(T-m.t)*12)-(A.foc===e?15:0);if(d<bs){bs=d;best=e}}if(best!==A.foc){A.foc=best;p.seenT=A.on=0}return best}
 // With no time limit on a point, nobody sits forever: after 75 seconds everyone grows restless, and starts to go for the
 // last place they saw an opp, or for the start box
 const late=()=>mode==='match'&&!play&&phase==='live'?clamp((pointT-75)/45,0,1):0;
@@ -446,6 +453,12 @@ function setLanes(led){for(const s of[0,1]){if(P.some(p=>p.side===s&&led.has(p))
 function cover(p,far=70){let m=null,bd=far;for(const q of P)if(q!==p&&q.side===p.side&&q.ai&&!q.out&&q.ai.state==='cover'&&!q.ai.passive&&q.ai.mem&&q.rl<=0&&!(q.ai.sup>0)){const d=hyp(q.x-p.x,q.y-p.y);if(d<bd){bd=d;m=q}}if(m){m.ai.sup=rnd(1.8,2.8);m.ai.hide=0;m.ai.peek=m.ai.sup}return m}
 // What they know once they've seen you: where your head was, where you stood, how you were moving, and your bunker
 const spotOf=e=>({x:px(e),y:py(e),t:T,fx:e.x,fy:e.y,vx:e.vx,vy:e.vy,b:bunkerBy(e,3)});
+/* They call it out to their team. It takes a moment to get there, it's only roughly the spot, and it's never said if the caller is hit first.
+   They call again every time you move to a new spot, and every few seconds while they still see you. */
+function tell(p,e){const A=p.ai,c=p.told&&p.told[e.i];if(c&&(T-c.t<A.tell||T-c.t<3&&hyp(e.x-c.x,e.y-c.y)<6))return;(p.told||(p.told=[]))[e.i]={t:T,x:e.x,y:e.y};
+ const dx=gauss()*A.rough*.6,dy=gauss()*A.rough*.6,m=spotOf(e);calling.push({p,e,at:T+A.tell,m:{...m,x:m.x+dx,y:m.y+dy,fx:m.fx+dx,fy:m.fy+dy}})}
+// whoever saw you more recently than the call keeps what they saw
+function hearCalls(){for(let i=calling.length-1;i>=0;i--){const{p,e,at,m}=calling[i];if(at>T)continue;calling.splice(i,1);if(p.out||e.out)continue;for(const q of mates(p))if(q.ai&&!q.eyes[e.i]&&!(q.mem[e.i]&&q.mem[e.i].t>=m.t))q.mem[e.i]={...m}}}
 // You ran out of sight: the closest place to hide ahead of the way you were going when they last saw you. That's all they go by, so it can be wrong
 function ranTo(p,m){const v=hyp(m.vx,m.vy);if(v<3)return null;let best=null,bd=32;for(const b of B){if(b.type==='start')continue;const dx=b.x-m.fx,dy=b.y-m.fy,d=hyp(dx,dy);if(d>bd+b.r||d>3&&(dx*m.vx+dy*m.vy)/d/v<.6)continue;for(const s of[-1,1]){const c=coverPos(b,p,s);if(!c)continue;const k=hyp(c.x-m.fx,c.y-m.fy);if(k<bd&&!sees(px(p),py(p),tallAt(p,EYE),c.x,c.y,1.5)){bd=k;best=c}}}return best&&{x:best.x,y:best.y,fx:best.x,fy:best.y,vx:0,vy:0,b:best.b,t:m.t}}
 /* Keeping you in: they put paint past both edges of the bunker you're behind, and over it when it's low, mostly on the side you last came
@@ -464,10 +477,12 @@ const POST=4;
 const LANEARC=22*DEG,DRAWNARC=8*DEG;
 function swing(p,l,dt,arc=LANEARC){const A=p.ai,at=Math.atan2(l.y-p.y,l.x-p.x),off=q=>Math.abs(adiff(Math.atan2(q.y-p.y,q.x-p.x),at)),r=foes(p).filter(q=>p.eyes[q.i]&&breaking(q)&&off(q)<arc).sort((a,b)=>off(a)-off(b))[0]||null;
  A.sawT=r&&r===A.saw?A.sawT+dt:0;A.saw=r;return A.sawT>A.react*.5?r:null}
+// tucked in, the better ones turn to check a side for a moment, so getting around them takes some timing
+function glance(A,dt){if((A.lookT=(A.lookT??1)-dt)<=0){const on=!A.turn&&Math.random()<A.look;A.turn=on?(Math.random()<.5?-1:1)*rnd(1.3,.8):0;A.lookT=on?rnd(.6,.35):rnd(2,.8)}return A.turn||0}
 function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,reload:false,duck:true};if(p.out)return c;
- let e=focus(p);const tm=TM[p.side],see=!!e&&!!p.eyes[e.i];if(see){p.seenT+=dt;if(p.seenT>A.react*.6)tm[e.i]=spotOf(e)}else p.seenT=Math.max(0,p.seenT-dt*4);
+ let e=focus(p);const tm=p.mem,see=!!e&&!!p.eyes[e.i];if(see){p.seenT+=dt;if(p.seenT>A.react*.6){tm[e.i]=spotOf(e);tell(p,e)}}else p.seenT=Math.max(0,p.seenT-dt*4);
  const one=alive(0)+alive(1)<3;
- for(const q of P)if(q.side!==p.side&&!q.out&&!p.eyes[q.i]&&T-q.lastFire<.1&&Math.random()<.2/alive(p.side)){const m=tm[q.i];if((A.fight||one)&&m&&hyp(m.x-q.x,m.y-q.y)<5)m.t=T;else tm[q.i]={x:q.x+gauss()*4,y:q.y+gauss()*4,t:T}} // a pro who hears you still there keeps the gun on your edge
+ for(const q of P)if(q.side!==p.side&&!q.out&&!p.eyes[q.i]&&T-q.lastFire<.1&&Math.random()<.2){const m=tm[q.i];if((A.fight||one)&&m&&hyp(m.x-q.x,m.y-q.y)<5)m.t=T;else tm[q.i]={x:q.x+gauss()*4,y:q.y+gauss()*4,t:T}} // a pro who hears you still there keeps the gun on your edge
  A.mem=e?tm[e.i]||A.mem:null;
  A.stateT=(A.stateT||0)+dt;
  // D: a duel, and they know where you are. Once they can see the place you stood, and you aren't there, they go by the bunker you were running for, or forget
@@ -504,7 +519,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    const L=H||D||A.sup>0||last?[]:linesHere(p,'shoot'),l=L.length&&Math.random()>(A.mem&&T-A.mem.t<2.5?.35:.1)?choose(L,0):null;A.at=l&&{...inFan(p,l),l,drawn:true};if(l)A.peek=Math.max(A.peek,rnd(1.9,1))}}
   // a pro in a gunfight holds out through more paint, and shoots tighter than on the move. It makes up for the time a snap takes to come out and back
   else{A.peek-=dt;if(danger&&!(A.sup>0)&&Math.random()<(F?team?TEAMPLAY.duck:.12:D?.03+A.dodge*.06:A.dodge*.09+(A.pin>.6?.06:0)))A.peek=0;if(A.peek<=0)A.hide=D?rnd(.4,.15)/A.nerve:F?team?rnd(...TEAMPLAY[rich?'hide':'low']):rich?rnd(.4,.15):rnd(1.3,.6):rnd(.35,1.3)/Math.sqrt(A.nerve)}
-  if(A.peek>0&&A.at&&!last&&!D&&!(A.sup>0)){if((A.at.t-=dt)<=0)A.at={...inFan(p,A.at.l),l:A.at.l,drawn:true};target=A.at}else if(A.peek>0&&A.mem&&!last&&(D||T-A.mem.t<7||A.style==='back'))target=D&&!see?around(p,A,dt):A.mem}
+  if(A.peek>0&&A.at&&!last&&!D&&!(A.sup>0)){if((A.at.t-=dt)<=0)A.at={...inFan(p,A.at.l),l:A.at.l,drawn:true};target=A.at}else if(A.peek>0&&A.mem&&!last&&(D||T-A.mem.t<A.stare||A.style==='back'))target=D&&!see?around(p,A,dt):A.mem}
  // on the move they keep it on you too, whenever the way is clear
  if(D&&!target&&A.state==='move'&&A.mem&&sees(px(p),py(p),tallAt(p,MZ),A.mem.x,A.mem.y,3.4))target=around(p,A,dt);
  if(see&&A.state!=='script'&&(p.seenT>A.react)&&!(target&&target===A.gun&&hyp(e.x-p.x,e.y-p.y)>45)&&(A.state==='move'||A.peek>0||A.ex>0||hyp(e.x-p.x,e.y-p.y)<25))target={x:px(e),y:py(e),live:true};
@@ -518,7 +533,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
   c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:!go||gun||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
  else if(H){ // nobody to shoot at right now: look out around the bunker, and sweep from side to side
   const old=!A.mem||T-A.mem.t>4;c.peek=A.peek>0&&p.rl<=0;c.aim=(A.mem&&!(T-A.mem.t>12)?Math.atan2(A.mem.y-p.y,A.mem.x-p.x):H.a)+(old?Math.sin(T*.9+p.i*2)*.5:0)}
- else if(A.state==='cover'&&A.mem){c.peek=last&&A.peek>0&&p.rl<=0;c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x)}
+ else if(A.state==='cover'&&A.mem){c.peek=last&&A.peek>0&&p.rl<=0;c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x)+(D||c.peek?0:glance(A,dt))}
  return c}
 
 // Hit players put a hand up and jog to the sideline
@@ -545,7 +560,7 @@ function pickSpot(k){if(!canSpot()||paused||opt[boxKey()]===k)return;const me=P[
  put(me,to);opt[boxKey()]=k;save();if(DEAL[0])redeal();else standBox(0);if(brk)brkStart();spotRow()}
 let spotK='';
 function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&Math.abs(p.y-boxSpot(0,j)[1])<.5)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
-function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];rec=[];TM=[[],[]];asPut=[new Set(),new Set()];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];
+function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];rec=[];calling=[];asPut=[new Set(),new Set()];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];
  for(const side of[0,1])for(let j=0;j<(drill&&!demo&&!side?1:n);j++){const you=!demo&&!side&&!j,flip=Math.random()<.5&&j===4,sty=n===1?(side&&!demo&&!any?opt.style:k[Math.random()*k.length|0]):!demo&&side&&!any&&j<3?opt.style:flip?'dorito':TEAM[j];
   const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,you?boxSpot(0,opt[boxKey()])[1]:60+(n>1?(j-(n-1)/2)*1.9:0));if(you)p.tall=opt.tall/72;if(!demo&&!side&&!you&&Math.abs(p.y-P[0].y)<.5)p.y=p.y0=60-(n-1)/2*1.9;if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
  readTaught();DEAL=[null,null];const led=mode==='match'||demo?startLessons():new Set();for(const p of P)if(p.ai&&!led.has(p))plan(p,null);if(!demo){setLanes(led);standBox()}}
@@ -669,7 +684,7 @@ function tick(dt){toEye();
  {const me=P[0],sp=hyp(me.vx,me.vy);if(opt.size>1&&!me.out&&phase==='live'){if(sp<4)still+=dt;else if(sp>14&&still>.8){still=0;const m=cover(me,90);if(m)call(m,'Covering you, go!')}}}
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}
- tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);
+ tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);hearCalls();
  for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?think(p,dt):human(p));if(gunUp()<1)for(const c of cs)c.fire=false;P.forEach((p,i)=>step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
@@ -1701,12 +1716,12 @@ function tuckIn(p){const b=bunkerBy(p),f=foes(p);p.tuck=null;if(!b||b.type==='st
   const a=Math.atan2(-uy,-ux);p.look=a+clamp(adiff(Math.atan2(b.y-p.y,b.x-p.x),a),-.45,.45)}}
 // down behind the bunker you're at, from the first moment
 function getDown(p){const b=bunkerBy(p);if(p.tuck){p.low=true;p.prone=p.tuck===2;p.auto=!p.prone;p.rest=p.st=p.tuck}else if(b&&b.type!=='start'&&b.h<5.7){p.low=p.auto=true;p.rest=p.st=p.ai?restStance(b):1}else return;p.sunk=sinkTo(p);p.ez=tallAt(p,CE)}
-function spawnPlay(){if(paint)clearPaint();pointLv=level();recapAt=null;recapSeen=false;faceField();pointT=0;balls=[];rec=[];TM=[[],[]];P=[];const[ys,yj]=play.you,mir=ys===1,X=x=>mir?150-x:x,m=MARK[opt.marker];
+function spawnPlay(){if(paint)clearPaint();pointLv=level();recapAt=null;recapSeen=false;faceField();pointT=0;balls=[];rec=[];calling=[];P=[];const[ys,yj]=play.you,mir=ys===1,X=x=>mir?150-x:x,m=MARK[opt.marker];
  // you are always on the near side: playing an opponent's spot turns the whole field around, since layouts are mirrored
  for(const s of[0,1]){const L=play.team[mir?1-s:s].map((q,j)=>({q,j}));if(!s)L.sort((a,b)=>(b.j===yj)-(a.j===yj));for(const{q,j}of L){const you=!s&&j===yj,p=mk(s,you&&!watch?null:brain(level(),TEAM[j]),P.length,q.at[1]);p.x=X(q.at[0]);p.y=q.at[1];p.x0=p.x;p.y0=p.y;p.nick='#'+(j+1);p.log=[];p.does=styleOf(q,mir?1-s:s);p.tall=(you&&!watch?opt.tall:placed()?tallOf(q):72)/72;p.steps=q.steps.map(z=>({...z,to:z.to&&[X(z.to[0]),z.to[1]],gun:z.gun&&[X(z.gun[0]),z.gun[1]]}));kit(p,m);if(q.out){p.out=p.gone=true;p.outT=-99}P.push(p)}}
  for(const s of[0,1]){const L=P.filter(p=>p.side===s&&!p.gone).flatMap(p=>[...new Set([p,...p.steps.filter(z=>z.k==='run').map(z=>({x:z.to[0],y:z.to[1]}))].map(q=>bunkerBy(q)))]);asPut[s]=new Set(L.filter((b,i)=>b&&L.indexOf(b)!==i))}
  if(play.kind==='break')standBox();else if(!watch)tuckIn(P[0]);
- for(const p of P){if(p.gone)continue;getDown(p);if(play.kind!=='break')for(const e of foes(p))TM[p.side][e.i]=spotOf(e)}
+ for(const p of P){if(p.gone)continue;getDown(p);if(play.kind!=='break')for(const e of foes(p))p.mem[e.i]=spotOf(e)}
  for(const p of P)if(p.ai&&!p.gone){if(p.steps.length)p.ai.state='script';else settle(p,play.kind==='break')}
  if(play.teach){readTaught();const led=startLessons();for(const p of P)if(p.ai&&!led.has(p))plan(p,null);setLanes(led)}
  const me=P[0],f=foes(me);if(placed()){for(const p of P)if(!p.gone){p.home=[p.x,p.y];if(p.ai)p.ai.passive=p.does==='still'||p.does==='move'}for(const p of P)p.m.inf=true;for(const p of P)if(p.ai&&!p.gone)goHome(p)}
