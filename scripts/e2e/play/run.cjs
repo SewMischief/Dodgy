@@ -17,9 +17,9 @@ const names = readdirSync(__dirname).filter((f) => f !== 'run.cjs' && f.endsWith
   for (const name of only ? [only] : names) {
     console.log('\n' + name);
     const page = await browser.page({ viewport: { width, height }, hasTouch: true });
-    // Only pictures, and the check that reads colors back, need anything drawn. Drawing is most of the time on a computer without a GPU.
+    // Only pictures, and the checks that read colors back, need anything drawn. Drawing is most of the time on a computer without a GPU.
     const steps = require('./' + name + '.cjs');
-    if (!arg('shots') && !steps.some(([, code]) => String(code).includes('WebGLRenderTarget')))
+    if (!arg('shots') && !steps.some(([, code]) => /WebGLRenderTarget|readPixels/.test(code)))
       await page.addInitScript(() => {
         for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {};
       });
