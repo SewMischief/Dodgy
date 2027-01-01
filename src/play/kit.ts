@@ -10,6 +10,7 @@ import { bunkerGeometry } from '../lib/scene3d';
 import { worldCupLayout } from '../lib/seed';
 import { exampleLayouts } from '../field/examples';
 import { FIELD_LENGTH, type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
+import type { LaneShot, LaneStart } from '../lanes/lanes';
 import { bunkerLabel } from './drill';
 import type { AfterTeach, OpenBreakouts, OurRun, PlayField, PlaySetup } from './setup';
 import type { Taught } from './lessons';
@@ -50,6 +51,10 @@ export let PHONE = false;
 export let NUMBER = '';
 /** Your team's jersey: UJ-A is 10 Years, and UJ-B is the space alien. */
 export let JERSEY: 'A' | 'B' = 'A';
+/** Opened to shoot a lane from Plan or Walk (the last part of game.js), and where a shot to save and a slide go. */
+export let LANE: LaneStart | undefined;
+export let onShot: (s: LaneShot) => void = () => {};
+export let onSlide: (pic: Blob) => void = () => {};
 /** The logo was tapped, or one of the round buttons beside it: where to go. */
 export let onLeave: (to?: string) => void = () => {};
 /** The game is up: true, or it can't draw here: false. */
@@ -192,7 +197,7 @@ export function builtIn(): PlayField[] {
   ];
 }
 
-export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach) {
+export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach, lane?: { shot: typeof onShot; slide: typeof onSlide }) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
@@ -206,6 +211,8 @@ export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boo
   JERSEY = s.jersey ?? 'A';
   Object.assign(TAUGHT, s.taught);
   onTeach = teach;
+  LANE = lane && s.lane;
+  if (lane) [onShot, onSlide] = [lane.shot, lane.slide];
   onLeave = leave;
   onOpen = open;
 }

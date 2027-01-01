@@ -769,7 +769,7 @@ function markObject(m: Mark, lane: LaneLook, picked = false): THREE.Group {
   let path: THREE.Curve<THREE.Vector3>;
   // Lanes are drawn wider so they read from across the field (Goldy).
   let radius = m.layer === 'breakout' ? 0.35 : m.layer === 'lane' ? 0.32 : 0.22;
-  const flight = m.layer === 'lane' && pts.length === 2 ? laneFlight(Math.hypot(pts[1].x - pts[0].x, pts[1].z - pts[0].z), pts[0].y, pts[1].y, lane.paint) : null;
+  const flight = m.layer === 'lane' && pts.length === 2 ? laneFlight(Math.hypot(pts[1].x - pts[0].x, pts[1].z - pts[0].z), pts[0].y, pts[1].y, lane.paint, m.lob) : null;
   if (flight) {
     // The real ball (the Shot card's paint), aimed the lowest way that reaches the end (deck physics, src/physics/lanes.ts).
     const a = pts[0], b = pts[1];
@@ -799,7 +799,7 @@ function markObject(m: Mark, lane: LaneLook, picked = false): THREE.Group {
       g.add(note);
     }
     // Match weather on: where the paint really goes in that wind (blue), from the same aim.
-    const windy = lane.wind ? windLane(Math.hypot(b.x - a.x, b.z - a.z), a.y, b.y, laneAz(a.x, a.z, b.x, b.z), lane.wind, lane.paint) : null;
+    const windy = lane.wind ? windLane(Math.hypot(b.x - a.x, b.z - a.z), a.y, b.y, laneAz(a.x, a.z, b.x, b.z), lane.wind, lane.paint, m.lob) : null;
     if (windy) {
       const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const rx = -(b.z - a.z) / len, rz = (b.x - a.x) / len;

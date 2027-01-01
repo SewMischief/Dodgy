@@ -6,6 +6,8 @@ import { loadOwnLogos, loadPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic }
 import { LOGO_UPLOADS, SOLO } from '../lib/solo';
 import { useKeep } from '../lib/wouldLose';
 import { used } from '../lib/usage';
+import { addSlide } from '../slides/store';
+import type { LaneShot, LaneStart } from '../lanes/lanes';
 import { listFields } from '../sandbox/store';
 import type { Taught } from './lessons';
 import { COLORS, IN_APP, type AfterTeach, type FromGame, type GoTo, type OpenBreakouts, type OurRun, type PlayField, type PlaySetup, type ToGame } from './setup';
@@ -16,6 +18,12 @@ const TeachAi = import.meta.env.MODE === 'field' ? null : lazy(() => import('../
 const NOTHING: Taught = { lessons: [], lines: [] };
 /** The breakouts saved for one field, as the game's players run them. */
 const taughtOn = SOLO ? async () => NOTHING : async (id: string) => (await import('../track/taught')).taughtOn(id).catch(() => NOTHING);
+
+/** Shooting a lane: where from, and what saves one. Without `onShot` nothing can be saved (a plan someone sent). */
+export interface ShootLane {
+  start: LaneStart;
+  onShot?: (s: LaneShot) => void;
+}
 
 /** An iPhone (index.html marks it): too small for all of the game's buttons. iPads keep theirs. */
 const isPhone = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
@@ -50,12 +58,13 @@ async function otherFields(id: string): Promise<Layout[]> {
  */
 const SLOW_MS = 4000;
 
-export default function PlayGame({ layout, library, settings, onClose }: { layout: Layout; library: BunkerType[]; settings: Settings; onClose: (to?: GoTo) => void }) {
+export default function PlayGame({ layout, library, settings, onClose, lane }: { layout: Layout; library: BunkerType[]; settings: Settings; onClose: (to?: GoTo) => void; /** Opened to shoot a lane. */ lane?: ShootLane }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const now = useRef({ layout, library, settings, onClose });
-  now.current = { layout, library, settings, onClose };
+  const now = useRef({ layout, library, settings, onClose, lane });
+  now.current = { layout, library, settings, onClose, lane };
 
   useEffect(() => {
+    if (lane) return;
     if (!SOLO) used('Play');
   }, []);
   useKeep('match');
@@ -80,7 +89,8 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
   }, [state]);
 
   useEffect(() => {
-    const others = otherFields(now.current.layout.id);
+    // Shooting a lane stays on this field.
+    const others = now.current.lane ? Promise.resolve([]) : otherFields(now.current.layout.id);
     const hear = (e: MessageEvent<FromGame>) => {
       const game = frame.current?.contentWindow;
       if (!game || e.source !== game || e.origin !== location.origin) return;
@@ -88,6 +98,8 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
       if (e.data?.play === 'open') setState('open');
       if (e.data?.play === 'failed') setState('stuck');
       if (e.data?.play === 'teach') setTeach(e.data);
+      if (e.data?.play === 'shot') now.current.lane?.onShot?.(e.data.shot);
+      if (e.data?.play === 'slide') addSlide(e.data.slide, now.current.layout.name);
       if (e.data?.play !== 'ready') return;
       void others.then(async (more) => {
         const pics = [...SET_LOGOS, ...(LOGO_UPLOADS ? await loadOwnLogos().catch(() => []) : [])];
@@ -101,6 +113,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
           logos: pics.filter((p) => used.has(p.id)),
           taught: SOLO ? undefined : Object.fromEntries(await Promise.all(fields.map(async (f) => [f.id, await taughtOn(f.id)]))),
           phone: isPhone(),
+          lane: now.current.lane?.start,
           look: s.viewStyle,
           body: s.bodyColor,
           cap: s.capColor,
@@ -118,7 +131,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
 
   return createPortal(
     <div className="play-game">
-      <iframe ref={frame} src={'./play.html' + IN_APP} title="Play" allow="accelerometer; gyroscope; autoplay" />
+      <iframe ref={frame} src={'./play.html' + IN_APP} title={lane ? 'Shoot a lane' : 'Play'} allow="accelerometer; gyroscope; autoplay" />
       {TeachAi && teach && (
         <div className="play-teach">
           <Suspense fallback={<div className="loading">Loading breakouts…</div>}>

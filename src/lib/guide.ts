@@ -63,6 +63,7 @@ const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Ta
 
 // Fields' own.
 const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, for lanes, opps, and Shot sim.' };
+const SHOOT: GuideSpot = { find: '.mark-shoot', name: 'Shoot', text: 'Stand there as the player and shoot it: the drop, the speed, and how far. Save the shot as a lane, or make a slide. A plan someone sent never changes.' };
 const HEIGHTS: GuideSpot = { find: '.mark-heights', name: 'Heights', text: 'Slide each end of a lane or bounce, and the spot it bounces off, up or down. A bounce goes only as high as its bunker. Lanes start at Shot Dynamics’ height until you slide Barrel.' };
 const SIM: GuideSpot = { find: 'btn:Shot sim', name: 'Shot sim', text: 'In the logo menu’s Options. Puts a shot on the field, from our blue player to their red one: drag Start and Target, then set the barrel height, target height, speed, and spread. The count is how many of 60 balls hit a standing player at the target. Red lines hold 95 of 100 balls. The X closes the card and keeps the shot.' };
 const STICKS: GuideSpot[] = [
@@ -84,7 +85,7 @@ const BOTH = {
       { find: 'btn:Team plans', name: 'Team plans', text: 'In the logo menu, in Plan. Everyone’s plans, the Game plan first, and where you send yours.' },
       { find: '.tp-bar', name: 'Whose plan', text: 'This is a teammate’s plan: who saved it, when, and whether there’s a newer one. Tap it for Team plans.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
-      HEIGHTS,
+      HEIGHTS, SHOOT,
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom. Pick a bunker and Color shows there too, for that bunker alone.' },
       { find: '.bb-turn', name: 'Turn', text: 'Drag the blue bubble around the bunker to turn it. With 45° checked it clicks onto each 45° mark; unchecked, it turns freely.' },
       { find: '.bb-stake', name: 'Stake it down', text: 'The hammer locks the bunker in place. Picked again, a staked bunker shows only the yellow hammer, to pull up the stakes.' },
