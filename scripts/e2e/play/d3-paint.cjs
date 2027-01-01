@@ -17,8 +17,8 @@ try{human=p=>({mx:0,my:0,aim:p.a,fire:false,duck:false,lean:0});Object.assign(op
 for(const far of[8,15,30,60]){const L=[];for(let r=0;r<20;r++){toMenu();loadLayout(0);startMatch();while(phase!=='live')tick(1/60);B=[];occ.fill(0);const me=P[0],e=P.find(p=>p.side);let got=false,i=0;hit=q=>{if(q===me)got=true};pointT=9;
  while(!got&&i++<600){Object.assign(me,{x:40,y:60,vx:0,vy:0,out:false});Object.assign(e,{x:40+far,y:60,vx:0,vy:0,hop:200,out:false});tick(1/60)}L.push(i/60)}L.sort((a,b)=>a-b);o[far+' ft']=+L[10].toFixed(1);if(L[10]>2)throw Error('they hardly hit you at '+far+' ft: '+L[10])}return o}
 finally{human=oldHuman;hit=oldHit;Math.random=oldR;opt.size=5;opt.recap=true;opt.race=6;toMenu()}})()`],
-// and the levels stay in order: a Rookie team against a D3 team, how often Rookie wins
-['_Rookie against D3', `(()=>{const oldR=Math.random;let s=7;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const o={};
-try{Object.assign(opt,{mode:'match',recap:false,race:0,marker:'electro',div:2});for(const size of[1,3,5]){let won=0;const n=size===1?72:36;for(let r=0;r<n;r++){opt.size=size;toMenu();loadLayout(r%6);startMatch();const q=mk(0,brain(1,'any'),0,P[0].y);kit(q,MARK.electro);q.eyes=[];P[0]=q;plan(q,null);for(const p of P)if(!p.side&&p!==q)Object.assign(p.ai,DIVS[1]);
+// and the levels stay in order: a Rookie team against a D3 team, both with the same paint, how often Rookie wins. N=4 is four times as many
+['_Rookie against D3', `(()=>{const oldR=Math.random,was=PAINT[0];PAINT[0]=AIPAINT;let s=7;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const o={};
+try{Object.assign(opt,{mode:'match',recap:false,race:0,marker:'electro',div:2});for(const size of[1,3,5]){let won=0;const n=(size===1?72:36)*${+(process.env.N ?? 1)};for(let r=0;r<n;r++){opt.size=size;toMenu();loadLayout(r%6);startMatch();const q=mk(0,brain(1,'any'),0,P[0].y);kit(q,MARK.electro);q.eyes=[];P[0]=q;plan(q,null);for(const p of P)if(!p.side&&p!==q)Object.assign(p.ai,DIVS[1]);
  for(let i=0;phase!=='over'&&phase!=='done'&&i<10800;i++)tick(1/60);won+=alive(0)>alive(1)?1:alive(0)<alive(1)?0:.5}o[size+' on '+size]=+(won/n).toFixed(2);if(won/n>.5)throw Error('Rookie beats D3: '+JSON.stringify(o))}return o}
-finally{Math.random=oldR;opt.size=5;opt.recap=true;opt.race=6;toMenu()}})()`]];
+finally{Math.random=oldR;PAINT[0]=was;opt.size=5;opt.recap=true;opt.race=6;toMenu()}})()`]];
