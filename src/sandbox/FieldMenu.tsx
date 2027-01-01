@@ -16,8 +16,9 @@ export { makeFieldMenuStore } from './fieldMenuStore';
 /**
  * The field's one menu (Goldy's pick Menu-D, Dec 17; a drop-down from the Dodgy logo since Dec 19): the round
  * Dodgy button at the top left drops it down, with the field still showing beside it. The order is the same in Build,
- * Walk, and Plan (Goldy, Dec 22): the field (Switch has the others, New field, and Rename), Overhead View, Show Layers,
- * Options, then Underlay and Field settings (Build only), Save or send, and App settings.
+ * Walk, and Plan (Goldy, Dec 22): the field (Switch layout has the others, New field, and Rename), Overhead View, Show Layers,
+ * Options, then Underlay and Field settings (Build only), Save or send, App settings, and last,
+ * breakouts to play (Goldy, Jan 1).
  *
  * The 2D field and the 3D walk each still build their own options; on Fields they hand them here instead of
  * showing their own floating card (see WalkColumn).
@@ -139,6 +140,16 @@ function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSe
       {fold === key && <div className="fm-settings">{body}</div>}
     </>
   );
+  const tiles = (list: PageItem[] = [], end = '') => list.length > 0 && (
+    <div className={'fm-acts' + end}>
+      {list.map((it) => (
+        <button key={it.key} className="fm-act" onClick={it.page ? it.onClick : then(it.onClick)}>
+          {it.icon}
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
   if (page)
     return (
       <div className="fm-backdrop through">
@@ -162,12 +173,15 @@ function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSe
       <ModeBubbles onClose={onClose} />
       <div className="fm-sheet fm-one" data-mode={mode} role="dialog" aria-label="Field menu">
         <MenuNews from={{ id, name }} onClose={onClose} />
-        <div className="fm-field">
-          <span className="fm-name"><b>{name}</b>{up && <PageUp to={up.to} onClick={up.go} />}</span>
-          <button className="fm-link" onClick={() => setSwitching(!switching)} aria-expanded={switching}>
-            {switching ? 'Close' : 'Switch'}
-            <svg viewBox="0 0 24 24" aria-hidden="true" className={switching ? 'up' : ''}><path d="M9 6l6 6-6 6" /></svg>
+        <div className="fm-field fm-where">
+          <button className="fm-pick" onClick={() => setSwitching(!switching)} aria-expanded={switching}>
+            <span className="fm-name">
+              <b>{name}</b>
+              <small>{switching ? 'Close' : 'Switch layout'}</small>
+            </span>
+            <span className={'fm-pick-arrow' + (switching ? ' up' : '')}>{DM_ICON.down}</span>
           </button>
+          {up && <PageUp to={up.to} onClick={up.go} />}
         </div>
 
         {switching && (
@@ -189,16 +203,7 @@ function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSe
           </div>
         )}
 
-        {acts && (
-          <div className="fm-acts">
-            {acts.map((it) => (
-              <button key={it.key} className="fm-act" onClick={it.page ? it.onClick : then(it.onClick)}>
-                {it.icon}
-                {it.label}
-              </button>
-            ))}
-          </div>
-        )}
+        {tiles(acts?.filter((it) => it.key !== 'play'))}
 
         <ArrangedSections menu={menu} fold={fold} onFold={setFold} onClose={onClose} />
 
@@ -214,6 +219,7 @@ function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSe
           <span>{DM_ICON.send}</span>
         </button>
         <DodgyShared onClose={onClose} fold={fold} onFold={setFold} />
+        {tiles(acts?.filter((it) => it.key === 'play'), ' end')}
       </div>
     </div>
   );

@@ -33,7 +33,7 @@ const CARDS = {
     await game.frame.locator('#ln').tap();
     if (shots) await page.screenshot({ path: `${shots}/${width}x${height}-layouts.jpg`, type: 'jpeg', quality: 80 });
     await game.frame.locator('#lays .li', { hasText: 'Field 9' }).tap();
-    check((await game.ev(`[layoutName,$('ln').textContent,$('lays').hidden].join()`)) === 'Field 9,Field 9,true', at + 'a layout is picked from Switch');
+    check((await game.ev(`[layoutName,$('ln').textContent,$('lays').hidden].join()`)) === 'Field 9,Field 9,true', at + 'a layout is picked from Switch layout');
     await game.ev(`$('plans').click();0`);
     await game.frame.locator('#pl .pick').tap();
     await game.frame.locator('#card .prow', { hasText: 'Field 3' }).tap();

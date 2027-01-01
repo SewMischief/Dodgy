@@ -1870,6 +1870,16 @@ body:has(.sheet-backdrop) .mark-card, body:has(.fm-sheet) .mark-card { visibilit
 html.tablet .fm-one.fm-sheet { padding-top: 18px; } /* The bigger logo hangs over the menu's top edge. */
 .fm-one .fm-field { min-height: 48px; gap: 8px; padding: 0 2px; }
 .fm-one .fm-link { padding-left: 4px; }
+/* The field's name is the button that switches layouts (Goldy, Jan 1: MB). */
+.fm-one .fm-where { flex-direction: column; align-items: stretch; gap: 0; padding: 0; margin: 6px 0 8px; }
+.fm-pick { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px; padding: 0 10px 0 12px; border: 0; border-radius: 6px; background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); font: inherit; cursor: pointer; }
+.fm-pick .fm-name { flex: 1; }
+.fm-pick .fm-name b { font-size: 16px; }
+.fm-pick .fm-name small { color: var(--accent); font-weight: 700; }
+.fm-pick-arrow { flex: none; display: flex; color: var(--accent); transition: transform .2s; }
+.fm-pick-arrow.up { transform: rotate(180deg); }
+.fm-where .pg-link { align-self: flex-start; margin: 2px 0 -6px; padding: 6px 12px; }
+.fm-acts.end { margin: 0 0 4px; padding-top: 10px; border-top: 1px solid var(--line); }
 .fm-one .fm-fold { margin: 0; padding: 0 4px; min-height: 44px; background: none; border-radius: 0; border-top: 1px solid var(--line); }
 .fm-one .fm-fold b { font-size: 15px; font-weight: 600; }
 .fm-one .fm-fold svg { width: 20px; height: 20px; color: var(--muted); }
