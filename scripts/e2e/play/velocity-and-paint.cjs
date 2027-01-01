@@ -1,4 +1,4 @@
-// your own velocity and paint: 290 and Standard play exactly like before, opps never change, and the crosshair stays true at every speed
+// your own velocity and paint: 290 and Standard play exactly like before, and opps never change
 const F=s=>`(()=>{const live=()=>{while(phase!=='live')tick(1/60)};opt.recap=false;${s}})()`;
 module.exports=[['_starts as before',F(`return[opt.fps,PAINT[opt.ptype].n,opt.stain,'paint' in opt]`)],
 ['_speed out of the barrel, yours and an opp',F(`const o={};opt.size=1;startMatch();live();for(const v of[300,290,280,270]){opt.fps=v;const m=[0,0];for(const p of P){p.vx=p.vy=0;for(let i=0;i<400;i++){balls=[];launch(p,0,0,5);m[p.i]+=hyp(balls[0].vx,balls[0].vy,balls[0].vz)/400}}balls=[];o[v]=m.map(x=>Math.round(x))}opt.fps=290;return o`)],
