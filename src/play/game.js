@@ -61,17 +61,18 @@ const save=()=>{if(LANE)return;try{localStorage.setItem('dodgy:fps:settings',JSO
    not shooting. Set by measuring runs to the corners with paint coming at them: hit about 5% of the time by Rec, 50% by Pro, and even
    steps in between, and half that when sprinting (Goldy, Dec 30). scripts/e2e/play/corner-runs.cjs holds the numbers. */
 /* team: with more than two players left, Semi-pros and pros play the point: this many times as long at each bunker, and no step around it into
-   someone else's view. Pros don't stay leaned out for long then, and wait longer between snaps. Staying out through paint is for one on one. "Pro points are way too quick", "Real life they're usually 45sec"
+   someone else's view. Pros don't stay leaned out for long through paint then, and wait longer between snaps. Staying out through paint is for one on one. "Pro points are way too quick", "Real life they're usually 45sec"
    (Goldy, Dec 31): they were about 15 seconds, and Semi-pro's about 25. Set again Jan 1, once hits counted only on the drawn body and opps shot Rental. scripts/e2e/play/pro-points.cjs holds the number. */
+const TEAMPLAY={peek:[.95,.45],hide:[2.3,.9],low:[4,2],duck:.6},teamPlay=A=>!!A.team&&alive(0)+alive(1)>2;
+const SPRINTAIM=7;
 /* press: pros shoot a lot, off the break and at the bunker you're behind (Goldy, Jan 1: "pro needs to shoot more off the break, and more just at a player's
    bunker. Seems like i can just run by everyone still."). They shot less than D3 and Rookie.
    lanes, laneT, go: off the break about half of them stop and fill a lane, for longer, and the ones who run shoot on the way. arc: how far from their lane
    they turn onto a runner, and spread: how much they'd rather take one nobody is on.
+   Bots who shoot on the way are still led as loosely as if they sprinted, or the break would end most points.
    peek, hide: with no paint coming at them they stay out on you, past both edges of your bunker, and duck when it does. keep: for this many seconds after they
    last knew you were there. scripts/e2e/play/pressure.cjs holds the numbers. */
 const PRESS={lanes:.5,laneT:[4.2,2.6],go:.55,arc:40*DEG,spread:.6,peek:[3.4,1.4],hide:[1,.4],keep:15};
-const TEAMPLAY={peek:[.95,.45],hide:[2.3,.9],low:[4,2],duck:.6},teamPlay=A=>!!A.team&&alive(0)+alive(1)>2;
-const SPRINTAIM=7;
 /* pour: the simpler levels shoot a lot, and not only at what they see (Goldy, Jan 1). They stay out this many times as long, and with nobody to
    shoot at they fill a gap, a bunker's edge, or the last place they knew of: fill(). runRate is their old pace, kept for a runner off the break,
    so those hit rates stay, and Rec and Rookie miss wide like D3 does, so more paint comes at you without many more hits. scripts/e2e/play/opp-paint.cjs */
@@ -454,7 +455,7 @@ function plan(p,e){const A=p.ai,adv=(alive(p.side)+1)/(alive(1-p.side)+1);
   if(!A.node&&!A.passive){if(own&&hyp(p.x-own.x,p.y-own.y)<8&&!taken(p,own.b))A.node=own;else A.rush=[]}
   A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):A.rush?findPath(p.x,p.y,p.side?1.5:148.5,60):null}
  A.slide=A.at=null;A.state=A.path?'move':'cover';A.stateT=0;A.stage++;A.hold=rnd(opt.size>1?26:14,opt.size>1?10:5)*(teamPlay(A)?A.team:1)/A.nerve/adv/(1+late());A.hide=rnd(.3,.9);A.peek=0;backRun(p)}
-/* The break: one or two on each team stop after a step or two, pick a gap the other team has to run through, and fill it with paint. */
+/* The break: one or two on each team (half of them on Pro) stop after a step or two, pick a gap the other team has to run through, and fill it with paint. */
 function gaps(s){const L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t;if(Math.abs(y-60)>6&&!solid(x,y,3.4))L.push({x,y,w:rnd()+Math.abs(y-60)*.012})}}return L}
 function laneFor(p,step=0){const s=p.side,sx=s?144-rnd(3):6+rnd(3),sy=p.y+step+rnd(-2.5,2.5),L=gaps(s).filter(l=>sees(sx,sy,4.9,l.x,l.y,3.4));
  if(!L.length)return null;L.sort((a,b)=>b.w-a.w);return{sx,sy,x:L[0].x,y:L[0].y,z:3.4,t:p.ai.press?rnd(...PRESS.laneT):rnd(1.7,3.1)}}
@@ -496,7 +497,7 @@ const POST=4;
 // Off the break, someone standing and filling a lane swings onto a runner they've seen near it, once they've had a moment to react.
 // A lane drawn in a breakout is for whoever runs through it, so they only swing a little
 const LANEARC=22*DEG,DRAWNARC=8*DEG;
-function swing(p,l,dt,arc=LANEARC){const A=p.ai,at=Math.atan2(l.y-p.y,l.x-p.x),off=q=>Math.abs(adiff(Math.atan2(q.y-p.y,q.x-p.x),at)),rank=q=>off(q)+(A.press&&mates(p).some(m=>m.ai&&m.ai.saw===q)?PRESS.spread:0)-(q===A.saw?.1:0),r=foes(p).filter(q=>p.eyes[q.i]&&breaking(q)&&off(q)<arc).sort((a,b)=>rank(a)-rank(b))[0]||null;
+function swing(p,l,dt,arc=LANEARC){const A=p.ai,at=Math.atan2(l.y-p.y,l.x-p.x),off=q=>Math.abs(adiff(Math.atan2(q.y-p.y,q.x-p.x),at)),rank=q=>off(q)+(A.press&&A.state==='lane'&&mates(p).some(m=>m.ai&&m.ai.state==='lane'&&m.ai.saw===q)?PRESS.spread:0)-(A.press&&A.state==='lane'&&q===A.saw?.1:0),r=foes(p).filter(q=>p.eyes[q.i]&&breaking(q)&&off(q)<arc).sort((a,b)=>rank(a)-rank(b))[0]||null;
  A.sawT=r&&r===A.saw?A.sawT+dt:0;A.saw=r;return A.sawT>A.react*.5?r:null}
 // somewhere worth shooting with nobody in sight: the last place they knew of, a gap the other team runs through, or the edge of a bunker on the other half. Only what they can get paint to, never where anyone really is
 function fill(p,A){const m=A.mem,s=p.side,L=gaps(s);for(const b of B)if(b.type!=='start'&&(s?b.x<70:b.x>80))for(const k of[-1,1])L.push({x:b.x,y:b.y+k*(b.r+.8)});
