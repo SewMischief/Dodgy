@@ -51,9 +51,13 @@ export interface PlanBody {
 export const NEEDS = '3.72';
 /** The first Dodgy that knows drawn routes, several shots, and steps nobody waits for. An older one would drop them quietly. */
 export const NEEDS_STEPS = '3.87';
+/** The first Dodgy that knows lobbed lanes. An older one would draw them flat, through what they go over. */
+export const NEEDS_LOB = '5.08';
 /** The oldest Dodgy that opens all of this plan. */
 export function needsOf(data: unknown): string {
-  return isObj(data) && drawnSteps(data.breakouts) ? NEEDS_STEPS : NEEDS;
+  if (!isObj(data)) return NEEDS;
+  if (Array.isArray(data.marks) && data.marks.some((m) => isObj(m) && m.lob === true)) return NEEDS_LOB;
+  return drawnSteps(data.breakouts) ? NEEDS_STEPS : NEEDS;
 }
 export const MAX = { layout: 80, layoutName: 200, layoutVersion: 80, name: 60, data: 1_000_000 };
 

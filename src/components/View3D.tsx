@@ -46,6 +46,7 @@ import { look } from '../lib/look';
 import { newId } from '../lib/store';
 import { FieldModes, UndoCircles } from '../sandbox/FieldChips';
 import MarkCard from './MarkCard';
+import { startHere, type LaneStart } from '../lanes/lanes';
 import { byShown } from '../lib/layerShare';
 import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
 import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
@@ -75,6 +76,8 @@ interface Props {
   /** Saves a mark whose point was dragged (final = finger lifted). */
   onUpdateMark?: (m: Mark, final: boolean) => void;
   /** Plan: zones and labels go on in 2D, so their + in the menu switches there and starts (Goldy, Dec 22). */
+  /** Play's shooting, from where you stand or as a line's shooter. `save`: a shot can be kept. */
+  onShoot?: { from: (s: LaneStart) => void; line: (m: Mark) => (() => void) | undefined; save: boolean };
   onFlatAdd?: { zone: () => void; label: () => void };
   /** The picked lane, bounce, or breakout (kept through 2D and 3D), and picking one. */
   pickedMark?: string | null;
@@ -156,7 +159,7 @@ const MAX_ZOOM = 10;
 
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, edit, grab, onTapBunker, logos, fieldBar, children, spot, slideRef, hereRef, back }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onAddMark, onUpdateMark, onShoot, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, edit, grab, onTapBunker, logos, fieldBar, children, spot, slideRef, hereRef, back }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -179,6 +182,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   updateRef.current = onUpdateMark;
   const pickMarkRef = useRef({ picked: pickedMark, pick: onPickMark });
   pickMarkRef.current = { picked: pickedMark, pick: onPickMark };
+  /** Just looking (Walk, or a plan someone sent): a tap on a lane's or breakout's point picks it to shoot, and nothing moves. */
+  const shootRef = useRef(false);
+  shootRef.current = review && !!onShoot;
   const draftRef = useRef<null | { layer: MarkLayer }>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
@@ -939,7 +945,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           }
         }
       }
-      if (!pointGrab && drags.size === 0 && updateRef.current) {
+      if (!pointGrab && drags.size === 0 && (updateRef.current || shootRef.current)) {
         aim(e);
         const h = gray.intersectObjects(world.handles(), false)[0];
         if (h) {
@@ -947,7 +953,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           const pg = { id: e.pointerId, x: e.clientX, y: e.clientY, markId, index, active: false, timer: 0 };
           const mk = marksRef.current.find((x) => x.id === markId);
           // The picked line's points drag right away; others need a hold; a locked one doesn't move (Goldy, Dec 20).
-          if (mk?.locked) pg.timer = 0;
+          if (mk?.locked || !updateRef.current) pg.timer = 0;
           else if (pickMarkRef.current.picked === markId) pg.active = true;
           else
             pg.timer = window.setTimeout(() => {
@@ -1148,7 +1154,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         } else if (Math.hypot(e.clientX - pointGrab.x, e.clientY - pointGrab.y) < 10) {
           // A tap on a line's point picks that line.
           setBusyRef.current('');
-          pickMarkRef.current.pick?.(pointGrab.markId);
+          const id = pointGrab.markId;
+          if (updateRef.current || marksRef.current.some((m) => m.id === id && m.layer !== 'bounce')) pickMarkRef.current.pick?.(id);
         }
         pointGrab = null;
         drags.delete(e.pointerId);
@@ -1881,6 +1888,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               miniItem,
               { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
+  // From where you stand, as your own player. Overhead you don't stand anywhere.
+  const shootItem = onShoot && !build && !birdsEye && { key: 'add-shoot', label: 'Shoot', icon: WALK_ICON.shoot, onClick: () => onShoot.from(startHere(here().x, here().y, state.current.yaw, opps, onShoot.save)) };
   const logoItems = logos ? [logosItem(wears, () => (setWxOpen(false), setSimOpen(false), setOppsOpen(false), setPlayerOpen(false), logos.open()))] : [];
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
   useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems, ...logoItems], extra: viewExtra, extraName: viewExtraName }] : []);
@@ -1973,7 +1982,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             title: 'Draw',
             items: build || !onAddMark || draft || review
               ? []
-              : LAYERS.map((l) => ({ key: 'add-' + l.id, label: SHORT_ONE[l.id], icon: WALK_ICON.plus(l.color), onClick: () => startMark(l.id) })),
+              : [...LAYERS.map((l) => ({ key: 'add-' + l.id, label: SHORT_ONE[l.id], icon: WALK_ICON.plus(l.color), onClick: () => startMark(l.id) })), ...(shootItem ? [shootItem] : [])],
             adds: onFlatAdd && [
               { key: 'add-zone', label: '+ Zone', icon: null, onClick: onFlatAdd.zone },
               { key: 'add-names', label: '+ Label', icon: null, onClick: onFlatAdd.label },
@@ -1984,6 +1993,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             items: [
               birdItem,
               ...viewItems.filter((i) => i.key !== 'minimap' || build),
+              ...(review && shootItem ? [{ ...shootItem, key: 'shoot' }] : []),
               ...(SHOT_SIM && !build ? [simItem(simOpen, !!sim, toggleSim)] : []),
               ...logoItems,
             ],
@@ -2017,8 +2027,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           </div>
         )}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
-      {!draft && !build && pickedObj && (
+      {review && pickedObj && (
+        <MarkCard m={pickedObj} layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onShoot={onShoot?.line(pickedObj)} onClose={() => onPickMark?.(null)} />
+      )}
+      {!draft && !build && !review && pickedObj && (
         <MarkCard
+          onShoot={onShoot?.line(pickedObj)}
           m={pickedObj}
           layout={layout}
           library={library}

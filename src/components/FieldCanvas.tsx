@@ -1407,13 +1407,13 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
   // (Goldy liked the arch, just a bit less than it was).
   let lob: number[] | null = null;
   // Real shot data (src/physics/lanes.ts): speed at the end, the 0 to 2 mph spread, and where it drops under 100 fps.
-  const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m, gun); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], paint); })() : null;
+  const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m, gun); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], paint, m.lob); })() : null;
   const slow = flight ? slowAt(flight, bounce) : null;
   const lane2d = flight ? laneShape2d(p, flight.spread.side, slow) : null;
   // Match weather on: where the paint really goes in that wind, from the same aim (blue, Weather card's wind color).
   const windy = flight && wind ? (() => {
     const h = markHeights(m, gun);
-    const path = windLane(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], laneAz(p[0], p[1], p[2], p[3]), wind, paint);
+    const path = windLane(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], laneAz(p[0], p[1], p[2], p[3]), wind, paint, m.lob);
     if (!path) return null;
     const dx = p[2] - p[0], dy = p[3] - p[1], len = Math.hypot(dx, dy) || 1;
     const rx = -dy / len, ry = dx / len; // shooter's right on the 2D field

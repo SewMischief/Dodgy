@@ -86,6 +86,7 @@ export function cleanMarks(v: unknown): Mark[] {
     if (heights && heights.length === points.length / 2) mark.heights = heights;
     const hand = mark.heights && cleanHand(nums(m.hand), points.length / 2);
     if (hand) mark.hand = hand;
+    if (m.lob === true && mark.layer === 'lane') mark.lob = true;
     if (typeof m.name === 'string') mark.name = m.name.slice(0, 200);
     if (m.locked === true) mark.locked = true;
     if (typeof m.by === 'string' && m.by.trim()) mark.by = m.by.trim().slice(0, 60);

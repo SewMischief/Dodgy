@@ -43,9 +43,9 @@ export function MarkHeights({ m, layout, library, gun, onChange }: HeightsProps)
  * The picked lane, bounce, or breakout (Goldy, Dec 20): a new one stays picked so you can drag its points and check
  * it in 2D and 3D, until Set locks it in place or + New starts the next one. Its heights slide here. Same card in 2D
  * and 3D. `flat`: over the 2D field, where on a wide screen it opens at the bottom for a line in the top half, so it
- * doesn't cover the points you drag.
+ * doesn't cover the points you drag. Without `onLock` it's only to look at and shoot (Walk, and a plan someone sent).
  */
-export default function MarkCard({ m, flat = false, layout, library, gun, onChange, onLock, onNew, onDelete, onName, onNote }: Omit<HeightsProps, 'onChange'> & { flat?: boolean; onChange?: HeightsProps['onChange']; onLock: (locked: boolean) => void; onNew: () => void; onDelete: () => void; onName?: () => void; /** Starts a note on this line. */ onNote?: () => void }) {
+export default function MarkCard({ m, flat = false, layout, library, gun, onChange, onLock, onNew, onDelete, onName, onNote, onShoot, onClose }: Omit<HeightsProps, 'onChange'> & { flat?: boolean; onChange?: HeightsProps['onChange']; onLock?: (locked: boolean) => void; onNew?: () => void; onDelete?: () => void; onName?: () => void; /** Starts a note on this line. */ onNote?: () => void; /** Opens the game as this line's shooter. */ onShoot?: () => void; onClose?: () => void }) {
   const info = layerInfo(m.layer);
   // Decided when a line is picked, so the card doesn't jump while that line is dragged.
   const [low, setLow] = useState({ id: '', on: false });
@@ -59,19 +59,26 @@ export default function MarkCard({ m, flat = false, layout, library, gun, onChan
         <i style={{ background: info.color }} />
         <span>
           {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} <Ic n="edit" /></b></button> : <b>{m.name || info.one}</b>}
-          <small><span>{m.locked ? 'Locked in place' : 'Drag its points to adjust'}{m.by && ' · '}</span>{m.by && 'by ' + m.by}</small>
+          <small><span>{!onLock ? 'Tap Shoot to try it' : m.locked ? 'Locked in place' : 'Drag its points to adjust'}{m.by && ' · '}</span>{m.by && 'by ' + m.by}</small>
         </span>
         {onNote && <button className="mark-card-note" onClick={onNote} aria-label="Note on this line"><Ic n="note" /></button>}
       </span>
-      {!m.locked && onChange && <MarkHeights m={m} layout={layout} library={library} gun={gun} onChange={onChange} />}
+      {!m.locked && onChange && onLock && <MarkHeights m={m} layout={layout} library={library} gun={gun} onChange={onChange} />}
       <span className="mark-card-btns">
-        {m.locked ? (
-          <button className="btn" onClick={() => onLock(false)}>Unlock</button>
+        {onShoot && <button className="btn mark-shoot" onClick={onShoot} aria-label={m.layer === 'lane' ? 'Shoot this lane' : 'Shoot from the end of this breakout'}>Shoot</button>}
+        {onLock ? (
+          <>
+            {m.locked ? (
+              <button className="btn" onClick={() => onLock(false)}>Unlock</button>
+            ) : (
+              <button className="btn mark-set" onClick={() => onLock(true)}>Set</button>
+            )}
+            <button className="btn" onClick={onNew}>+ New</button>
+            <button className="btn mark-del" onClick={onDelete} aria-label={'Delete this ' + info.one.toLowerCase()}>Delete</button>
+          </>
         ) : (
-          <button className="btn mark-set" onClick={() => onLock(true)}>Set</button>
+          <button className="btn" onClick={onClose}>Close</button>
         )}
-        <button className="btn" onClick={onNew}>+ New</button>
-        <button className="btn mark-del" onClick={onDelete} aria-label={'Delete this ' + info.one.toLowerCase()}>Delete</button>
       </span>
     </div>
   );

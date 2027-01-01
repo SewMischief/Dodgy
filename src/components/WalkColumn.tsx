@@ -70,6 +70,7 @@ export const WALK_ICON = {
   picture: svg(<><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></>),
   sight: svg(<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>),
   opp: svg(<><circle cx="5" cy="12" r="2.5" /><path d="M8 10.6L21 5v14L8 13.4" /></>),
+  shoot: svg(<><circle cx="12" cy="12" r="6.5" /><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" /></>),
   done: svg(<path d="M5 12l5 5 9-10" />),
   player: svg(<><circle cx="12" cy="4.5" r="2" /><path d="M12 7v7M12 14l-3.5 7M12 14l3.5 7M7 10l5-1.5 5 1.5" /></>),
   cone: svg(<><path d="M3 12l18-7M3 12l18 7" stroke="#ff3b30" /><path d="M3 12h18" /></>),

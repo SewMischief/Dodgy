@@ -50,8 +50,29 @@ export interface Spread {
 }
 
 /** Lowest-arc aim that reaches the end of the lane; capped at 30° so very long lanes still get an arc. */
-export function laneAim(dist: number, h0: number, h1: number, paint = STD_PAINT): number | null {
+export function laneAim(dist: number, h0: number, h1: number, paint = STD_PAINT, lob = false): number | null {
+  if (lob) return lobAim(dist, h0, h1, paint);
   return aim(paintFps(paint), paintK(paint), dist, { target: h1, height: h0, cap: 30 });
+}
+
+/** The high-arc aim that comes down on the same spot, or null out of reach. */
+function lobAim(dist: number, h0: number, h1: number, paint: number): number | null {
+  const high = (deg: number) => fly(paintFps(paint), paintK(paint), deg, dist, { height: h0, ground: false, dt: 2e-3 })?.y ?? -Infinity;
+  // The aim that passes highest over the spot parts the flat shots from the lobs.
+  let lo = 0, hi = 89;
+  for (let i = 0; i < 40; i++) {
+    const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
+    if (high(a) < high(b)) lo = a;
+    else hi = b;
+  }
+  if (high(lo) < h1) return null;
+  hi = 89.5;
+  for (let i = 0; i < 32; i++) {
+    const m = (lo + hi) / 2;
+    if (high(m) < h1) hi = m;
+    else lo = m;
+  }
+  return (lo + hi) / 2;
 }
 
 /** Little seeded random numbers, so the table comes out the same every time. */
@@ -152,17 +173,21 @@ export interface LaneFlight {
   spread: Spread;
 }
 
+/** The table holds flat shots only, so a lob is drawn without a spread rather than with a wrong one. */
+const still = () => Array<number>(STATIONS + 1).fill(0);
+const NO_SPREAD: Spread = { side: still(), up: still(), down: still() };
+
 const cache = new Map<string, LaneFlight | null>();
 
 /**
  * The real flight of a lane shot from h0 ft high to h1 ft high, `dist` ft away, with one of the PAINTS.
- * null if out of reach. Kept, so redraws are free.
+ * null if out of reach. Kept, so redraws are free. `lob`: the high way to the same spot.
  */
-export function laneFlight(dist: number, h0 = 4, h1 = 3, paint = STD_PAINT): LaneFlight | null {
-  const key = `${dist.toFixed(1)}|${h0.toFixed(2)}|${h1.toFixed(2)}|${paint}`;
+export function laneFlight(dist: number, h0 = 4, h1 = 3, paint = STD_PAINT, lob = false): LaneFlight | null {
+  const key = `${dist.toFixed(1)}|${h0.toFixed(2)}|${h1.toFixed(2)}|${paint}|${+lob}`;
   if (cache.has(key)) return cache.get(key)!;
   let out: LaneFlight | null = null;
-  const a = dist > 0.5 && dist <= maxLane(paint) ? laneAim(dist, h0, h1, paint) : null;
+  const a = dist > 0.5 && dist <= maxLane(paint) ? laneAim(dist, h0, h1, paint, lob) : null;
   if (a !== null) {
     const v0 = paintFps(paint);
     const path: LanePoint[] = [{ f: 0, y: h0, v: v0 }];
@@ -180,7 +205,7 @@ export function laneFlight(dist: number, h0 = 4, h1 = 3, paint = STD_PAINT): Lan
       },
     })!;
     path.push({ f: 1, y: end.y, v: end.v });
-    out = { aimDeg: a, time: end.t, fps: end.v, peak: end.peak, path, spread: spreadFor(dist, paint) };
+    out = { aimDeg: a, time: end.t, fps: end.v, peak: end.peak, path, spread: lob ? NO_SPREAD : spreadFor(dist, paint) };
   }
   if (cache.size > 400) cache.clear();
   cache.set(key, out);
