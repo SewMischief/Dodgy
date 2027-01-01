@@ -1,0 +1,17 @@
+// Goldy, Jan 1: "if you hold the line, it should make him point the gun downfield, so he can be ready to slide out and shoot", and "it should show that in 3rd person".
+// Every bunker on every layout, both sides, standing and crouched: held behind it, the marker points where you're aiming, level, and stays out of the bunker. Then you slide out and shoot at once.
+module.exports = [['_held ready behind every bunker', `(()=>{const o={},bad=[],r0=gauss;gauss=()=>0;const v=new THREE.Vector3(),w=new THREE.Vector3();
+for(const v3 of[1,0])for(const low0 of[0,1]){const k0=(v3?'third':'first')+(low0?' crouched':' standing');let n=0,tucked=0,notReady=0,inside=0,worst=0,tilt=0,shots=0,none=0,far=0,late=0,own=0;const by={};
+for(const k of LAYOUTS.keys()){toMenu();loadLayout(k);Object.assign(opt,{size:1,mode:'practice',recap:false,help:0,view3:v3,vw1:0,race:0});startMatch();clearInput();while(phase!=='live')tick(1/60);pointT=9;const p=P[0],e=P.find(q=>q.side);e.ai.passive=true;
+for(const b of B.filter(b=>b.type!=='start'))for(const s of[1,-1]){const c=coverPos(b,{x:148,y:b.y},s);if(!c)continue;const low=low0||b.h<5;
+ clearInput();Object.assign(p,{x:c.x,y:c.y,x0:c.x,y0:c.y,vx:0,vy:0,lx:0,ly:0,low,st:+low,rest:+low,prone:false,stay:!low,auto:false,stayAt:[c.x,c.y],hop:200,tw:0,cr:0,sw:0,cx:false,rl:0,pst:null,pop:-1,tk:0,tin:0,lastFire:-9});S.hd=p.hd=s;view.yaw=view.pitch=0;lined=sideK=0;
+ const ev=(t,d)=>{const a=leanSpot(s,d);return{pointerId:7,clientX:a[0],clientY:a[1],timeStamp:1,type:t,preventDefault(){}}},step=()=>{Object.assign(e,{x:148,y:2,vx:0,vy:0});p.safe=9;tick(1/60);draw(1/60,1)};
+ pdown(ev('pointerdown',-7));for(let i=0;i<60;i++)step();n++;
+ const f=figs[p.bid];if(v3&&p.tk>.5){tucked++;if(!(f.rd>.95)){notReady++;by[b.type]=(by[b.type]||0)+1}else{f.g.updateMatrixWorld();const A=barrel(px(p),py(p),p.ez),g=f.who.mesh.skeleton.bones[JT.gun].matrix,at=x=>v.set(x,.0625,0).applyMatrix4(g).applyMatrix4(f.g.matrixWorld);
+  const t=at(1.87).clone(),h=at(-.3).clone(),d=t.clone().sub(h).normalize(),L=Math.cos(A.pitch);worst=Math.max(worst,Math.acos(clamp(d.dot(w.set(Math.cos(A.yaw)*L,Math.sin(A.pitch),Math.sin(A.yaw)*L)),-1,1))/DEG);tilt=Math.max(tilt,Math.abs(Math.asin(d.y)/DEG));
+  for(let x=-.3;x<1.88;x+=.1){at(x);if(solid(v.x,v.z,v.y)){inside++;by['in '+b.type]=(by['in '+b.type]||0)+1;break}}}}
+ // slide out, and shoot as soon as the marker has room
+ if(p.tk>.5&&!low0===!low){pmove(ev('pointermove',60));let i=0;const before=balls.length;S.fire.add(8);let B0=null;for(;i<90&&!B0;i++){step();B0=balls.slice().find(q=>q.by===p.bid&&q.b<1/30)}S.fire.clear();if(B0){shots++;/* straight out of the barrel, its line runs through the crosshair */const q=hyp(B0.vx-p.vx,B0.vy-p.vy,B0.vz);let m=1e9;for(let t=4;t<160;t*=1.004){const g=toScreen(B0.ox+(B0.vx-p.vx)/q*t,B0.oy+(B0.vy-p.vy)/q*t,B0.oz+B0.vz/q*t);if(g)m=Math.min(m,hyp(g[0]-W/2,g[1]-H*crossY())/H*100)}far=Math.max(far,m);late=Math.max(late,i)}else{none++;by['no shot '+b.type]=(by['no shot '+b.type]||0)+1}}
+ pup(ev('pointerup',0));clearInput();balls.length=0}}
+ o[k0]={tried:n,tucked,notReady,inside,offAim:+worst.toFixed(2),tilt:+tilt.toFixed(1),shots,none,firstBallOff:+far.toFixed(2),ticksToFirstBall:late,by};if(inside||worst>3||far>2||notReady||!shots)bad.push(k0)}
+gauss=r0;toMenu();if(bad.length)throw Error(bad.join('; ')+JSON.stringify(o));return o})()`]];
