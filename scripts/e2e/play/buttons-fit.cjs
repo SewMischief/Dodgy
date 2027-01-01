@@ -34,7 +34,7 @@ const check = (ok, m) => {
                 for(const id of['pause','vb','bR','score','mini','bZ','bL','bP','bD','bF']){const e=$(id),r=e.getBoundingClientRect();if(!r.width)continue;shown.push(id);
                   const round=getComputedStyle(e).borderRadius==='50%';items.push(round?{id,x:r.x+r.width/2,y:r.y+r.height/2,r:r.width/2}:{id,l:r.left,t:r.top,rt:r.right,b:r.bottom})}
                 const h=stickHome();items.push({id:'Run',x:h[0],y:h[1],r:stickR});
-                const lean=!opt.all&&tilt.on?false:!!opt.sideLean;if(lean)leanSpots().forEach((q,i)=>items.push({id:'Lean'+i,l:q.x-q.w/2,t:q.y-q.h/2,rt:q.x+q.w/2,b:q.y+q.h/2}));
+                const lean=!!opt.sideLean;if(lean)leanSpots().forEach((q,i)=>items.push({id:'Lean'+i,l:q.x-q.w/2,t:q.y-q.h/2,rt:q.x+q.w/2,b:q.y+q.h/2}));
                 // each line of a round button's words has to stay inside its circle
                 const spills=[];for(const id of['bZ','bL','bP','bD','bF']){const e=$(id),r=e.getBoundingClientRect();if(!r.width)continue;const t=document.createRange();t.selectNodeContents(e);
                   for(const q of t.getClientRects()){const x=Math.max(r.x+r.width/2-q.left,q.right-r.x-r.width/2),y=Math.max(r.y+r.height/2-q.top-3,q.bottom-3-r.y-r.height/2);if(Math.hypot(x,y)>r.width/2-3)spills.push(e.textContent)}}
