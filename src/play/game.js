@@ -1049,7 +1049,7 @@ function joint(a,b,l1,l2,px,py,pz,lo){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[
    and what anyone sees are the same. bestHold() picks the one that shows the least to the far side, up when they tie, and you keep it until you move, turn,
    change stance, or switch hands. Loading takes across, which keeps the hopper upright, and so does lying down, with the marker flat on the grass.
    at is where the grip goes from your collar, r how it's turned, and own is the same move for your own view: right, up, closer, turned in, and tipped. */
-const HOLDS=[{at:[.42,-.72,.4],r:[.12,1.38],own:[-.02,-.2,.35,0,.95]},{at:[.22,-.95,.42],r:[-.1,-1.38],own:[-.02,-.12,.3,.15,-.75]},{at:[.5,-1,.55],r:[1.25,.62],own:[.1,-.12,.1,.95,.3]},{at:[.35,-.2,.5],r:[1.6,.05],own:[.1,-.1,.1,.95,.05]},/* up at your shoulder, barrel high: held ready with a bunker right ahead */{at:[.3,-.1,.42],r:[.05,1.1],own:[-.02,-.2,.35,0,.95]}];
+const HOLDS=[{at:[.42,-.72,.4],r:[.12,1.38],own:[-.02,-.2,.35,0,.95]},{at:[.22,-.95,.42],r:[-.1,-1.38],own:[-.02,-.12,.3,.15,-.75]},{at:[.5,-1,.55],r:[1.25,.62],own:[.1,-.12,.1,.95,.3]},{at:[.35,-.2,.5],r:[1.6,.05],own:[.1,-.1,.1,.95,.05]}];
 const HOLDM=HOLDS.map(h=>[1,-1].map(q=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,h.r[0]*q,h.r[1],'YZX')).setPosition(h.at[0],h.at[1],h.at[2]*q)));
 // places on the marker: the tip and middle of the barrel, the hopper, the grip, and the tank
 const GUNPTS=[[1.83,.05],[.9,.05],[.2,.55],[0,0],[-1,-.5]].map(v=>new THREE.Vector3(v[0],v[1],0)),HELD=HOLDM.map(m=>m.map(h=>GUNPTS.map(v=>v.clone().applyMatrix4(h).toArray()))),COLLAR=[[.07,5],[.2,3.3]];
@@ -1062,13 +1062,18 @@ function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<
 /* Holding a lean button (or Q or E) brings your marker up, and it's up until you let go (Goldy, Jan 1: "When i touch the slide buttons, the character should raise the marker to shoot it. Only
    drop the marker when we let go."). The touch alone does it, with no slide of the thumb. */
 const held=()=>phase==='live'&&!!(S.lt||keyLean());
+/* Held like that with a bunker right ahead, your player has the marker at the side you're going out on, level and already pointing where you're aiming, so it only slides forward as you go
+   (Goldy, Jan 1: "if you hold the line, it should make him point the gun downfield, so he can be ready to slide out and shoot"). It's drawn pulled back just enough to stay out of the
+   bunker, and you're drawn up to HELDUP.step back from where you stand. Your shots, hits, and what anyone sees don't change. ahead is how far that line is open. */
+const HELDUP={side:[1,1.5],step:.8,down:.2};
+function ahead(x,y,z,yaw,pi){const c=Math.cos(yaw)*Math.cos(pi),s=Math.sin(yaw)*Math.cos(pi),v=Math.sin(pi);for(let t=0;t<TIP3+.2;t+=.1)if([.1,-.1].some(w=>solid(x+c*t-s*w,y+s*t+c*w,z+v*t)||solid(x+c*t-s*w,y+s*t+c*w,z+v*t-.15)))return t-.2;return TIP3}
 // Lined up in your own view, the barrel is right by your eye, not at your shoulder: would it be inside a bunker there?
 function inBunker(p){const x=p.x+p.tx,y=p.y+p.ty,a=barrel(x,y,p.ez),O=under(x,y,p.ez,a.yaw,a.pitch),h=Math.cos(a.pitch)*TIP,c=Math.cos(a.yaw),n=Math.sin(a.yaw);return[0,.08,-.08].some(w=>through(O[0]-n*w,O[1]+c*w,O[2],O[0]-n*w+c*h,O[1]+c*w+n*h,O[2]+Math.sin(a.pitch+a.lift)*TIP))}
 // p.tk is how far in the marker is, 0 to 1, and p.hk is which way. Going out, it's led by where you're leaning to, so it's level by your first shot.
 function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.tx-p.lx,p.ty-p.ly)<.8&&p.hop>0;let to=0;
  if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1)to=tight(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6),p.tin&&!p.tx&&!p.ty&&p.pop<0?.22:0)||p===P[0]&&lined>0&&own()&&inBunker(p)?1:0; // once in, it takes a bit more room to come back out, so a small tremble can't bob it
- p.tin=to;const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
- if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to&&p===P[0]&&held()){p.hk=4;p.hat=null}else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
+ p.rdy=p===P[0]&&held()&&p.st<2&&p.rl<=0;p.tin=to;const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
+ if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
  if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
 function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
@@ -1132,6 +1137,9 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
   const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
   mG.copy(between(mG,new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(new THREE.Vector3(...h).sub(l)),pw))}
  {const H=HOLDM[p.hk||0][handOf(p)>0?0:1];if(!tk||!f.hm)f.hm=H.clone();else f.hm=between(f.hm,H,1-Math.exp(-dt*13));if(tk)mG.copy(between(mG,mH.copy(f.hm).setPosition(nk[0]+f.hm.elements[12],Math.max(.25,nk[1]+f.hm.elements[13]),nk[2]+f.hm.elements[14]),tk));f.t=wasT}
+ {let to=0;const e=o.line;if(own&&p.rdy&&tk>.01){const z=nk[1]-HELDUP.down;let q,F=-1;for(const k of HELDUP.side)if((F=ahead(x-Math.sin(e.yaw)*(q=k*(f.hd<0?-1:1)),y+Math.cos(e.yaw)*q,z,e.yaw,e.pitch))>.2)break;if(F>.2){to=1;const yw=adiff(e.yaw,a),c=Math.cos(e.pitch),d=[c*Math.cos(yw),Math.sin(e.pitch),c*Math.sin(yw)],b=Math.min(HELDUP.step,TIP3-F),n=F+b,m=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch,'YZX')).multiply(mH.makeRotationX(-INWARD*f.hd));
+   vA.set(1.87,.0625,0).applyMatrix4(m);m.setPosition(-Math.sin(yw)*q+d[0]*n-vA.x,z+d[1]*n-vA.y,Math.cos(yw)*q+d[2]*n-vA.z);f.rm=f.rm?between(f.rm,m,1-Math.exp(-dt*18)):m;f.rb=b}}
+  const was=f.rd||0;f.rd=fresh?to:was+(to-was)*(1-Math.exp(-dt*18));if(f.rd<.01){f.rd=0;f.rm=null}if(f.rm){const k=f.rd*tk*(hot?0:1);mG.copy(between(mG,f.rm,k));f.g.position.x-=Math.cos(e?e.yaw:a)*f.rb*k;f.g.position.z-=Math.sin(e?e.yaw:a)*f.rb*k}}
  if(hot)onLine(1);w.place(JT.gun,mG);
  for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
   const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;

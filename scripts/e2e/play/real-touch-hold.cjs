@@ -15,7 +15,7 @@ const { launch } = require('./open.cjs');
         const b=B.filter(b=>b.h>=6&&b.type!=='start'&&b.x<74).sort((a,c)=>c.r-a.r)[0],c=${where === 'in the open'}?{x:35,y:20}:{x:near(b.p,b.x-20,b.y)[1]??b.x-b.r,y:b.y};if(${where !== 'in the open'}){c.x=b.x-b.r-3;while(!solid(c.x+.75,c.y,3)&&c.x<b.x)c.x+=.05}
         Object.assign(P[0],{x:c.x,y:c.y,vx:0,vy:0,low:false,stay:true,st:0,rest:0,auto:false,stayAt:[c.x,c.y]});S.hd=P[0].hd=${-side};view.yaw=view.pitch=0}`);
       await p.waitForTimeout(700);
-      const look = () => p.evaluate(`({bare,tk:P[0].tk||0,hk:P[0].hk,hd:S.hd,far:hyp(P[0].lx,P[0].ly)})`);
+      const look = () => p.evaluate(`({bare,tk:P[0].tk||0,rd:figs[P[0].bid]?.rd||0,hd:S.hd,far:hyp(P[0].lx,P[0].ly)})`);
       const q = await p.evaluate(`leanSpot(${side},${inside})`);
       const before = await look();
       await T('touchStart', ...q);
@@ -26,10 +26,10 @@ const { launch } = require('./open.cjs');
       await T('touchEnd');
       await p.waitForTimeout(2600);
       const off = await look();
-      const up = (s) => (view ? s.tk < 0.05 || s.hk === 4 : s.bare > 0.95);
+      const up = (s) => (view ? s.tk < 0.05 || s.rd > 0.95 : s.bare > 0.95);
       const n = `${view ? 'third' : 'first'} person, ${where}, ${side > 0 ? 'right' : 'left'} button, ${inside > 0 ? 'on' : 'just inside'} the line`;
       say(up(on) && up(still) && on.hd === side, `${n}: up, in that hand, leaned ${still.far.toFixed(1)} ft`);
-      say(view ? off.tk < 0.05 || off.hk !== 4 : off.bare < 0.05 && before.bare < 0.05, `${n}: down when it lifts`);
+      say(view ? off.rd === 0 : off.bare < 0.05 && before.bare < 0.05, `${n}: down when it lifts`);
       if (inside > 0 && where === 'in the open') {
         await p.evaluate(`S.hd=P[0].hd=${-side}`);
         await T('touchStart', ...q);
