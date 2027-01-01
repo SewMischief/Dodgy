@@ -373,7 +373,7 @@ function yours(p,dt){const v=hyp(p.vx,p.vy),b=v<6?bunkerBy(p):null;p.bAtT=b&&b==
 function share(p,dt){const A=p.ai;if(p.out||A.passive||A.post)return;const d=A.state==='lesson'&&p.todo[0],n=d?d.k==='run'?d.n:A.node:A.state==='lane'?A.next:A.state==='move'||A.state==='cover'?A.node:null,b=n&&n.b;if(!b||asPut[p.side].has(b)){A.off=null;return}
  const here=A.state==='cover',you=mates(p).find(q=>!q.ai),home=b===homes[p.side],go=()=>{A.off=A.next=null;p.todo=[];if(A.state==='lane')return;if(!here)A.stage=Math.max(0,A.stage-1);A.back=false;A.gun=A.path=null;A.state='think'};
  if(you&&!here&&!(home&&offBreak())){const D=hyp(b.x-you.x,b.y-you.y);if(you.bAt===b&&you.bAtT>.3||you.bTo===b&&you.bToT>.25&&D<25&&D<hyp(b.x-p.x,b.y-p.y)){go();return}}
- if(!here||!(you&&you.bAt===b||home&&mates(p).some(q=>q.i<p.i&&q.ai&&q.ai.state==='cover'&&q.ai.node&&q.ai.node.b===b))){A.off=null;return}
+ if(!here||!(you&&you.bAt&&both(n).includes(you.bAt)||home&&mates(p).some(q=>q.i<p.i&&q.ai&&q.ai.state==='cover'&&q.ai.node&&q.ai.node.b===b))){A.off=null;return}
  if(A.off==null)A.off=home&&offBreak()?rnd(2.5,1.5):.2;if((A.off-=dt)<=0&&(A.pin<.05||A.off<-1.5)){if(!p.side)call(p,'All yours, I’m moving!');go()}}
 // where to stand behind a bunker, as close as it gets to where the run was drawn, with room for a teammate who's there too
 function behind(p,b,x,y,used=[]){const m=p.ai.mem||{x:p.side?12:138,y:60},far=n=>hyp(n.x-x,n.y-y);return[coverPos(b,m,1),coverPos(b,m,-1)].filter(n=>n&&!used.some(u=>hyp(u.x-n.x,u.y-n.y)<2)).sort((a,b)=>far(a)-far(b))[0]||hideNear(p.side,x,y,b.r+3,used.map(u=>[u.x,u.y]))}
