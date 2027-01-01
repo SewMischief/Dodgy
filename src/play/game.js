@@ -32,7 +32,7 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick up to dive, or down to lie down,
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
-const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,xh:0,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,vd:5,vh:1,vs:.2,vw:-20,vw1:0,prac:'shoot',pracUs:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,ps:1,pb:0,pr:1,keys:{},v:6};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,xh:0,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,vd:5,vh:1,vs:.2,vw:-20,vw1:0,prac:'shoot',pracUs:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,ps:1,pr:1,px:false,pw:false,pm:null,keys:{},v:6};
 /* Your paint. Real grades differ in shell and fill: cheap paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy picked the names and the top two spreads (Dec 31): 9 of 10 shots
    land in a circle 23 inches wide at 100 ft with premium, and 19 with tournament, with the electro, standing still. In degrees each way that's .26 and
@@ -40,7 +40,7 @@ const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div
    ARL-MR-674) .37 to .47. Tournament is an estimate, because no test of today's tournament paint was found. The bouncing is a guess. Opps and
    teammates shoot AIPAINT, which none of this changes. */
 const PAINT=[{n:'Rental',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Field',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.49,t:'Breaks the easiest, and flies very straight.'},{n:'Tournament',bn:.4,sp:.4,t:'Breaks like Premium, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
-let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=5&&(o.help===1||o.help===2)?o.help:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=0;opt.vs=Math.abs(opt.vs);/* Once, for what was saved before version 6: third person starts at the view Goldy picked (Jan 1), your own view keeps its Width, and Dot, which everyone had, becomes Cross */if(!(o.v>=6)){for(const k of['vd','vh','vs','vw'])opt[k]=DEF[k];opt.vw1=+o.vw||0;if(opt.xh===1)opt.xh=0}opt.v=6;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4);opt.ps=clamp(+opt.ps||1,.2,2.5);opt.pb=opt.pb===1?1:0;if(![0,1,2].includes(opt.pr))opt.pr=1}catch(e){}
+let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=5&&(o.help===1||o.help===2)?o.help:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=0;opt.vs=Math.abs(opt.vs);/* Once, for what was saved before version 6: third person starts at the view Goldy picked (Jan 1), your own view keeps its Width, and Dot, which everyone had, becomes Cross */if(!(o.v>=6)){for(const k of['vd','vh','vs','vw'])opt[k]=DEF[k];opt.vw1=+o.vw||0;if(opt.xh===1)opt.xh=0}opt.v=6;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4);opt.ps=clamp(+opt.ps||1,.2,2.5);if(![0,1,2].includes(opt.pr))opt.pr=1}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
@@ -1587,14 +1587,18 @@ $('card').addEventListener('input',e=>{if(e.target.id!=='ms')return;opt.ms=+e.ta
 /* ---------- controller ---------- */
 /* An Xbox-style controller (Goldy, Jan 1: "leaning L/R being the LR bumpers, then i use the joystick to slide out further"). It acts as a thumb would: the left
    stick moves the Run stick, and a bumper is a hold beside it. A bumper sets you up hidden, and the left stick then slides you out that way, with your feet still. */
-const PADS=()=>[['Left stick','Run'],['Right stick','Aim'],['RT',['Shoot, one ball a pull','Shoot, one ball a pull. Pull fast to ramp','Shoot while held'][opt.pr]],['LT','Zoom while held'],...(opt.pb?[['LB','Lean left. Push the left stick left to slide out'],['RB','Lean right. Push it right to slide out']]:[['Hold LB or RB','Lean on your marker’s side. Push the left stick that way to slide out'],['Tap LB or RB','Switch hands']]),['A','Crouch or stand. Slide at a sprint'],['B','Dive, or lie down'],['X','Reload'],['Y','First or third person'],['Left stick click','Post Up'],['D-pad left, right','Your spot on the start box'],['Menu','Pause']];
-const pad={on:false,why:'',id:null,was:[],t:0,lean:0,hold:0,zoom:false,used:false,rt:false,pulls:0,last:-1e9,ramp:false,due:[]},PADSPEED=3.4,PADTAP=200;
+// what a button can do, and what each one starts as. h: it lasts while you hold it. Menu always pauses, so there's always a way out
+const DOES_=[['shoot','Shoot'],['zoom','Zoom'],['lean','Lean'],['leanL','Lean left'],['leanR','Lean right'],['hands','Switch hands'],['low','Crouch or slide'],['dive','Dive'],['rel','Reload'],['view','Change view'],['post','Post Up'],['spotL','Spot left'],['spotR','Spot right'],['none','Nothing']],LASTS=new Set(['shoot','zoom','lean','leanL','leanR','none']);
+const PADS=[['7','RT','shoot'],['6','LT','zoom'],['4','LB hold','lean'],['4t','LB tap','hands'],['5','RB hold','lean'],['5t','RB tap','hands'],['0','A','low'],['1','B','dive'],['2','X','rel'],['3','Y','view'],['10','Left stick click','post'],['11','Right stick click','none'],['12','D-pad up','none'],['13','D-pad down','none'],['14','D-pad left','spotL'],['15','D-pad right','spotR'],['8','View button','none']];
+// opt.pm holds only what you changed, r and l by hand. Lefty is the same as righty until you change it, and only counts while Switch with marker (opt.pw) is on
+const padDoes=(k,left=S.hd<0)=>(opt.pw&&left&&opt.pm.l[k])||opt.pm.r[k]||PADS.find(q=>q[0]===k)[2],padOk=m=>Object.fromEntries(Object.entries(m||{}).filter(([k,v])=>PADS.some(q=>q[0]===k)&&DOES_.some(q=>q[0]===v)));
+opt.pm={r:padOk(opt.pm&&opt.pm.r),l:padOk(opt.pm&&opt.pm.l)};
+const pad={on:false,why:'',id:null,was:[],t:0,lean:0,hold:0,zoom:false,used:false,rt:false,pulls:0,last:-1e9,ramp:false,due:[],fn:{},at:{},tap:{},leans:[]},PADSPEED=3.4,PADTAP=200;
 /* The trigger is Semi, NXL Ramp, or Full auto (opt.pr 0, 1, 2), and starts on NXL Ramp (Goldy, Jan 1). NXL Divisional X-Ball Rules 2026, 2.1: three pulls shoot one ball each, and the fourth starts the ramp, if no two pulls are more
    than 200 ms apart (5 a second). It shoots 10.5 a second, one every 95 ms, until 200 ms go by without a pull. Then the next three are one each again. Only the Electro ramps, and touch,
    the mouse, and the keys shoot as they did. pad.due has each pull that hasn't shot yet. Held, the trigger keeps you leaned out and shoots nothing. */
 const RAMP={pulls:4,gap:200,keep:600};
-function padTrigger(g,t){if(opt.pr===2){const b=g.buttons[7];pad.due=[];if(b&&(b.pressed||b.value>.25))S.fire.add('pad');else S.fire.delete('pad');return}
- const b=g.buttons[7],v=b?b.value||(b.pressed?1:0):0,on=v>(pad.rt?.2:.3),pull=on&&!pad.rt;pad.rt=on;
+function padTrigger(on,pull,t){if(opt.pr===2){pad.due=[];if(on)S.fire.add('pad');else S.fire.delete('pad');return}
  if(t-pad.last>RAMP.gap){pad.ramp=false;if(pull)pad.pulls=0}if(pull){pad.pulls++;pad.last=t;pad.due.push(t);if(opt.pr===1&&pad.pulls>=RAMP.pulls&&P[0].m.bps>10)pad.ramp=true}
  pad.due=pad.due.filter(q=>t-q<RAMP.keep);if(on||pad.due.length||t-pad.last<300)S.fire.add('pad');else S.fire.delete('pad')}
 const padDry=()=>opt.pr!==2&&S.fire.size===1&&S.fire.has('pad')&&!S.keys.f&&!pad.ramp&&!pad.due.length;
@@ -1603,40 +1607,50 @@ function padFind(){pad.why='';if(!navigator.getGamepads){pad.why='This browser c
  catch(e){pad.why='This page isn’t allowed to read controllers. It’s not your controller.';return null}}
 const padSays=()=>pad.why||(pad.on?'Controller connected':'No controller found. Connect it, then press A.');
 function padNote(){for(const e of document.querySelectorAll('.padn'))e.textContent=padSays()}
-function padDrop(){S.fire.delete('pad');if(S.m&&S.m.id==='pad')S.m=null;if(S.lt&&S.lt.id==='pad')S.lt=null;if(pad.zoom)S.zoom=pad.zoom=false;pad.lean=pad.pulls=0;pad.ramp=false;pad.due=[]}
+function padDrop(){S.fire.delete('pad');if(S.m&&S.m.id==='pad')S.m=null;if(S.lt&&S.lt.id==='pad')S.lt=null;if(pad.zoom)S.zoom=pad.zoom=false;pad.lean=pad.pulls=0;pad.ramp=false;pad.due=[];pad.fn={};pad.leans=[]}
+function padDo(k){if(k==='low')padLow();else if(k==='dive')S.dive=true;else if(k==='rel')S.rel=true;else if(k==='view'){opt.view3=opt.view3?0:1;save();menu()}else if(k==='post')S.peek=!S.peek;else if(k==='spotL')padSpot(-1);else if(k==='spotR')padSpot(1);else if(k==='hands'&&!P[0].out)S.hd=-S.hd}
 function padLow(){const p=P[0],sp=hyp(p.vx,p.vy),m=S.m,go=Math.atan2(p.vy,p.vx);if(phase==='live'&&!p.out&&S.fly<=0&&!p.low&&sp>12&&!pad.lean&&!busyNow(p))S.move={k:'slide',a:slideTo(m?view.yaw+Math.atan2(m.x-m.ox,m.oy-m.y):go,go,sp)};else crouch()}
 function padSpot(d){const at=opt[boxKey()],y=boxSpot(0,at)[1],k=[0,1,2,3,4].filter(j=>(boxSpot(0,j)[1]-y)*d>0).sort((a,b)=>Math.abs(boxSpot(0,a)[1]-y)-Math.abs(boxSpot(0,b)[1]-y))[0];if(k!=null)pickSpot(k)}
 function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.why;pad.t=t;if(key!==pad.key){pad.key=key;pad.on=!!g;padNote();if(!g){padDrop();pad.was=[];if(pad.used&&playing())setPause(true)}}
  if(!g)return;
- const B=i=>{const b=g.buttons[i];return!!b&&(b.pressed||b.value>.25)},now=Array.from({length:17},(_,i)=>B(i)),was=pad.was;pad.was=now;
- const hits=now.map((v,i)=>v&&!was[i]);
+ // the triggers count past .3, and again only once they've come back under .2, so a finger resting on one can't flutter
+ const was=pad.was,now=Array.from({length:17},(_,i)=>{const b=g.buttons[i],v=b?b.value||(b.pressed?1:0):0;return i===6||i===7?v>(was[i]?.2:.3):!!b&&(b.pressed||v>.25)}),hits=now.map((v,i)=>v&&!was[i]);pad.was=now;
  if(hits[9]&&!$('hud').hidden&&$('plan').hidden&&!ctl){if(gl)audio();setPause(!paused);return}
- if(!playing()){padDrop();pad.rt=now[7];return}
+ if(!playing()){padDrop();return}
  pad.used=pad.used||now.some(v=>v);const p=P[0];
  if(phase==='replay'||phase==='recap'){if(hits[0]){if(phase==='replay')after();else if(recap.t>.5)endRecap();return}}
- /* Either bumper, held, leans you out on the side your marker is on, from the moment it goes down, and the stick can't change that side: the other way only tucks you in. A quick tap of
-    one switches hands. It's only a tap if it's under PADTAP ms, with the stick left alone, no shot, and no other bumper, so a short lean never switches you (Goldy, Jan 1: "don’t want it to
-    switch me back and forth accidentally", "tapping LB also switches, but holding it doesn’t", "same with RB"). The other choice, opt.pb 1: LB leans left, and RB leans right. Both held,
-    it's the one pressed last. */
- if(!opt.pb){const two=now[4]&&now[5];if((hits[4]||hits[5])&&!pad.lean){pad.lean=S.hd;pad.tap=t}
-  if(pad.lean){if(two||hyp(g.axes[0]||0,g.axes[1]||0)>.25||now[7]||pad.due.length)pad.tap=-1e9;if(!now[4]&&!now[5]){if(t-pad.tap<PADTAP&&!p.out)S.hd=-S.hd;else pad.hold=pad.lean;pad.lean=0}}}
- else{if(hits[4])pad.lean=-1;if(hits[5])pad.lean=1;if(pad.lean&&!now[pad.lean<0?4:5]){pad.hold=pad.lean;pad.lean=now[pad.lean<0?5:4]?-pad.lean:0}}
- const ax=i=>+g.axes[i]||0,x=ax(0),y=ax(1),m=hyp(x,y),u=clamp((m-.15)/.77,0,1);
+ const AX=opt.px?[2,3,0,1]:[0,1,2,3],ax=i=>+g.axes[AX[i]]||0,out=hyp(ax(0),ax(1))>.25,bump=i=>i===4||i===5;let pull=false;
+ /* A button does what it did when it went down until you let it go, even if you switch hands meanwhile. A bumper does two things. Its hold starts at once if it's one that lasts, like a
+    lean, or after PADTAP ms. Its tap is a press under PADTAP ms, with the run stick left alone, no shot, and no other bumper, so a short lean never switches your hands (Goldy, Jan 1:
+    "don’t want it to switch me back and forth accidentally", "tapping LB also switches, but holding it doesn’t", "same with RB").
+    Lean is the side your marker is on, and the stick can't change that: the other way only tucks you in. */
+ const lasts=i=>/^lean/.test(pad.fn[i]),busy=()=>Object.values(pad.fn).includes('shoot')||pad.due.length;let tapped=false;
+ for(let i=0;i<17;i++)if(hits[i]&&i!==9&&i!==16){const k=pad.fn[i]=padDoes(''+i);pad.at[i]=t;pad.tap[i]=bump(i);if(k==='shoot')pull=true;if(lasts(i))pad.leans.push(i);if(!LASTS.has(k)&&!bump(i))padDo(k)}
+ for(const i of[4,5]){if(pad.tap[i]&&(out||busy()||now[9-i]))pad.tap[i]=false;if(now[i]&&pad.fn[i]&&!LASTS.has(pad.fn[i])&&t-pad.at[i]>=PADTAP){padDo(pad.fn[i]);pad.fn[i]='none'}}
+ for(let i=0;i<17;i++)if(!now[i]&&pad.fn[i]){pad.leans=pad.leans.filter(q=>q!==i);pad.fn[i]='';if(pad.tap[i]&&t-pad.at[i]<PADTAP){const k=padDoes(i+'t');if(k==='shoot')pull=true;else if(!LASTS.has(k)){padDo(k);tapped=true}}}
+ const last=pad.leans[pad.leans.length-1],lean=last==null?0:pad.fn[last]==='leanL'?-1:pad.fn[last]==='leanR'?1:S.hd;if(pad.lean&&!lean)pad.hold=tapped?0:pad.lean;else if(lean)pad.hold=0;pad.lean=lean;
+ const x=ax(0),y=ax(1),m=hyp(x,y),u=clamp((m-.15)/.77,0,1);
  if(pad.lean){if(S.m&&S.m.id==='pad')S.m=null;const s=pad.lean,a=Math.abs(x)<.15?0:clamp((Math.abs(x)-.15)/.77,0,1)*Math.sign(x)*s;S.lt={id:'pad',s,h:s,k:1+a,on:a>0?s:0,edge:1e9}}
  else{if(S.lt&&S.lt.id==='pad')S.lt=null;
   // let go of a bumper with the stick still out that way, and you tuck in. You don't run out of cover until the stick comes back or goes another way
   if(pad.hold&&(m<.3||x*pad.hold<m*.5))pad.hold=0;
   if(u>0&&!pad.hold){if(!S.m||S.m.id==='pad'){const h=stickHome(),d=stickR*(.145+.705*u);S.m={id:'pad',ox:h[0],oy:h[1],x:h[0]+x/m*d,y:h[1]+y/m*d,t,far:99,on:true,tr:[]}}}
   else if(S.m&&S.m.id==='pad')S.m=null}
- padTrigger(g,t);
- if(now[6]!==pad.zoom)S.zoom=pad.zoom=now[6];
- if(hits[0])padLow();if(hits[1])S.dive=true;if(hits[2])S.rel=true;if(hits[3]){opt.view3=opt.view3?0:1;save();menu()}if(hits[10])S.peek=!S.peek;if(hits[14])padSpot(-1);if(hits[15])padSpot(1);
+ const F=Object.values(pad.fn),z=F.includes('zoom');padTrigger(F.includes('shoot'),pull,t);if(z!==pad.zoom)S.zoom=pad.zoom=z;
  // slow near the middle, and faster toward the edge
  const rx=ax(2),ry=ax(3),q=hyp(rx,ry),v=clamp((q-.12)/.83,0,1);if(v>0&&S.fly<=0&&!['look','recap','replay'].includes(phase)){const k=PADSPEED*opt.ps*v*(.15+.85*v*v)*dt*S.slow/(S.zoom?ZOOM*.85:1);turn(sign('lookX')*rx/q*k,-sign('lookY')*ry/q*k*.65);S.lookT=0}}
-function padCard(menu){pad.menu=menu;card(back('data-a="'+(menu?'back':'viewok')+'"')+'<h2>Controller</h2><p class="nt padn">'+padSays()+'</p><div class="row"><b>Aim speed</b><label class="msp"><input type="range" id="ps" min="0.2" max="2.5" step="0.1" value="'+opt.ps+'" aria-label="Aim speed"><span>'+opt.ps.toFixed(1)+'</span></label></div>'+seg('pb','Bumpers',[[0,'Hold to lean, tap to switch hands'],[1,'LB leans left, RB leans right']],'one')+seg('pr','Trigger',[[0,'Semi'],[1,'NXL Ramp'],[2,'Full auto']])+'<div class="pads">'+PADS().map(([k,n])=>`<div><kbd>${k}</kbd><span>${n}</span></div>`).join('')+'</div>',menu?'drop':'drop game');$('cardIn').scrollTop=0}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a=pad]');if(b)padCard(!$('menu').hidden)});
+/* The Controller page. Tap what a button does, then pick something else. With Switch with marker on, each button has a Righty and a Lefty (Goldy, Jan 1). */
+const padName=k=>DOES_.find(q=>q[0]===k)[1];
+function padCard(menu=pad.menu,top=0){pad.menu=menu;const cell=(k,n,l)=>`<button data-pb="${k}" data-side="${l}" aria-label="${n}${opt.pw?l?', lefty':', righty':''}">${padName(padDoes(k,!!l))}</button>`;
+ card(back('data-a="'+(menu?'back':'viewok')+'"')+'<h2>Controller</h2><p class="nt padn">'+padSays()+'</p><div class="row"><b>Aim speed</b><label class="msp"><input type="range" id="ps" min="0.2" max="2.5" step="0.1" value="'+opt.ps+'" aria-label="Aim speed"><span>'+opt.ps.toFixed(1)+'</span></label></div>'
+ +seg('pr','Trigger',[[0,'Semi'],[1,'NXL Ramp'],[2,'Full auto']])+[['lookY','Invert look up and down'],['px','Swap sticks'],['pw','Switch with marker']].map(togBtn).join('')+'<p class="nt">'+(opt.pw?'Each button can do one thing righty, and another lefty.':'Each button does the same in both hands.')+'</p>'
+ +'<div class="pmap'+(opt.pw?' two':'')+'">'+(opt.pw?'<div class="ph"><span></span><b>Righty</b><b>Lefty</b></div>':'')+PADS.map(([k,n])=>`<div><span>${n}</span>${cell(k,n,0)}${opt.pw?cell(k,n,1):''}</div>`).join('')+'<div><span>Menu button</span><em>Pause</em></div></div><button class="plain" data-a="padreset">Reset</button>',menu?'drop':'drop game');$('cardIn').scrollTop=top}
+function padPick(k,l){const n=PADS.find(q=>q[0]===k)[1],on=padDoes(k,!!l);pad.top=$('cardIn').scrollTop;card(back('data-a="padback"')+'<h2>'+n+(opt.pw?l?', lefty':', righty':'')+'</h2><div class="ppick">'+DOES_.filter(q=>!/t$/.test(k)||!LASTS.has(q[0])||q[0]==='none').map(([v,m])=>`<button class="li" data-pv="${v}" data-pk="${k}" data-pl="${l}" aria-pressed="${v===on}">${m}</button>`).join('')+'</div>',pad.menu?'drop':'drop game');$('cardIn').scrollTop=0}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a==='pad')padCard(!$('menu').hidden);else if(d.a==='padback')padCard(pad.menu,pad.top);else if(d.a==='padreset'){opt.pm={r:{},l:{}};for(const k of['ps','pr','px','pw'])opt[k]=DEF[k];save();padCard()}
+ else if(d.pb)padPick(d.pb,+d.side);else if(d.pv){const side=+d.pl?'l':'r';
+  // changing righty leaves lefty as it was
+  if(side==='r'&&opt.pw&&!opt.pm.l[d.pk])opt.pm.l[d.pk]=padDoes(d.pk,true);opt.pm[side][d.pk]=d.pv;save();padCard(pad.menu,pad.top)}else if(d.t==='pw')padCard(pad.menu,$('cardIn').scrollTop)});
 $('card').addEventListener('input',e=>{if(e.target.id!=='ps')return;opt.ps=+e.target.value;e.target.nextSibling.textContent=opt.ps.toFixed(1);save()});
-$('card').addEventListener('click',e=>{const b=e.target.closest('[data-k=pb],[data-k=pr]');if(b){const y=$('cardIn').scrollTop;padCard(pad.menu);$('cardIn').scrollTop=y}});
 addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);hush()}});
 
 /* ---------- run ---------- */
