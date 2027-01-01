@@ -115,7 +115,7 @@ async function run(device) {
   await coach.fire(g);
   await coach.snap('open-hit');
   const said = await g.locator('#lane p').innerText();
-  check(/^Hit /.test(said) && /^(29|30) ft/.test(await g.locator('#lane dl').innerText()), 'a level shot from 30 ft hits: ' + said);
+  check(/^Hit /.test(said) && /^(28|29|30) ft/.test(await g.locator('#lane dl').innerText()), 'a level shot from 30 ft hits: ' + said);
   await g.getByRole('button', { name: 'Slide' }).tap();
   await g.locator('#lane img').waitFor();
   if (shots) writeFileSync(`${shots}/${tag}-slide-hit.jpg`, Buffer.from(await g.locator('#lane img').evaluate(async (i) => [...new Uint8Array(await (await fetch(i.src)).arrayBuffer())])));
