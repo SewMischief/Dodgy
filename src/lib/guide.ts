@@ -81,7 +81,7 @@ const BOTH = {
     title: 'Fields › A field',
     about: 'Make a field, walk it, and plan on it. Everything saves on this device by itself; Save or send › Save to Files keeps a copy for good.',
     spots: [
-      { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), Plan (draw lanes, bounces, and breakouts), and Play (the first-person game, on this field; How to play is in its menu). Switch has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
+      { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), Plan (draw lanes, bounces, and breakouts), and Play (the first-person game, on this field; How to play is in its menu). Switch layout has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
       { find: 'btn:Team plans', name: 'Team plans', text: 'In the logo menu, in Plan. Everyone’s plans, the Game plan first, and where you send yours.' },
       { find: '.tp-bar', name: 'Whose plan', text: 'This is a teammate’s plan: who saved it, when, and whether there’s a newer one. Tap it for Team plans.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
@@ -437,11 +437,11 @@ export const SETUP = (SOLO ? {} : {
     'If several staff tracked, use Combine staff logs.',
   ],
   sandbox: [
-    'On Home, tap Field. Then tap the Dodgy logo, Switch, and New field.',
+    'On Home, tap Field. Then tap the Dodgy logo, Switch layout, and New field.',
     'Build: tap or drag bunkers onto the field, then stake each one down.',
     'Walk: look around, and walk the field at player height.',
     'Plan: draw a lane, a bounce, or a breakout.',
-    'Tap the Dodgy logo, then Switch to see every field.',
+    'Tap the Dodgy logo, then Switch layout to see every field.',
   ],
   library: [
     'Tap the Dodgy logo, then App settings and Library.',
