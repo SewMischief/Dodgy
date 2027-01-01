@@ -1,7 +1,7 @@
 // First-person speedball: the whole game, in one scope. It started as its own page, so the parts share their names on purpose.
 // It runs in its own small page (play.html), which PlayGame.tsx shows over the field. kit.ts gives it fields, bunkers, and colors,
 // as copies: nothing here can reach a saved field.
-// In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays.
+// In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays; shooting a lane.
 import * as THREE from 'three';
 import { isBack } from './back';
 import { plant, stride, take } from './gait';
@@ -15,9 +15,10 @@ import { inverted, setInverted, sign } from '../lib/invert';
 import { findRoom, fromPlace, inRoom, loadButtons, mirrored, noChanges, roomFor, saveButtons, toPlace } from './buttons';
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
-import { kind, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, onTaught, onTeach, PHONE, poseOf, TAUGHT, VINYL } from './kit';
+import { kind, LANE, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, onShot, onSlide, onTaught, onTeach, PHONE, poseOf, TAUGHT, VINYL } from './kit';
 import { bodyOf, touches } from './body';
 import { load, loadOwn } from './model';
+import { numbersOf, readShot, sayShot } from '../lanes/read';
 import { choose, otherEnd, parts, takeTurns, within } from './lessons';
 import { KITS } from '../lib/logos';
 import { faded, WEAR_GLSL, wearAt, wearFrom, wearMap, WORN_LOGO, wrapWear } from '../lib/wear';
@@ -47,7 +48,7 @@ const PAINT=[{n:'Rental',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doe
 let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=5&&(o.help===1||o.help===2)?o.help:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!TALLS.includes(opt.tall))opt.tall=72;if(!PAINT[opt.ptype])opt.ptype=1;if(!PAINT[opt.otype])opt.otype=0;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=0;opt.vs=Math.abs(opt.vs);for(const k of['mk1','pl1','mk3','pl3'])opt[k]=clamp(+opt[k]||1,.05,1);/* Once, for what was saved before version 6: third person starts at the view Goldy picked (Jan 1), your own view keeps its Width, and Dot, which everyone had, becomes Cross */if(!(o.v>=6)){for(const k of['vd','vh','vs','vw'])opt[k]=DEF[k];opt.vw1=+o.vw||0;if(opt.xh===1)opt.xh=0}opt.v=6;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4)}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
-const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
+const save=()=>{if(LANE)return;try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
 /* fight: a pro wins a gunfight on volume. They stay out and keep the edge you were on full of paint, only tuck in for paint that would
    hit them, and come right back out (Goldy, Dec 29: "It felt like they weren't trying to shoot more paint than I was").
    "The pro difficulty should be really really skilled", so their aim is more than twice as tight as Semi-pro's (it was 1.1). */
@@ -328,8 +329,8 @@ function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.o
  else {const x=px(p),y=py(p),a=barrel(x,y,p.ez),[X,Y,z]=under(x,y,p.ez,a.yaw,a.pitch);launch(p,a.yaw,a.pitch+a.lift,z,Y-p.vy/60,X-p.vx/60)}}
 // Yours starts on the barrel's line, from where you were at the start of this tick, because that's where the picture has you, and stepBalls moves it on from there.
 // Paint leaves along the barrel and carries the shooter's own running speed, like the real thing. Nothing steers it after that.
-function launch(p,a,b,z,y=py(p),x=px(p)){const pt=p.side?PAINT[opt.otype]:p.ai?AIPAINT:PAINT[opt.ptype],s=p.m.spread*DEG*.45*(1+hyp(p.vx,p.vy)*.03)*pt.sp,v=vel(p)*(1+gauss()*.008);a+=gauss()*s;b+=gauss()*s;const h=Math.cos(b),cx=Math.cos(a)*h,cy=Math.sin(a)*h,cz=Math.sin(b),f=p.ai?1.1:0; // yours starts right under your eye, so a barrel that's through something can't shoot past it
- balls.push({x:x+cx*f,y:y+cy*f,z:z+cz*f,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,oz:z,b:0,off:p.ai?[-Math.sin(a)*bore(p),Math.cos(a)*bore(p)]:null,tr:[x+cx*f,y+cy*f,z+cz*f]});sfx('shot',x,y,p.i)}
+function launch(p,a,b,z,y=py(p),x=px(p)){const pt=p.side?PAINT[opt.otype]:p.ai?AIPAINT:PAINT[opt.ptype],s=(LANE?0:1)*p.m.spread*DEG*.45*(1+hyp(p.vx,p.vy)*.03)*pt.sp,v=vel(p)*(1+(LANE?0:gauss()*.008));a+=gauss()*s;b+=gauss()*s;const h=Math.cos(b),cx=Math.cos(a)*h,cy=Math.sin(a)*h,cz=Math.sin(b),f=p.ai?1.1:0; // yours starts right under your eye, so a barrel that's through something can't shoot past it
+ balls.push({x:x+cx*f,y:y+cy*f,z:z+cz*f,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,oz:z,b:0,off:p.ai?[-Math.sin(a)*bore(p),Math.cos(a)*bore(p)]:null,tr:[x+cx*f,y+cy*f,z+cz*f]});if(LANE)laneFired(balls[balls.length-1]);sfx('shot',x,y,p.i)}
 // Paint breaks when it hits hard. Under about 100 ft per second, a long way out, a lot of it bounces.
 // Fast paint covers most of a foot between checks, so the whole path in between is checked against bunkers, every couple of inches
 function through(x0,y0,z0,x,y,z,skip){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b&&!(skip&&skip.includes(b)))return{b,x:X,y:Y,z:Z}}return null}
@@ -343,13 +344,13 @@ function touched(e,ax,ay,az,b){const x=px(e),y=py(e);if(!Player||hyp(b.x-x,b.y-y
 const BODYFAR=6; // nothing on anyone reaches farther than this from their middle
 const bounces=b=>{const v=hyp(b.vx,b.vy,b.vz);return(v>190?.02:v>130?.05:v>100?.12:.4)*b.bn};
 function stepBalls(dt){const n=6,h=dt/n;for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.tr=[b.x,b.y,b.z];whizz(b);let dead=false;for(let j=0;j<n&&!dead;j++){const v=hyp(b.vx,b.vy,b.vz),k=1-KD*v*h;b.vx*=k;b.vy*=k;b.vz=b.vz*k-G*h;const ax=b.x,ay=b.y,az=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
-  const W=through(ax,ay,az,b.x,b.y,b.z);if(W){b.x=W.x;b.y=W.y;b.z=W.z}
+  const W=through(ax,ay,az,b.x,b.y,b.z);if(W){b.x=W.x;b.y=W.y;b.z=W.z}if(b.fly)laneStep(b,h);
   for(const e of P){if(e.side===b.s||e.out||b.b>1)continue;if(touched(e,ax,ay,az,b)){if(e.safe>0){dead=true;break}
-    if(Math.random()<bounces(b)){b.vx*=-.25;b.vy*=.3;b.b=2;fx.push({k:'txt',x:px(e),y:py(e),t:.9,s:'Bounce!'});sfx('bounce',e.x);break}
-    dead=true;hit(e,b);break}}
-  if(dead)break;const w=W&&W.b;if(w){if(b.b===0&&Math.random()<.05*b.bn){b.b=2;b.vx*=-.3+rnd(.1);b.vy*=-.3+rnd(.1);b.x+=b.vx*h*2;b.y+=b.vy*h*2}else{dead=true;bsplat(w,b);P[b.o].stats.bunk++;sfx('splat',b.x,b.y)}}
-  else if(b.z<=0){dead=true;if(b.b<2)gsplat(b)}
-  else if(b.x<-12||b.x>162||b.y<-12||b.y>132)dead=true}
+    if(!LANE&&Math.random()<bounces(b)){b.vx*=-.25;b.vy*=.3;b.b=2;fx.push({k:'txt',x:px(e),y:py(e),t:.9,s:'Bounce!'});sfx('bounce',e.x);break}
+    dead=true;if(LANE){laneLand(b,'hit',e);sfx('hit',e.x)}else hit(e,b);break}}
+  if(dead)break;const w=W&&W.b;if(w){if(!LANE&&b.b===0&&Math.random()<.05*b.bn){b.b=2;b.vx*=-.3+rnd(.1);b.vy*=-.3+rnd(.1);b.x+=b.vx*h*2;b.y+=b.vy*h*2}else{dead=true;if(LANE)laneLand(b,'bunker');bsplat(w,b);P[b.o].stats.bunk++;sfx('splat',b.x,b.y)}}
+  else if(b.z<=0){dead=true;if(LANE)laneLand(b,'ground');if(b.b<2)gsplat(b)}
+  else if(b.x<-12||b.x>162||b.y<-12||b.y>132){dead=true;if(LANE)laneLand(b,'out')}}
   if(dead)balls.splice(i,1)}}
 function hit(e,b){const w=P[b.o];if(mode==='match'&&e.ai&&e.ai.back&&(e.ai.state==='move'||e.ai.state==='lesson'))e.burnt=(e.burnt||0)+1;w.stats.elims++;w.stats.long=Math.max(w.stats.long,hyp(b.x-b.ox,b.y-b.oy));e.out=true;e.outT=T;e.outAt=matchT;sfx('hit',e.x);if(plog)plog.hit(pointT,e.bid,b.by,b.ox,b.oy,{x:px(e),y:py(e)},b.lk);onElim(e,w)}
 
@@ -672,7 +673,7 @@ const back=at=>`<div class="back"><button ${at}>Back</button></div>`;
 function ask(t,body){$('plan').hidden?card(back('data-a="stay"')+`<h2>${t}</h2>`+body,phase==='done'?'drop game end':'drop game'):card(`<div class="ptop"><h2>${t}</h2><button data-a="stay" aria-label="Close">${ic('close')}</button></div>`+body,'pop')}
 function toMenu(){plog=null;if(play){opt.size=wasSize;save();play=null;watch=false}else if(mode==='match'&&!opt.race&&phase!=='done')keep();drill=brk=false;dress();menu();$('hud').classList.remove('rep');mode='demo';phase='demo';paused=false;$('card').hidden=true;$('hud').hidden=true;$('menu').hidden=false;spawn(true)}
 function say(t,s,d=.9){msgEnd=T+d;const m=$('msg');m.textContent=t||'';if(s){const e=document.createElement('small');e.textContent=s;m.append(e)}}
-function setPause(v){if(v===paused)return;if(phase==='demo'||phase==='done')return;paused=v;clearInput();if(v)pauseCard();else{$('card').hidden=true;for(const a of downs)S.keys[a]=true}}
+function setPause(v){if(LANE){clearInput();return}if(v===paused)return;if(phase==='demo'||phase==='done')return;paused=v;clearInput();if(v)pauseCard();else{$('card').hidden=true;for(const a of downs)S.keys[a]=true}}
 // Pause and its Settings drop down from the logo, like the app's own menu. The logo closes them.
 const scoreLine=()=>[$('sy'),$('so'),$('sc')].filter(e=>!e.parentNode.hidden).map(e=>e.textContent).join(' · ');
 const levelRow=()=>brk&&!opt.bopp?'':seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]))+'<p class="nt">A new pick starts '+(brk?'on your next run':mode==='practice'?'as each player comes back in':play?'when you start it over':'on the next point')+'.</p>';
@@ -717,7 +718,7 @@ function tick(dt){toEye();
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}ride(0);
  tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);hearCalls();
- for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?think(p,dt):human(p));if(gunUp()<1)for(const c of cs)c.fire=false;P.forEach((p,i)=>step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
+ for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?LANE?null:think(p,dt):human(p));if(gunUp()<1)for(const c of cs)if(c)c.fire=false;P.forEach((p,i)=>cs[i]&&step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
@@ -1423,7 +1424,7 @@ function overlay(dt,live){const c=g2,me=P[0];c.setTransform(c.dpr,0,0,c.dpr,0,0)
  if(S.lens>0){S.lens-=dt*.62;c.globalAlpha=clamp(S.lens*1.8,0,1);const m=lens();c.drawImage(m,0,(1-S.lens)*H*.05,W,H*1.06)}
  // who got who, and what teammates are calling out
  if(opt.chat&&phase!=='replay'&&phase!=='recap'&&phase!=='done'){c.font='600 14px '+FF;c.textAlign='left';let y=tall?(Math.min(W,H)>600?86:136):84;for(const n of calls){c.globalAlpha=clamp(n.t*2,0,1);const w=c.measureText(n.w+' ').width,z=c.measureText(n.s).width;c.fillStyle='rgba(14,40,24,.78)';c.beginPath();c.roundRect(10,y-17,w+z+20,25,8);c.fill();c.fillStyle=COL[n.c];c.fillText(n.w,20,y);c.fillStyle='#fff';c.fillText(n.s,20+w,y);y+=30}c.globalAlpha=1}
- if(phase!=='replay'&&phase!=='recap'&&phase!=='done'&&!watch&&!ctl&&!locked())stick(c);if(byMouse&&canLock()&&!locked()&&playing())badge(c,'Click to aim with the mouse',W/2,H*.62,'#fff');map2(dt)}
+ if(phase!=='replay'&&phase!=='recap'&&phase!=='done'&&!watch&&!ctl&&!locked())stick(c);if(byMouse&&canLock()&&!locked()&&playing())badge(c,'Click to aim with the mouse',W/2,H*.62,'#fff');map2(dt);if(LANE)laneOver(c)}
 let lensC=null;function lens(){const key=W+'x'+H+COL[1];if(lensC&&lensC.key===key)return lensC;const k=Math.min(W,H)/390;lensC=canvas(W,H,x=>{const D=[[.46,.4,74],[.55,.52,52],[.36,.5,34],[.6,.3,28],[.42,.66,24],[.68,.6,18],[.28,.34,15],[.5,.16,13],[.74,.4,10],[.33,.76,11]],at=q=>[q[0]*W+(q[0]-.5)*60,q[1]*H,q[2]*k];x.fillStyle=COL[1];x.lineCap='round';x.strokeStyle=COL[1];
  for(const q of D){const[X,Y,r]=at(q);x.beginPath();for(let i=0;i<=40;i++){const a=i/40*TAU,z=r*(1+.09*Math.sin(a*3+X)+.06*Math.sin(a*7+Y));x.lineTo(X+Math.cos(a)*z,Y+Math.sin(a)*z)}x.fill();if(q[2]>16){x.lineWidth=r*.24;for(const[o,l]of[[-.35,1.5],[.25,2.1]]){x.beginPath();x.moveTo(X+o*r,Y+r*.5);x.lineTo(X+o*r,Y+r*l);x.stroke();x.beginPath();x.arc(X+o*r,Y+r*l,r*.17,0,TAU);x.fill()}}}
  x.fillStyle='rgba(255,255,255,.5)';for(const q of D){const[X,Y,r]=at(q);x.beginPath();x.ellipse(X-r*.32,Y-r*.42,r*.3,r*.13,-.5,0,TAU);x.fill()}});lensC.key=key;return lensC}
@@ -1709,7 +1710,7 @@ async function people(){await load();const p=await import('./players'),R=p.rest,
  once(()=>{if(opt.lit){litMake();litM.visible=true;if(opt.wall)wallMake();gl.render(scene,cam);litM.visible=false;if(wall3)wall3.group.visible=false}});
  await loadOwn();buildHand();once(()=>{bothWays(hand.who,()=>{hand.pod.visible=true});hand.see=[.5,1];hand.tube.visible=true;drawOwn()})}
 function boot(){const cover=$('load'),fail=t=>{cover.textContent=t;document.body.append(cover);onOpen(false)};try{init3()}catch(e){return fail('This browser can’t draw 3D here.')}
- loadLayout(0);menu();spawn(true);resize();draw(0,1);cover.remove();requestAnimationFrame(frame);onOpen(true);people().catch(()=>fail('The game didn’t load.'))}
+ loadLayout(0);menu();spawn(true);resize();draw(0,1);if(!LANE)cover.remove();requestAnimationFrame(frame);onOpen(true);people().then(()=>{if(LANE)laneStart()}).catch(()=>fail('The game didn’t load.'))}
 // Closing the game hands the phone its graphics memory back right away, before the 3D field opens again.
 function leave(to){save();stopTilt();hush();if(gl){const g=gl;gl=null;g.dispose();g.forceContextLoss()}onLeave(to)}
 const font=document.fonts?Promise.race([Promise.all(['800 100px '+FF,'600 14px '+FF].map(q=>document.fonts.load(q))),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}):Promise.resolve();
@@ -1932,3 +1933,65 @@ onTaught((key,{run,spot},go)=>{if(run)opt.run[key]=run;else delete opt.run[key];
  opt[boxKey()]=spot;save();
  if(go==='watch'){play={...fromReady(['break','Your breakouts',[],[]]),teach:true};startPlay(true)}else if(go==='match'){if(!$('plan').hidden)closePlans();else toMenu();opt.mode='match';startMatch()}else if(!$('menu').hidden)menu();else{$('card').hidden=true;openPlans()}});
 addEventListener('resize',()=>planDraw());
+/* ---------- Shooting a lane (Goldy, Dec 31): Plan and Walk open the game as one player, with opps who stand still, so you see a shot the way that player does. ----------
+   Same controls and the same paint as the rest of the game, but every shot flies true: no spread, no bounces, and 290 fps, which is what Plan's own lanes use. It works on a copy
+   of the field (LANE), and only tells the app about a shot you save or a slide you keep. src/lanes has the words, the numbers, and the slide. */
+const SHOTS=[],LANEUI={};let laneOn=false,laneBusy=false,lanePic=null;
+// Nobody placed on this layout: five opps behind bunkers, each a step or so out past theirs, where you have a shot
+function laneOpps(me,back){const Q=fromReady(['sit','',[],[[50,98],[46,18],[30,92],[24,24],[22,60]]]).team[1],L=[];for(const q of Q){if(q.out)continue;const x=back?150-q.at[0]:q.at[0],y0=q.at[1];let at=[x,y0];
+ for(let d=0;d<9;d+=.5){const y=[y0+d,y0-d].find(y=>laneFree(x,y)&&hyp(x-me[0],y-me[1])<115&&laneSees(me,[x,y]));if(y!==undefined){at=[x,y];break}}L.push({x:at[0],y:at[1],low:false})}return L}
+const laneFree=(x,y)=>x>2&&x<148&&y>2&&y<118&&!B.some(b=>hyp(b.x-x,b.y-y)<b.r+1.2&&(pip(b.p,x,y)||near(b.p,x,y)[0]<1.05));
+// A lane drawn to a bunker is for whoever plays it, and nobody stands inside one: the closest spot beside or behind it that you can see, or just the closest
+const laneIn=(x,y)=>[[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].some(([a,b])=>solid(x+a,y+b,.3,1)||solid(x+a,y+b,2.5));
+function laneBeside(m,o){if(!laneIn(o.x,o.y))return o;const a=Math.atan2(o.y-m[1],o.x-m[0]);let best=null,any=null,bd=1e9,ad=1e9;
+ for(let r=.5;r<=14;r+=.5)for(let i=0;i<24;i++){const t=a+i*TAU/24,x=o.x+Math.cos(t)*r,y=o.y+Math.sin(t)*r,d=r*(1+2*Math.max(0,-Math.cos(t-a)));if(d>=bd||!laneFree(x,y))continue;if(d<ad){ad=d;any=[x,y]}if(laneSees(m,[x,y],o.low)){bd=d;best=[x,y]}}
+ const q=best||any;return q?{...o,x:q[0],y:q[1]}:o}
+// could you lean out at m, either way, and see that spot's chest?
+function laneSees(m,e,low){const a=Math.atan2(e[1]-m[1],e[0]-m[0]);for(const l of[1.8,-1.8,2.6,-2.6]){const x=m[0]-Math.sin(a)*l,y=m[1]+Math.cos(a)*l;if(!solid(x,y,.3,1)&&!through(x,y,5.2,e[0]-Math.cos(a)*1.2,e[1]-Math.sin(a)*1.2,low?2.6:4.2))return true}return false}
+function laneStart(){const back=Math.abs(LANE.look)>90,tuck=LANE.here&&laneFree(LANE.x,LANE.y)?null:hideNear(back?1:0,LANE.x,LANE.y,4),at=tuck?[tuck.x,tuck.y]:[clamp(LANE.x,1,149),clamp(LANE.y,1,119)],opps=LANE.opps.length?LANE.opps.map(o=>laneBeside(at,o)):laneOpps(at,back);
+ Object.assign(opt,{view3:0,size:5,fps:290,ptype:1,marker:'electro',help:0,tilt:false,lit:0,wall:0,marks:true,mode:'practice'});if(opt.xh===3)opt.xh=1;
+ menu();BT={...BT,gone:{...BT.gone,vb:true,bD:true,bR:true,bL:false}};const spot=(x,y)=>({at:[x,y],out:false,steps:[],does:'still'});play={name:'',kind:'prac',layout:layoutKey,clock:180,goal:'out',you:[0,0],runs:0,wins:0,team:[[spot(...at)],opps.map(o=>spot(o.x,o.y))]};
+ watch=drill=brk=false;spawnPlay();const me=P[0];for(const p of P)if(p.side){const o=opps[+p.nick.slice(1)-1];[p.x,p.y]=[p.x0,p.y0]=[o.x,o.y];laneStand(p,o.low);p.lx=p.ly=p.tx=p.ty=0;p.a=Math.atan2(me.y-p.y,me.x-p.x)}
+ const h=LANE.barrel;if(h||LANE.here)laneStand(me,!!h&&Math.abs(h-tallAt(me,MZ,1,0))<Math.abs(h-tallAt(me,MZ,0)));
+ // You start out looking along the lane, or the way you were looking in 3D. After that only you turn.
+ view.yaw=me.a=LANE.look*DEG;view.pitch=0;me.m.hop=me.hop=1e9;balls=[];fx.length=0;mode='practice';phase='live';phT=pointT=1;paused=false;acc=0;say('');document.body.classList.add('lane');$('menu').hidden=$('card').hidden=$('plan').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');
+ laneMake();laneOn=true;resize();laneUI();$('load')?.remove()}
+function laneStand(p,low){p.low=low;p.auto=p.prone=false;p.tuck=null;p.st=p.rest=+low;p.lift=p.liftTo=p.sunk=0;p.ez=tallAt(p,CE)}
+function laneMake(){const el=document.createElement('div');el.id='lane';el.innerHTML=`<button data-n="back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
+ <div data-n="box"><dl data-n="nums" hidden></dl><p data-n="say" aria-live="polite"></p><div data-n="acts" hidden>${LANE.save?'<button data-n="save">Save lane</button>':''}<button data-n="slide">Slide</button></div></div>
+ <div data-n="sheet" hidden><img data-n="pic" alt="The slide for this shot"><div><button data-n="keep">Add to slides</button><button data-n="close">Close</button></div></div>`;
+ document.body.append(el);for(const e of el.querySelectorAll('[data-n]'))LANEUI[e.dataset.n]=e;const on=(n,f)=>LANEUI[n]?.addEventListener('click',()=>{audio();f()});
+ on('back',()=>leave());on('save',laneSave);on('slide',laneSlide);on('close',laneClose);on('keep',()=>{onSlide(lanePic);LANEUI.keep.disabled=true;LANEUI.keep.textContent='Added to slides'})}
+function laneUI(){const s=SHOTS[0],U=LANEUI;U.nums.hidden=U.acts.hidden=!s;U.say.textContent=s?sayShot(s):LANE.name+'. '+(!bunkerBy(P[0])?'Aim, and shoot.':(byMouse?'Lean out':'Hold beside the Run stick to lean out')+'. Then aim, and shoot.');
+ if(s){U.nums.innerHTML=numbersOf(s).map(([a,b])=>`<div><dd>${a}</dd><dt>${b}</dt></div>`).join('');if(U.save){U.save.textContent=s.saved?'Saved':'Save lane';U.save.disabled=!!s.saved}}}
+function laneSave(){const s=SHOTS[0];if(!s||s.saved)return;s.saved=true;const[x,y,z]=s.path[0];onShot({from:[x,y,z],to:s.at.slice(0,3),up:s.up/DEG});laneUI()}
+
+// Who a shot is for: the opp closest to its line. Hitting somebody else makes it theirs.
+const laneBody=e=>e&&{x:px(e),y:py(e),top:topOf(e),low:e.st>0};
+function laneFired(b){if(!laneOn||b.s)return;const p=P[0],h=hyp(b.vx,b.vy),ux=b.vx/h,uy=b.vy/h;let who=null,m=1e9;for(const q of P){if(!q.side)continue;const dx=px(q)-b.ox,dy=py(q)-b.oy,s=dx*ux+dy*uy,l=Math.abs(dy*ux-dx*uy);if(s>3&&l<Math.max(5,s*.09)&&l/s<m){m=l/s;who=q}}
+ b.fly={path:[[b.ox,b.oy,b.oz,hyp(b.vx,b.vy,b.vz),0]],ux,uy,up:Math.atan2(b.vz,h),eye:null,pitch:view.pitch,yaw:view.yaw,hand:handOf(p),who,t:0}}
+// The picture a shot goes off in says where you looked from, whatever the camera does around the marker
+const laneEye=f=>f.eye=f.eye||[cam.position.x,cam.position.z,cam.position.y];
+const laneStep=(b,h)=>void b.fly.path.push([b.x,b.y,b.z,hyp(b.vx,b.vy,b.vz),b.fly.t+=h]);
+function laneLand(b,end,e){const f=b.fly;if(!f)return;b.fly=null;laneEye(f);const[X,Y]=f.path[0],s={...readShot(f,end,laneBody(e||f.who)),yaw:f.yaw,hand:f.hand,born:T};
+ s.tube=laneTube(s.path,X,Y);scene.add(s.tube);SHOTS.unshift(s);while(SHOTS.length>3){const t=SHOTS.pop().tube;scene.remove(t);t.geometry.dispose();t.material.dispose()}SHOTS.forEach((q,i)=>q.tube.material.opacity=[.95,.4,.18][i]);laneUI()}
+// The flight as a real line on the field, so bunkers hide it. It's thicker farther out, to look the same all the way.
+function laneTube(path,X,Y){const L=path.filter(q=>hyp(q[0]-X,q[1]-Y)>TIP+.6);if(L.length<2)L.splice(0,L.length,path[0],path[path.length-1]);const n=Math.max(1,Math.floor(L.length/46)),Q=L.filter((q,i)=>i%n===0);if(Q[Q.length-1]!==L[L.length-1])Q.push(L[L.length-1]);
+ const c=new THREE.CatmullRomCurve3(Q.map(q=>new THREE.Vector3(q[0],q[2],q[1]))),N=Q.length*2,g=new THREE.TubeGeometry(c,N,1,6),a=g.attributes.position,v=new THREE.Vector3(),o=new THREE.Vector3();
+ for(let i=0;i<=N;i++){c.getPointAt(i/N,o);const r=clamp(hyp(o.x-X,o.z-Y)*.0032,.012,.3);for(let j=0;j<7;j++){const k=i*7+j;v.fromBufferAttribute(a,k).sub(o).multiplyScalar(r).add(o);a.setXYZ(k,v.x,v.y,v.z)}}
+ const t=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffd83a',transparent:true,depthWrite:false,toneMapped:false}));t.frustumCulled=false;return t}
+// Where the last shot got to, with how it went for the first 3 seconds
+function laneOver(c){for(const b of balls)if(b.fly)laneEye(b.fly);const s=SHOTS[0];if(!s||laneBusy)return;const[x,y,z]=s.at,q=toScreen(x,y,z);if(!q||q[0]<0||q[0]>W||q[1]<0||q[1]>H||through(cam.position.x,cam.position.z,cam.position.y,x-s.ux*.5,y-s.uy*.5,z+.1))return;
+ c.beginPath();c.arc(q[0],q[1],4.5,0,TAU);c.fillStyle='#ffd83a';c.fill();c.lineWidth=2;c.strokeStyle=INK;c.stroke();if(T-s.born<3)badge(c,s.word,q[0]+s.word.length*5+34,q[1]+5,'#fff')}
+
+/* The slide. It draws the field again from your eye at that shot, once with your marker up, and once closer. */
+function lanePhoto(s,w,h,fov,gun){const c=document.createElement('canvas');c.width=w;c.height=h;const me=P[0],was=[W,H,tall,me.lastFire,kick,hs,lined,upK,me.tk,zoomK,opt.vw1];laneBusy=true;opt.vw1=0;
+ for(const q of SHOTS)q.tube.visible=gun&&q===s;gl.setPixelRatio(1);gl.setSize(w,h,false);W=w;H=h;tall=false;cam.clearViewOffset();cam.aspect=w/h;cam.fov=fov;cam.position.set(s.eye[0],s.eye[2],s.eye[1]);cam.rotation.set(s.pitch,-s.yaw-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();balls3.count=0;
+ gl.clear();gl.render(scene,cam);if(gun){me.lastFire=T-.1;me.tk=zoomK=0;hs=s.hand;handC.aspect=w/h;drawHand(me,0);drawOwn()}c.getContext('2d').drawImage(gl.domElement,0,0,w,h);const hit=toScreen(...s.at);
+ [W,H,tall,me.lastFire,kick,hs,lined,upK,me.tk,zoomK,opt.vw1]=was;for(const q of SHOTS)q.tube.visible=true;laneBusy=false;return{pic:c,hit}}
+async function laneSlide(){const s=SHOTS[0];if(!s||lanePic)return;const{laneSlide:make,VIEW,CLOSE_SIZE}=await import('../lanes/slide');
+ // close enough to show the spot, the crosshair, and most of whoever it's for
+ const half=Math.max(s.dist*Math.tan(1.5*DEG),s.who?4:3,Math.abs(s.under)/12*1.35+.8),near=2*Math.atan(half/Math.max(1,s.dist))/DEG,view3=lanePhoto(s,VIEW.w,VIEW.h,58,true),close=near<32?{...lanePhoto(s,CLOSE_SIZE,CLOSE_SIZE,near,false),times:Math.tan(29*DEG)/Math.tan(near*DEG/2)}:undefined;resize();draw(0,1);
+ const pic=make({title:LANE.name,field:layoutName,view:view3,close,shot:s,ours:[],opps:P.filter(p=>p.side).map(p=>[px(p),py(p)]),bunkers:B.filter(b=>b.type!=='start').map(b=>({outline:b.p,color:b.col[0],heightAt:(x,y)=>hyp(x-b.x,y-b.y)<b.r&&pip(b.p,x,y)?hAt(b,x,y):0}))});
+ pic.toBlob(b=>{if(!b)return;lanePic=b;LANEUI.pic.src=URL.createObjectURL(b);LANEUI.keep.disabled=false;LANEUI.keep.textContent='Add to slides';LANEUI.sheet.hidden=false;paused=true;clearInput()},'image/jpeg',.88)}
+function laneClose(){URL.revokeObjectURL(LANEUI.pic.src);lanePic=null;LANEUI.sheet.hidden=true;paused=false;acc=0;still3=0}

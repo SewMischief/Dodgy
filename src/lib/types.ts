@@ -104,6 +104,8 @@ export interface Mark {
   heights?: number[];
   /** Points (by index) whose height was set with a slider: they keep it when the line is moved. */
   hand?: number[];
+  /** A lane shot the high way, over something: the other aim that reaches the same spot. */
+  lob?: true;
   name?: string;
   /** Set (Goldy, Dec 20): locked in place, its points can't be dragged until it's unlocked. */
   locked?: boolean;
