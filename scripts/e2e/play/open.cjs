@@ -13,10 +13,10 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 // What a check uses to aim at someone, since the game itself never does: where your barrel points and its line starts, where to look to hit them, drop and leading included, and where
 // a shot would land.
 const TOOLS = `
-const aimOf=(p=P[0])=>{const a=aimAt(p.ez,view.pitch);return[view.yaw,a.pitch+a.lift]},bareline=p=>under(px(p),py(p),p.ez,view.yaw,aimAt(p.ez,view.pitch).pitch);
-function lookFor(p,up){let a=-1.15,b=1.1;for(let i=0;i<40;i++){const m=(a+b)/2,q=aimAt(p.ez,m);q.pitch+q.lift>up?b=m:a=m}return(a+b)/2}
-function toHit(p,e){const dx=px(e)-px(p),dy=py(e)-py(p),d=Math.max(2,hyp(dx,dy));return{d,yaw:Math.atan2(dy,dx),pitch:lookFor(p,Math.atan2(topOf(e)*.64-p.ez+OVER,d)),...lay(p,e)}}
-function lay(p,e){const x=px(p),y=py(p);let tx=px(e),ty=py(e),d=hyp(tx-x,ty-y);for(let i=0;i<3;i++){const t=flight(d,vel(p));tx=px(e)+e.vx*t;ty=py(e)+e.vy*t;d=Math.max(2,hyp(tx-x,ty-y))}const a=Math.atan2(ty-y,tx-x);return{ay:a-(p.vy*Math.cos(a)-p.vx*Math.sin(a))/vel(p),ap:lookFor(p,Math.atan2(topOf(e)*.62-p.ez+OVER+drop(d,vel(p)),d))}}
+const aimOf=(p=P[0])=>{const a=barrel(px(p),py(p),p.ez);return[a.yaw,a.pitch+a.lift]},bareline=p=>{const a=barrel(px(p),py(p),p.ez);return under(px(p),py(p),p.ez,a.yaw,a.pitch)};
+function lookFor(p,up,yaw=view.yaw){const was=[view.yaw,view.pitch],at=v=>{view.yaw=yaw;view.pitch=v;const a=barrel(px(p),py(p),p.ez);return a.pitch+a.lift-up},flat=!third()||eyeOn;let best=0,m=9;if(flat)best=up-tipUp();else{for(let v=-1.1,l=at(v);v<1;v+=.01){const n=at(v+.01);let a=v,b=v+.01;if(l*n<0)for(let i=0;i<14;i++){const c=(a+b)/2;at(c)*l>0?a=c:b=c}const k=Math.abs(at(b));if(k<m-1e-5){m=k;best=b}l=n}}view.yaw=was[0];view.pitch=was[1];return best}
+function toHit(p,e){const dx=px(e)-px(p),dy=py(e)-py(p),d=Math.max(2,hyp(dx,dy));return{d,yaw:Math.atan2(dy,dx),pitch:lookFor(p,Math.atan2(topOf(e)*.64-p.ez+bore0(),d),Math.atan2(dy,dx)),...leadTo(p,e)}}
+function leadTo(p,e){const x=px(p),y=py(p);let tx=px(e),ty=py(e),d=hyp(tx-x,ty-y);for(let i=0;i<3;i++){const t=flight(d,vel(p));tx=px(e)+e.vx*t;ty=py(e)+e.vy*t;d=Math.max(2,hyp(tx-x,ty-y))}const a=Math.atan2(ty-y,tx-x);return{ay:a-(p.vy*Math.cos(a)-p.vx*Math.sin(a))/vel(p),ap:lookFor(p,Math.atan2(topOf(e)*.62-p.ez+bore0()+drop(d,vel(p)),d),a)}}
 function landing(p){const[a,b]=aimOf(),V=vel(p),c=Math.cos(b),[X,Y,Z]=bareline(p),h=1/720;let x=X,y=Y,z=Z,vx=Math.cos(a)*c*V+p.vx,vy=Math.sin(a)*c*V+p.vy,vz=Math.sin(b)*V,t=0,d=0;
  for(let i=0;i<7200;i++){const k=1-KD*hyp(vx,vy,vz)*h,ax=x,ay=y,az=z;vx*=k;vy*=k;vz=vz*k-G*h;x+=vx*h;y+=vy*h;z+=vz*h;t+=h;const w=az>16?null:through(ax,ay,az,x,y,z);if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return{x,y,z:0,d,k:'turf'};
   for(const e of P)if(e.side&&!e.out&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return{x,y,z,d,k:'opp',e};if(w)return{x,y,z,d,k:'bunker'}}return{x,y,z,d,k:'none'}}
