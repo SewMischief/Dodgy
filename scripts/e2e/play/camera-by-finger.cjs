@@ -33,8 +33,8 @@ async function device(browser, w, h) {
     await page.evaluate('draw(0,1);draw(0,1)');
     await page.screenshot({ path: `${shots}/${n}-${w}x${h}.png` });
   };
-  const cx = w > h ? w * 0.3 : w / 2; // clear of the sliders, which are beside you sideways
-  const cy = h * 0.65;
+  const cx = w > h ? w * 0.3 : w / 2; // clear of the sliders, which are beside you sideways, and under you upright
+  const cy = h * (w > h ? 0.65 : 0.25);
   const pinch = (from, to) => move([[cx - from, cy], [cx + from, cy]], [[cx - to, cy], [cx + to, cy]]);
 
   await page.open();
@@ -48,7 +48,7 @@ async function device(browser, w, h) {
     await page.tap('#nav [data-a=view]');
   }
   check(await page.evaluate(`paused&&!$('card').hidden&&$('card').classList.contains('cam')&&document.querySelectorAll('#card input').length===3`), `${name}: View opens it, paused, with Width, Marker, and Player for first person`);
-  const fits = `(()=>{const c=$('cardIn'),r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H&&(r.bottom<H/2-20||r.left>W/2+22)&&c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&[...c.querySelectorAll('.sl')].every(l=>l.querySelector('input').getBoundingClientRect().height>=(W<H&&H<=620?30.5:39.5)&&[...l.children].every(e=>e.scrollWidth<=e.clientWidth+1))})()`;
+  const fits = `(()=>{const c=$('cardIn'),r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H&&(r.top>H*crossY()+20||r.left>W/2+22)&&c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&[...c.querySelectorAll('.sl')].every(l=>l.querySelector('input').getBoundingClientRect().height>=(W<H&&H<=620?32.5:39.5)&&[...l.children].every(e=>e.scrollWidth<=e.clientWidth+1))})()`;
   // what a slider says, and that its thumb is there too
   const says = (k) => page.evaluate(`(r=>Math.abs(r.value-setAt('${k}'))<=r.step/2+.001?r.nextSibling.textContent:'thumb at '+r.value)(document.querySelector('#card [data-r=${k}]'))`);
   // drag a slider's thumb from where it is to a spot along it, 0 to 1
@@ -79,16 +79,16 @@ async function device(browser, w, h) {
   check(same(a, await v()), `${name}: first person, one finger does nothing`);
   await pinch(130, 90);
   let b = await v();
-  check(b.vw > 5 && same(a, b, 'vw'), `${name}: first person, pinching sees wider: ${b.vw}`);
+  check(b.vw1 > 5 && same(a, b, 'vw1'), `${name}: first person, pinching sees wider, and leaves third person alone: ${b.vw1}`);
   const fov = await page.evaluate('setCam(0,1),cam.fov-fovs()');
-  check(Math.abs(fov - b.vw) < 0.01, `${name}: and the camera shows it`);
-  check((await says('vw')) === `+${Math.round(b.vw)}`, `${name}: its slider follows: ${await says('vw')}`);
+  check(Math.abs(fov - b.vw1) < 0.01, `${name}: and the camera shows it`);
+  check((await says('vw1')) === `+${Math.round(b.vw1)}`, `${name}: its slider follows: ${await says('vw1')}`);
   await shot('first');
   await pinch(40, 160);
-  check((await v()).vw === -20, `${name}: spreading all the way stops at the narrowest`);
+  check((await v()).vw1 === -20, `${name}: spreading all the way stops at the narrowest`);
   await page.tap('#card [data-a=viewreset]');
   b = await v();
-  check(b.vw === 0 && b.mk1 === 1 && b.pl1 === 1, `${name}: Reset`);
+  check(b.vw1 === 0 && b.mk1 === 1 && b.pl1 === 1, `${name}: Reset`);
 
   // Third person
   await page.tap('#card [data-k=view3][data-v="1"]');
@@ -183,7 +183,7 @@ async function device(browser, w, h) {
   check(same(b, await v()), `${name}: the finger left after a pinch does nothing`);
   // starting on the bar does nothing either
   const bar = await page.locator('#card .cv').boundingBox();
-  await move([[bar.x + 5, bar.y + 5]], [[bar.x + 5, bar.y + 120]]);
+  await move([[bar.x + 5, bar.y + 5]], [[bar.x + 5, bar.y - 120]]);
   check(same(b, await v()), `${name}: a drag that starts on the bar does nothing`);
   // a mouse wheel, for a computer
   await page.mouse.move(cx, cy);
