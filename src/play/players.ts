@@ -80,8 +80,8 @@ if(hit.a!=0.){vec3 d=vRest*vec3(1.,1.,hit.a)-vec3(1.05,4.18,-.12);if(abs(d.x)<.4
 q=min(min(q,length((d.yz-vec2(clamp(d.y,-.33,0.),-.09))*vec2(.6,1.))-.018),min(length(d.yz-vec2(.2,.27))-.03,min(length(d.yz-vec2(.3,-.12))-.022,length(d.yz-vec2(-.12,-.3))-.026)));float s=smoothstep(.012,-.012,q);diffuseColor.rgb=mix(diffuseColor.rgb,hit.rgb,s*.94);orm.g=mix(orm.g,.2,s);}}`;
 // Play's shade is very blue, which turns black cloth navy: take most of that color out of the light on players, like a camera would
 const CALM = ['irradiance', 'iblIrradiance', 'radiance'].map((v) => `${v}=mix(vec3(dot(${v},vec3(.2126,.7152,.0722))),${v},.35);`).join('') + '\n#include <lights_fragment_end>';
-// cloth is too rough to mirror the sky, so it's looked up once there instead of twice
-const SKY = 'iblIrradiance+=getIBLIrradiance(geometryNormal);if(material.roughness>.8)radiance+=iblIrradiance*RECIPROCAL_PI;else radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);';
+// cloth is too rough to mirror the sky, so it's looked up once there instead of twice. A see-through marker hardly shows it, so that goes too, fading out on the way to 70% or it would flicker as the marker comes up
+const SKY = 'iblIrradiance+=getIBLIrradiance(geometryNormal);vec3 dull=iblIrradiance*RECIPROCAL_PI;if(material.roughness>.8||opacity<=.7)radiance+=dull;else radiance+=mix(dull,getIBLRadiance(geometryViewDir,geometryNormal,material.roughness),min(1.,opacity/.3-.7/.3));';
 // folds and gear shade each other from the sun too, which the game has no shadows for
 const SHADE = THREE.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'orm.r') + '\nreflectedLight.directSpecular*=ambientOcclusion;reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.6);';
 // Less work for the same look: the joints go in as numbers, not as a picture to look them up in (no point follows more than three), and every picture shares one set of places
@@ -90,12 +90,15 @@ const BEND = { skinning_pars_vertex: 'uniform mat4 bindMatrixInverse,joints[16];
 const PLACES = 'varying vec2 vMapUv;\n#define vNormalMapUv vMapUv\n#define vAoMapUv vMapUv\n';
 // teammates and opponents each get their own skin and headwrap; you keep the first
 const SKIN = [[1, 1, 1], [.5, .4, .35], [.86, .78, .72], [.3, .23, .2], [1.04, .98, .95]], WRAP = [[1, 1, 1], [.07, .07, .08], [1.15, 1.2, 1.3], [.5, .52, .56], [.75, .7, .12]];
+/** Which of a player to draw: 0 all of them, 1 just the marker, 2 all but the marker. */
+export const PART = { value: 0 };
 function wear(base: Look, dyed: boolean, kit: string, who: number, tag: THREE.Texture, hit = new THREE.Vector4(), joints?: { value: unknown }) {
-  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(dyed ? kit : '#fff') }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit }, ...(joints && { joints }) };
+  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(dyed ? kit : '#fff') }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit }, part: PART, ...(joints && { joints }) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, own);
-    s.vertexShader = 'attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
+    s.vertexShader = 'uniform float part;attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
     for (const [k, v] of Object.entries(BEND)) s.vertexShader = s.vertexShader.replace(`#include <${k}>`, `#ifdef USE_SKINNING\n${v}\n#endif`);
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n#ifdef USE_SKINNING\nif(part!=0.&&(part==1.)!=(skinIndex.x==${B.gun}.))gl_Position=vec4(2.,2.,2.,1.);\n#endif`);
     s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <clipping_planes_fragment>', 'if(opacity<0.){gl_FragColor=vec4(0.);return;}') // depth only: skip the rest
      .replace('#include <map_fragment>', '#include <map_fragment>\n' + DYE + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE).replace('#include <opaque_fragment>', 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);') // so your own marker can turn see-through on the same shader
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*orm.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*orm.b;');
@@ -197,7 +200,8 @@ export function pod() {
   g.computeBoundingBox(); g.boundingBox!.getCenter(mid);
   for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).sub(mid); if (a.lengthSq() > far.lengthSq() && a.y > 0) far.copy(a); }
   g.translate(-mid.x, -mid.y, -mid.z); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(far.normalize(), new THREE.Vector3(0, 1, 0)));
-  // it has joints that never move, only so it can share the players' shader
+  // it has joints that never move, only so it can share the players' shader. It counts as part of the marker, for PART
+  const joint = g.getAttribute('skinIndex'); for (let i = 0; i < joint.count; i++) joint.setX(i, B.gun);
   const still = new THREE.Skeleton(REST.map(() => new THREE.Bone()), REST.map(() => new THREE.Matrix4())), m = new THREE.SkinnedMesh(g, wear(looks[worn()]!, false, '#fff', 0, label('A', '', ''), undefined, { get value() { return still.boneMatrices; } }));
   m.bindMode = THREE.DetachedBindMode; // its joints stay put, so it has to go where it's placed
   m.bind(still, new THREE.Matrix4()); m.frustumCulled = false;
