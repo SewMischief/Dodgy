@@ -63,7 +63,9 @@ export function readShot(f: Flown, end: End, who?: Body): Reading {
     const k = (far - along(a[0], a[1])) / (along(b[0], b[1]) - along(a[0], a[1]) || 1);
     at = a.map((v, j) => v + (b[j] - v) * k) as PathPoint;
     const side = (at[1] - who.y) * f.ux - (at[0] - who.x) * f.uy;
-    word = Math.abs(side) > WIDE ? (side > 0 ? 'Right' : 'Left') : at[2] > who.top ? 'High' : 'Low';
+    // Over them, or past one side. Paint only counts on what you see of them, so it can also slip by an arm or between the legs.
+    const over = at[2] > who.top;
+    word = Math.abs(side) > (over ? WIDE : 0.25) ? (side > 0 ? 'Right' : 'Left') : over || at[2] > who.top / 2 ? 'High' : 'Low';
   }
   const dist = along(at[0], at[1]);
   const line = f.path[0][2] + Math.tan(f.up) * dist;

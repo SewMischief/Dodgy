@@ -10,7 +10,7 @@ const r={backRunsPerPoint:+(c.back/c.pts).toFixed(1),shareThatShot:+(c.backShot/
 const must = "if(r.shareThatShot<.85)throw Error('back runs without a shot '+JSON.stringify(r));";
 // shot twice on the way, a player sprints and dives in, and shoots on the way again once they've made it
 const burnt = `(()=>{opt.mode='match';opt.size=5;opt.div=3;loadLayout(0);const o={runs:0,shots:0,dives:0,hit:0,back:0,secs:[0,0],n:[0,0]},spots=[[11,60],[12,35],[12,82],[32,50]];
-for(const u of[2,0])for(const s of[0,1])for(const q of spots)for(let r=0;r<4;r++){startMatch();while(phase!=='live')tick(1/60);const p=mk(s,brain(3,'back'),1,60+r*2-3),o0=mk(1-s,null,0,60);o0.safe=1e9;P=[o0,p];P.forEach((z,i)=>{z.i=z.bid=i;z.eyes=[];kit(z,MARK.electro)});TM=[[],[]];balls=[];pointT=1;p.burnt=u;
+for(const u of[2,0])for(const s of[0,1])for(const q of spots)for(let r=0;r<4;r++){startMatch();while(phase!=='live')tick(1/60);const p=mk(s,brain(3,'back'),1,60+r*2-3),o0=mk(1-s,null,0,60);o0.safe=1e9;P=[o0,p];P.forEach((z,i)=>{z.i=z.bid=i;z.eyes=[];kit(z,MARK.electro)});balls=[];pointT=1;p.burnt=u;
  const b=B.find(b=>hyp(b.x-(s?150-q[0]:q[0]),b.y-q[1])<2.5),n=coverPos(b,{x:s?12:138,y:60},1)||coverPos(b,{x:s?12:138,y:60},-1);p.ai.next=n;planT=-1;plan(p,null);if(!p.ai.back&&p.ai.state!=='lane')throw Error('not a back run '+q);let i=0,d=false;while((p.ai.state==='move'||p.ai.state==='lane'||p.ai.state==='think')&&i++<600){tick(1/60);d=d||p.dive>0}
  const k=u?0:1;o.secs[k]+=i/60;o.n[k]++;if(u){o.runs++;o.shots+=p.stats.shots;o.dives+=d;o.back+=p.burnt===0}}
  o.sprint=+(o.secs[0]/o.n[0]).toFixed(2);o.shooting=+(o.secs[1]/o.n[1]).toFixed(2);delete o.secs;delete o.n;

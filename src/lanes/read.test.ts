@@ -57,10 +57,10 @@ test('body parts, standing and crouched', () => {
 
 test('a lob never says to aim a mile over their head', () => {
   const who = opp(60);
-  const path: PathPoint[] = [[10, 60, 4.9, 290, 0], [40, 60, 160, 90, 3], [59, 60, 6, 80, 9], [61, 60, 2, 80, 9.1]];
+  const path: PathPoint[] = [[10, 60, 4.9, 290, 0], [40, 60, 160, 90, 3], [59, 60, 2, 80, 9], [61, 60, 0.6, 80, 9.1]];
   const r = readShot({ path, ux: 1, uy: 0, up: 1.4, eye: [10, 60, 5.1], pitch: 1.4 }, 'ground', who);
   assert.equal(aimFor(r), '');
-  assert.equal(sayShot(r), 'Low. The lob passed at the chest.');
+  assert.equal(sayShot(r), 'Low. The lob passed at the legs.');
   assert.match(numbersOf(r)[1][0], /^\d+ ft$/);
   assert.equal(sayShot(readShot({ path, ux: 1, uy: 0, up: 1.4, eye: [10, 60, 5.1], pitch: 1.4 }, 'hit', who)).includes('crosshair'), false);
   assert.equal(length(119), '119 in');
