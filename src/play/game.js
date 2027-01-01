@@ -617,7 +617,7 @@ function setCard(){card(back('data-a="viewok"')+'<h2>Settings</h2>'+gunSegs()+se
 function layoutCard(){card(`<div class="ptop"><h2>Layouts</h2><button data-l="" aria-label="Close">${ic('close')}</button></div><div class="gsv">${LAYOUTS.map((l,i)=>`<button class="prow" data-l="${i}" aria-pressed="${i===opt.layout}"><b>${esc(l.name)}</b></button>`).join('')}</div>`,'pop');const c=$('cardIn'),on=c.querySelector('[aria-pressed=true]');c.scrollTop=on?on.getBoundingClientRect().top-c.getBoundingClientRect().top-c.clientHeight/2:0}
 $('card').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;$('card').hidden=true;if(b.dataset.l!=='')goLayout(+b.dataset.l)});
 function goLayout(i){loadLayout(i);save();if($('plan').hidden)spawn(true);else{planBg=null;planUI()}}
-function viewCard(){const t=opt.view3,arrow={vh:'↕ ',vs:'↔ '};camF.clear();camG=null;card('<div class="cv">'+viewSeg().replaceAll(' person','')+(t?`<div class="row pn"><b>Pinch</b><div class="seg">${[[0,'Distance'],[1,'Width']].map(([v,n])=>`<button data-pn="${v}" aria-pressed="${pinchW===!!v}">${n}</button>`).join('')}</div></div>`:'')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div><p class="now">'+SL.filter(q=>t||q[0]==='vw').map(([k,n,,,f])=>`<span>${t?arrow[k]||'':'Pinch: '}${n} <b data-o="${k}">${f(opt[k])}</b></span>`).join('')+'</p>','sheet game cam','view');still3=0}
+function viewCard(){const t=opt.view3,arrow={vh:'↕ ',vs:'↔ '};camF.clear();camG=null;card('<div class="cv">'+viewSeg().replaceAll(' person','')+(t?`<div class="row pn"><b>Pinch</b><div class="seg">${[[0,'Distance'],[1,'Width']].map(([v,n])=>`<button data-pn="${v}" aria-pressed="${pinchW===!!v}">${n}</button>`).join('')}</div></div>`:'')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div><p class="now">'+SL.filter(q=>t||q[0]==='vw').map(([k,n,,,f])=>`<span>${t?arrow[k]||'':'Pinch: '}${n} <b data-o="${k}">${f(setAt(k))}</b></span>`).join('')+'</p>','sheet game cam','view');still3=0}
 function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:barrel(p.x0,p.y0,p.ez).pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),cr:p.cr,tw:p.tw,sky:skyward(p),tk:k?0:p.tk||0,hk:p.hk,shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({o:b.o,x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy,oz:b.oz}))}}
 let lastKill=[0,0],still=0;
 // short calls from teammates, shown under the score
@@ -694,11 +694,15 @@ const own=()=>!third()||eyeOn,bore0=()=>own()?OVER:OVER3,under=(x,y,z,yaw,pitch)
 // how far the barrel is under your eye, and over from it, and how much it tips up and turns in to meet the crosshair's line
 const below=()=>own()?lerp(OVER,ZUP,ease(zoomK)):OVER3,besideEye=(k=ease(zoomK))=>ZSIDE*hs*(2*P[0].cr-1)*k,beside=()=>own()?besideEye():0,/* where your eye goes for that */besideBarrel=(yaw,k=ease(zoomK))=>{const b=besideEye(k);return[b*Math.sin(yaw),-b*Math.cos(yaw),(ZUP-OVER)*k]},tipUp=()=>Math.atan(below()/MEET),turnIn=()=>Math.atan(beside()/MEET);
 // how far behind you the camera sits, and how high, before anything lifts it
-const back3=pitch=>opt.vd*Math.cos(pitch*.6),high3=(z,pitch)=>Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*opt.vd*.45);
+const back3=(pitch,d=far3())=>d*Math.cos(pitch*.6),high3=(z,pitch,d=far3())=>Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*d*.45);
+/* Set high and close, the camera used to tip down to keep you in the picture (v4.97). The middle is the crosshair now, so it backs up instead, only as far as it takes to have your head
+   7/10 of the way down the lower half when you stand and look level. That comes from your settings alone, never from the field. */
+let far3K='',far3D=0;function far3(){const k=[opt.vd,opt.vh,opt.vw,tall].join();if(k===far3K)return far3D;far3K=k;const ez=EYE[0],lim=Math.tan((fovs()+opt.vw)*DEG/2)*.7,ok=d=>{const y=high3(ez,0,d),a=aimAt3(ez,0,d);return Math.tan(Math.atan((y-6)/d)-Math.atan((y-a.z)/(a.s+d)))<=lim};
+ let a=opt.vd,b=30;if(!ok(a)){for(let i=0;i<16;i++){const c=(a+b)/2;ok(c)?b=c:a=c}a=b}return far3D=a}
 /* Where the third-person camera looks, from your eye: s ft out, and z high, about the middle of a standing player (SPOT). The camera's middle line runs to FAR3 ft out
    along your look. The spot is lower for a low camera, when you're down, and close in, so paint aimed at the turf doesn't sail over it. Looking level or up, it stays within 140 ft. */
-function aimAt(ez,pitch){if(own())return{pitch,lift:tipUp()};
- const D=back3(pitch),y=high3(ez,pitch),m=(y-ez-Math.sin(pitch)*FAR3)/(Math.cos(pitch)*FAR3+D),at=t=>{const r=140/(1+.2*soft((m/(y-t)*140-1)/.2));return[1.2*soft((r-D)/1.2)+.3,y-m*r]};
+const aimAt=(ez,pitch)=>own()?{pitch,lift:tipUp()}:aimAt3(ez,pitch);
+function aimAt3(ez,pitch,d){const D=back3(pitch,d),y=high3(ez,pitch,d),m=(y-ez-Math.sin(pitch)*FAR3)/(Math.cos(pitch)*FAR3+D),at=t=>{const r=140/(1+.2*soft((m/(y-t)*140-1)/.2));return[1.2*soft((r-D)/1.2)+.3,y-m*r]};
  const t=SPOT*1.15*ez/(ez+.8)/(1+(3.4/y)**3),[n]=at(t),k=n*n/(n*n+900),[s,z]=at(t*(k+(1-k)*.8*ez/(ez+1.2)));
  return{pitch:Math.atan2(z-ez,s),lift:Math.atan(OVER3/hyp(s,z-ez)),s,z}}
 /* Zoomed in from third person, it's your own view, all of it (Goldy, Dec 31: "When I zoom in from third person, it should switch to first person"). view.pitch is which way your own eye
@@ -1211,7 +1215,7 @@ function camAt(x,y,z,yaw,pitch,k,plain){const me=P[0],at=eyeOn?eyeIn.pitch:pitch
  const c=[lerp(x,lerp(ax,b[0],q),k),lerp(y,lerp(ay,b[1],q),k),lerp(z,lerp(hz,b[2],q),k)],to=(a,s,h)=>{const X=x+Math.cos(a)*s-c[0],Y=y+Math.sin(a)*s-c[1];return[Math.atan2(Y,X),Math.atan2(h-c[2],hyp(X,Y))]};
  if(!plain){const e=besideBarrel(yaw);for(const i of[0,1,2])c[i]+=e[i]}
  if(eyeOn&&!plain){const e=besideBarrel(yaw,1),s=eyeIn.spot,X=x+e[0]+Math.cos(yaw)*s-c[0],Y=y+e[1]+Math.sin(yaw)*s-c[1];return[...c,Math.atan2(Y,X),Math.atan2(z+e[2]+Math.tan(pitch)*s-c[2],hyp(X,Y))]}
- const A=aimAt(z,pitch),l=to(yaw,A.s,A.z),o=eyeIn.out;if(plain||!o||!zoomK)return[...c,...l];
+ const A=aimAt(z,pitch),l=[to(yaw,Math.cos(at)*FAR3,0)[0],to(yaw,A.s,A.z)[1]],/* sideways it looks far down your line, so a wide Swing leaves you where you are in the picture however you look */o=eyeIn.out;if(plain||!o||!zoomK)return[...c,...l];
  const n=to(yaw+o.yaw,o.s,z+Math.tan(A.pitch+o.pitch)*o.s),f=ease(Math.min(1,zoomK*3));return[...c,l[0]+adiff(n[0],l[0])*f,lerp(l[1],n[1],f)]}
 /* Where your barrel points, from an eye at x, y, and z. In your own view, straight ahead. In third person, at the first thing under the crosshair: a bunker, an opp in plain view, or the
    turf, looking past any bunker right by you. So your paint meets the crosshair there, and it's always under the crosshair's line on the way, never over it. It follows whatever you put
@@ -1482,18 +1486,18 @@ const viewSeg=()=>seg('view3','View',[[0,'First person'],[1,'Third person']]).re
    down for height, sideways for swing, whichever way the finger set off. Two fingers pinch: together backs it up, or sees wider, and first person only
    has wider. A mouse wheel does what a pinch does. It's #card that hears them, so nothing in the game does. */
 let pinchW=false,camF=new Map(),camG=null;
-const pinchKey=()=>opt.view3&&!pinchW?'vd':'vw',setView=(k,v)=>{const q=SL.find(q=>q[0]===k);opt[k]=clamp(Math.round(v*10)/10,q[2],q[3]);still3=0;const o=$('cardIn').querySelector(`[data-o=${k}]`);if(o)o.textContent=q[4](opt[k])};
+const pinchKey=()=>opt.view3&&!pinchW?'vd':'vw',/* Distance says how far back the camera really is (far3) */setAt=k=>k==='vd'?far3():opt[k],setView=(k,v)=>{const q=SL.find(q=>q[0]===k);opt[k]=clamp(Math.round(v*10)/10,q[2],q[3]);still3=0;for(const[j,,,,f]of SL){const o=$('cardIn').querySelector(`[data-o=${j}]`);if(o)o.textContent=f(setAt(j))}};
 // k is how much farther apart the fingers are than when they started, from the value then
 function pinchTo(from,k){if(pinchKey()==='vd')return setView('vd',from/k);const f=fovs();setView('vw',2*Math.atan(Math.tan((f+from)*DEG/2)/k)/DEG-f)}
 const spread=()=>{const[a,b]=[...camF.values()];return Math.max(20,hyp(a[0]-b[0],a[1]-b[1]))};
 $('card').addEventListener('pointerdown',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam')||camF.size>1)return;e.preventDefault();camF.set(e.pointerId,[e.clientX,e.clientY]);try{$('card').setPointerCapture(e.pointerId)}catch(x){}
- camG=camF.size>1?{d:spread(),from:opt[pinchKey()]}:{x:e.clientX,y:e.clientY,vh:opt.vh,vs:opt.vs}});
+ camG=camF.size>1?{d:spread(),from:setAt(pinchKey())}:{x:e.clientX,y:e.clientY,vh:opt.vh,vs:opt.vs}});
 $('card').addEventListener('pointermove',e=>{if(!camF.has(e.pointerId))return;camF.set(e.pointerId,[e.clientX,e.clientY]);const g=camG;if(!g)return;if(g.d)return pinchTo(g.from,spread()/g.d);if(!opt.view3)return;
  const x=e.clientX-g.x,y=e.clientY-g.y;if(!g.k){if(hyp(x,y)<8)return;g.k=Math.abs(y)>Math.abs(x)?'vh':'vs';g.x=e.clientX;g.y=e.clientY;return}
  g.k==='vh'?setView('vh',g.vh-y*28/(H*.75)):setView('vs',g.vs+x*(P[0].hd||1)*12/(Math.min(W,H)*.75))});
 // the finger that's left after a pinch does nothing, so letting go can't nudge the camera
 for(const t of['pointerup','pointercancel'])$('card').addEventListener(t,e=>{if(camF.delete(e.pointerId)){camG=null;save()}});
-$('card').addEventListener('wheel',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam'))return;e.preventDefault();pinchTo(opt[pinchKey()],Math.exp(-clamp(e.deltaY,-60,60)*(e.ctrlKey?.01:.003)));save()},{passive:false});
+$('card').addEventListener('wheel',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam'))return;e.preventDefault();pinchTo(setAt(pinchKey()),Math.exp(-clamp(e.deltaY,-60,60)*(e.ctrlKey?.01:.003)));save()},{passive:false});
 $('vb').onclick=()=>{if(!paused)setPause(true);if(paused)viewCard()};
 function viewShow(){$('hud').classList.toggle('tp',!!opt.view3);if($('card').classList.contains('sheet')&&!$('card').hidden)viewCard();if(!$('menu').hidden)$('views').innerHTML=viewCtl();still3=0}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.pn){pinchW=b.dataset.pn==='1';viewCard()}else if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.a==='buttons')openCtl();else if(b.dataset.a==='keys'){waiting='';keysCard(!$('menu').hidden);$('cardIn').scrollTop=0}else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
