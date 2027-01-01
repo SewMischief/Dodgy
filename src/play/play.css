@@ -291,15 +291,37 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 #card.cam > div { width: max-content; max-width: 100%; padding: 8px 10px; touch-action: none; animation: none; }
 #card.cam:not([hidden]) ~ #nav { display: none; }
 #hud:has(~ #card.cam:not([hidden])) { opacity: .3; }
-#hud:has(~ #card.cam:not([hidden])) :is(#bR, #msg) { visibility: hidden; }
-@media (max-width: 500px) { .cv .pn { order: 1; } }
+#hud:has(~ #card.cam:not([hidden])) :is(#bR, #msg, .btns, #bG, #vb) { visibility: hidden; }
 .cv { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
 .cv .row, .cv .done { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
-.cv .row > b { margin: 0; color: var(--muted); font-size: 14px; font-weight: 500; }
 .cv .seg button { flex: none; padding: 0 11px; }
 .cv .done .rs { background: var(--panel-2); color: inherit; }
 #card .now { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; margin: 6px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .now b { display: inline-block; min-width: 46px; color: var(--text); font-weight: 700; }
+@media (max-width: 699px), (max-height: 599px) { #card .now { display: none; } #card.cam > div { width: min(430px, 100%); } .cv { justify-content: space-between; } }
+/* ---- the hands on the field, and what's changing while a finger moves the camera ---- */
+.hands { position: absolute; top: 172px; left: 50%; width: min(620px, calc(100% - 12px)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr); pointer-events: none; transition: opacity .2s; }
+#card .hands p { grid-row: 1; margin: 0; color: #fff; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+#card .hands p:only-of-type { grid-column: 1 / -1; }
+.hands p, .moved { text-shadow: 0 2px #0e2818, 0 -2px #0e2818, 2px 0 #0e2818, -2px 0 #0e2818, 1.5px 1.5px #0e2818, -1.5px 1.5px #0e2818, 1.5px -1.5px #0e2818, -1.5px -1.5px #0e2818; }
+.hands b { display: block; font-size: 16px; font-weight: 800; }
+#card .hands svg { display: block; width: 92px; height: auto; margin: 0 auto 2px; fill: none; stroke: #fff; stroke-width: 66; stroke-linecap: round; stroke-linejoin: round; }
+#card .hands .o { stroke: #0e2818; stroke-width: 136; }
+#card .hands .h { fill: #fff; stroke: #0e2818; stroke-width: 70; paint-order: stroke; }
+#card .hands circle { fill: var(--y); stroke: #0e2818; stroke-width: 36; }
+#card .hands .seg { grid-column: 2 / -1; justify-self: end; margin: 10px 4px 0; padding: 4px; border-radius: 6px; background: var(--panel); pointer-events: auto; }
+.hands .seg button { padding: 0 12px; }
+.moved { position: absolute; top: 182px; left: 0; right: 0; color: #fff; text-align: center; font-size: 40px; font-weight: 800; pointer-events: none; opacity: 0; }
+.moving .hands { opacity: 0; }
+.moving .hands .seg { pointer-events: none; }
+.moving .moved { opacity: 1; }
+@media (max-height: 799px) and (orientation: portrait) { .hands { top: 76px; } #card .hands svg { width: 72px; } .moved { top: 90px; } }
+@media (max-width: 380px) and (orientation: portrait) { #card .hands p { font-size: 13.5px; } .hands b { font-size: 14.5px; } }
+@media (min-width: 700px) and (min-height: 600px) { #card .hands svg { width: 112px; } }
+@media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) { .hands { top: 104px; } .moved { top: 120px; } }
+@media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) { .hands { top: 244px; } .moved { top: 260px; } }
+/* sideways on a phone the middle is you and the crosshair, so they go to the sides */
+@media (max-height: 599px) and (orientation: landscape) { .hands { top: 132px; width: calc(100% - 24px); grid-template-columns: auto auto 1fr; gap: 0 14px; } #card .hands svg { width: 76px; } #card .hands p:last-of-type { justify-self: end; width: 244px; } #card .hands .seg { grid-column: 3; margin-right: 0; } .moved { top: 78px; } }
 /* ---- the Controls card: drag the buttons on the game's own screen ---- */
 #hud.edit::before { content: ''; position: absolute; inset: 0; background: #0e281873; }
 #hud.edit #msg { visibility: hidden; }

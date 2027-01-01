@@ -51,15 +51,27 @@ async function device(browser, w, h) {
   const fits = `(()=>{const c=$('card').firstElementChild,r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<H*.4&&c.scrollWidth<=c.clientWidth+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)})()`;
   check(await page.evaluate(fits), `${name}: the bar fits in first person`);
 
+  // Hands on the field show how: each one clear of the bar, the crosshair, the others, and the edges. They go while a finger moves the camera
+  const hands = () => page.evaluate(`(()=>{const c=$('card'),o=e=>e.getBoundingClientRect(),all=[...c.querySelectorAll('.hands p,.hands .seg')],R=all.map(o),bar=o($('cardIn')),hit=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5,mid={left:W/2-22,right:W/2+22,top:H/2-22,bottom:H/2+22};
+    return{say:all.map(e=>e.innerText.replace(/\\s+/g,' ').trim()),clear:[...c.querySelectorAll('.hands svg')].every(e=>o(e).width>=70&&o(e).height>=70)&&R.every((r,i)=>r.left>=0&&r.right<=W&&r.bottom<=H&&all[i].scrollWidth<=all[i].clientWidth+1&&!hit(r,bar)&&!hit(r,mid)&&!R.some((q,j)=>j!==i&&hit(r,q))),
+     moving:c.classList.contains('moving'),big:c.querySelector('.moved').textContent,gone:['.btns','#bG','#vb'].every(q=>getComputedStyle(document.querySelector('#hud '+q)).visibility==='hidden')}})()`);
+  const back = () => page.until(`!$('card').classList.contains('moving')`);
+  let see = await hands();
+  check(see.say.join('|') === 'Pinch Wider view' && see.clear && !see.moving && see.gone, `${name}: first person shows one hand: ${see.say}${see.clear ? '' : ', in the way'}`);
+  await shot('hands-first');
+
   // First person: only width
   let a = await v();
   await move([[cx, cy]], [[cx + 60, cy - 60]]);
   check(same(a, await v()), `${name}: first person, one finger does nothing`);
+  check(!(await hands()).moving, `${name}: and the hand stays`);
   await pinch(130, 90);
   let b = await v();
   check(b.vw > 5 && same(a, b, 'vw'), `${name}: first person, pinching sees wider: ${b.vw}`);
   const fov = await page.evaluate('setCam(0,1),cam.fov-fovs()');
   check(Math.abs(fov - b.vw) < 0.01, `${name}: and the camera shows it`);
+  see = await hands();
+  check(see.moving && see.big === `Width +${Math.round(b.vw)}`, `${name}: the hand goes and it says ${see.big}`);
   await shot('first');
   await pinch(40, 160);
   check((await v()).vw === -20, `${name}: spreading all the way stops at the narrowest`);
@@ -69,6 +81,9 @@ async function device(browser, w, h) {
   // Third person
   await page.tap('#card [data-k=view3][data-v="1"]');
   check(await page.evaluate(fits), `${name}: the bar fits in third person`);
+  see = await hands();
+  check(see.say.join('|') === 'Drag up Higher|Drag sideways Move over|Pinch Closer or farther|Move camera Wider view' && see.clear && !see.moving, `${name}: third person shows three, and what a pinch does: ${see.clear ? 'all clear' : 'in the way'}`);
+  await shot('hands');
   a = await v();
   const cam = () => page.evaluate('setCam(0,1),[cam.position.x,cam.position.y,cam.position.z]');
   const c0 = await cam();
@@ -77,8 +92,21 @@ async function device(browser, w, h) {
   check(b.vh > a.vh + 2 && same(a, b, 'vh') && (await cam())[1] > c0[1] + 2, `${name}: finger up raises the camera, and nothing else: ${b.vh}`);
   check((await page.evaluate(`document.querySelector('#card [data-o=vh]').textContent`)) === `${b.vh} ft`, `${name}: the bar says so`);
   check((await page.evaluate(`JSON.parse(localStorage.getItem('dodgy:fps:settings')).vh`)) === b.vh, `${name}: and it's saved`);
-  await shot('height');
+  see = await hands();
+  check(see.moving && see.big === `Height ${b.vh} ft`, `${name}: the hands go and it says ${see.big}`);
+  let t = Date.now();
+  await back();
+  t = Date.now() - t;
+  await shot('back');
+  check(t > 1000 && t < 4000, `${name}: the hands come back about 2 seconds later`);
+  await move([[cx, cy]], [[cx + 3, cy + 3]], false);
+  see = await hands();
+  check(see.moving && !see.big, `${name}: a finger that hasn't moved it yet shows no old number`);
+  await page.waitForTimeout(2300);
+  check((await hands()).moving, `${name}: and a finger left down keeps the hands away`);
+  await send('touchEnd', []);
   await move([[cx, cy]], [[cx + 5, cy + h * 0.1]]);
+  await shot('height');
   check((await v()).vh < b.vh, `${name}: finger down lowers it`);
   // the camera follows the finger sideways, whichever hand the marker is in
   for (const hd of [1, -1]) {
@@ -101,11 +129,13 @@ async function device(browser, w, h) {
   await page.evaluate('opt.vd=8');
   await pinch(40, 170);
   check((await v()).vd === 3, `${name}: spreading brings it in, to 3 ft at the closest`);
+  await back();
   await page.tap('#card [data-pn="1"]');
+  check((await hands()).say[2] === 'Pinch Wider view', `${name}: Wider view changes what the Pinch hand says`);
   a = await v();
   await pinch(130, 100);
   b = await v();
-  check(b.vw > 3 && same(a, b, 'vw'), `${name}: on Width, pinching sees wider: ${b.vw}`);
+  check(b.vw > 3 && same(a, b, 'vw'), `${name}: on Wider view, pinching sees wider: ${b.vw}`);
 
   // One finger left down after a pinch doesn't nudge anything
   a = [[cx - 120, cy], [cx + 120, cy]];
@@ -118,7 +148,7 @@ async function device(browser, w, h) {
   await send('touchEnd', []);
   check(same(b, await v()), `${name}: the finger left after a pinch does nothing`);
   // starting on the bar does nothing either
-  const bar = await page.locator('#card .now').boundingBox();
+  const bar = await page.locator('#card .cv').boundingBox();
   await move([[bar.x + 5, bar.y + 5]], [[bar.x + 5, bar.y + 120]]);
   check(same(b, await v()), `${name}: a drag that starts on the bar does nothing`);
   // a mouse wheel, for a computer
@@ -141,7 +171,7 @@ async function device(browser, w, h) {
 
 (async () => {
   const browser = await launch();
-  await Promise.all([[844, 390], [390, 763], [375, 553], [1180, 820], [820, 1180]].map(([w, h]) => device(browser, w, h)));
+  await Promise.all([[844, 390], [393, 852], [390, 763], [375, 553], [1180, 820], [820, 1180]].map(([w, h]) => device(browser, w, h)));
   await browser.close();
   console.log(failures ? `${failures} FAILED` : 'all good');
   process.exit(failures ? 1 : 0);
