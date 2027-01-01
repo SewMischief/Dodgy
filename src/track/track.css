@@ -495,6 +495,10 @@ html.tablet .match:has(.not-saved) > .toast { top: calc(var(--safe-top) * 1.4 + 
   .match-body.bk { grid-template-columns: 176px minmax(0, 1fr) 176px; padding-top: 0; }
   .bk-acts { display: grid; grid-template-columns: 1fr 1fr; align-content: end; }
   .bk-note { grid-column: 1 / -1; }
+  /* Two rows, or the top one goes under the header. */
+  .bk-how { grid-template-columns: repeat(6, 1fr); }
+  .bk-how .btn { grid-column: span 2; padding: 0; }
+  .bk-how .btn:nth-child(-n + 2) { grid-column: span 3; }
   .match-body .bk-men { display: none; }
   .btn.bk-fit { right: 196px; }
   .btn.bk-undo { min-height: 44px; }
