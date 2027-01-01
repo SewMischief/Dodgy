@@ -682,7 +682,7 @@ const ZOOM=2.3;
    ft straight out from your eye. In third person the camera is behind you, RISE above your eye and ASIDE toward your shooting side, looking at that same spot. Nothing is ever
    measured: no bunker, opponent, or range. Before that spot, and past it, the crosshair and the barrel can't be more than a foot apart, from one end of the field to the other
    ("12 inches is fine. 12 feet, no."). That's why the camera can't be any higher. */
-const MEET=80,OVER=.16,LIFT=Math.atan(OVER/MEET),RISE=.85,ASIDE=.2,OUT3=28;let tpH=1;
+const MEET=80,OVER=.16,LIFT=Math.atan(OVER/MEET),RISE=.5,ASIDE=.35,OUT3=28;let tpH=1;
 // where the barrel's line starts, right under your eye
 const under=(x,y,z,yaw,pitch)=>[x+Math.sin(pitch)*Math.cos(yaw)*OVER,y+Math.sin(pitch)*Math.sin(yaw)*OVER,z-Math.cos(pitch)*OVER];
 // the camera in third person, for an eye at x, y, and z, and the way it looks. Going back it stops at the walls and above the grass by coming closer, never by leaving its line
