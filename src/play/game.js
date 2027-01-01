@@ -16,6 +16,7 @@ import { findRoom, fromPlace, inRoom, loadButtons, mirrored, noChanges, roomFor,
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
 import { kind, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, onTaught, onTeach, PHONE, poseOf, TAUGHT, VINYL } from './kit';
+import { bodyOf, touches } from './body';
 import { load, loadOwn } from './model';
 import { choose, otherEnd, parts, takeTurns, within } from './lessons';
 import { KITS } from '../lib/logos';
@@ -136,8 +137,6 @@ function sink(p,dt){const to=sinkTo(p);p.sunk+=(to-p.sunk)*(1-Math.exp(-dt*12));
 const vel=p=>p.ai?V0:opt.fps,flight=(d,v=V0)=>(Math.exp(KD*d)-1)/(KD*v),drop=(d,v=V0)=>G/(4*KD*KD*v*v)*(Math.exp(2*KD*d)-2*KD*d-1);
 function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],mem:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,cx:false,cr:0,sw:0,tw:0,yb:0,yto:null,sv:false,rh:0,out:false,step:0,lead:null,tall:1,sunk:0,lift:0,liftTo:0,popZ:null,aimD:110,aimZ:4,lastFire:-9,resp:0,
  stats:{shots:0,elims:0,bunk:0,run:0,long:0},seenT:0,visT:0,last:null}}
-/* How wide a body is to paint. Someone sprinting off the break is mostly side-on and narrow, so paint has to be closer to
-   count. That is about the width you see drawn. It is the same for everyone. */
 // A dive falls and a slide drops, instead of being low at once. `low01` runs from 0, still up, to 1, all the way down.
 const fall=u=>u*(1+u)/2,ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)},airU=p=>clamp(1-p.dive/p.air,0,1),hop=p=>p.dive>0?4*p.arc*airU(p)*(1-airU(p)):0,low01=p=>p.dive>0?fall(airU(p)):p.slide>0?ease((p.sT-p.slide)/SLIDE.drop):1;
 // How far a slide has you stretched out on your hip, 0 to 1. It lowers your eyes, your marker, and what paint can hit by up to LAID feet.
@@ -149,7 +148,7 @@ const breaking=e=>phase==='live'&&pointT<6&&!(play&&play.kind!=='break')&&hyp(e.
 /* Leaning tips your back over, up to 41 degrees at a full lean: 22 at the waist and the rest at the hips, about as far as those joints go
    (the pose Goldy picked, Dec 29). Past that your hips follow, and your near foot steps out under them, with the other leg stretched back
    toward the bunker. tipped() is how far sideways your collar is from your hips, 2 ft up your back, and bend() is how much of the lean each
-   height of you gets, so paint hits you where you're drawn: all of it from the collar up. */
+   height of you gets: all of it from the collar up. What paint hits is the drawn body itself (touched). */
 const TIPS=2*Math.sin(41*DEG),tipped=l=>TIPS*Math.tanh(l/TIPS),HIPH=[.52,.38,1];
 const bend=(e,z)=>{const l=hyp(e.lx,e.ly);if(e.st===2||l<.01)return 1;const u=z/tallAt(e,HT),h=HIPH[e.st],k=1-tipped(l)/l;return u<h?k*lerp(.55,1,Math.max(0,u)/h):Math.min(1,k+(1-k)*(u-h)/(.85-h))};
 const px=p=>p.x+p.lx,py=p=>p.y+p.ly;
@@ -321,11 +320,19 @@ function launch(p,a,b,z,y=py(p),x=px(p)){const pt=p.ai?AIPAINT:PAINT[opt.ptype],
 // Paint breaks when it hits hard. Under about 100 ft per second, a long way out, a lot of it bounces.
 // Fast paint covers most of a foot between checks, so the whole path in between is checked against bunkers, every couple of inches
 function through(x0,y0,z0,x,y,z,skip){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b&&!(skip&&skip.includes(b)))return{b,x:X,y:Y,z:Z}}return null}
+/* Paint counts on the player you see, and nowhere else: body, shoes, legs, arms, marker, hopper, and pods, in whatever pose they're in. Near misses are misses, for everyone (Goldy, Jan 1:
+   "Shot opp, didn't register as a hit", a shoe sticking out from behind a bunker, and then the card "Yes, only what you see"). It goes by the pose on screen, or a new one when they
+   haven't been drawn for a tenth of a second, which is how it goes for you in your own view. (ax, ay, az) to b is the bit the ball just flew. */
+function touched(e,ax,ay,az,b){const x=px(e),y=py(e);if(!Player||hyp(b.x-x,b.y-y)>BODYFAR)return false;let f=figs[e.bid];
+ if(!f||!(T>=f.T&&T-f.T<.1)){const on=!!f&&f.g.visible;f=pose(e,x,y,e.a,f&&T>f.T?Math.min(1,T-f.T):.1,{pi:e.ai?0:view.pitch});f.T=T;f.g.visible=on}
+ if(f.skin!==f.T){f.body=bodyOf(f.who.mesh,f.body);f.skin=f.T}
+ const k=1/f.g.scale.x,X=x+f.g.position.x-f.x,Y=y+f.g.position.z-f.y,c=Math.cos(f.g.rotation.y)*k,s=-Math.sin(f.g.rotation.y)*k,at=(u,v,z)=>[(u-X)*c+(v-Y)*s,z*k,(v-Y)*c-(u-X)*s];return touches(f.body,at(ax,ay,az),at(b.x,b.y,b.z))}
+const BODYFAR=6; // nothing on anyone reaches farther than this from their middle
 const bounces=b=>{const v=hyp(b.vx,b.vy,b.vz);return(v>190?.02:v>130?.05:v>100?.12:.4)*b.bn};
 function stepBalls(dt){const n=6,h=dt/n;for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.tr=[b.x,b.y,b.z];whizz(b);let dead=false;for(let j=0;j<n&&!dead;j++){const v=hyp(b.vx,b.vy,b.vz),k=1-KD*v*h;b.vx*=k;b.vy*=k;b.vz=b.vz*k-G*h;const ax=b.x,ay=b.y,az=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
   const W=through(ax,ay,az,b.x,b.y,b.z);if(W){b.x=W.x;b.y=W.y;b.z=W.z}
-  for(const e of P){if(e.side===b.s||e.out||b.b>1)continue;const q=bend(e,b.z),x=e.x+e.lx*q,y=e.y+e.ly*q,r=wide(e);if(b.z<topOf(e)&&hyp(b.x-x,b.y-y)<r){if(e.safe>0){dead=true;break}
-    if(Math.random()<bounces(b)){b.vx*=-.25;b.vy*=.3;b.b=2;fx.push({k:'txt',x,y,t:.9,s:'Bounce!'});sfx('bounce',x);break}
+  for(const e of P){if(e.side===b.s||e.out||b.b>1)continue;if(touched(e,ax,ay,az,b)){if(e.safe>0){dead=true;break}
+    if(Math.random()<bounces(b)){b.vx*=-.25;b.vy*=.3;b.b=2;fx.push({k:'txt',x:px(e),y:py(e),t:.9,s:'Bounce!'});sfx('bounce',e.x);break}
     dead=true;hit(e,b);break}}
   if(dead)break;const w=W&&W.b;if(w){if(b.b===0&&Math.random()<.05*b.bn){b.b=2;b.vx*=-.3+rnd(.1);b.vy*=-.3+rnd(.1);b.x+=b.vx*h*2;b.y+=b.vy*h*2}else{dead=true;bsplat(w,b);P[b.o].stats.bunk++;sfx('splat',b.x,b.y)}}
   else if(b.z<=0){dead=true;if(b.b<2)gsplat(b)}
@@ -528,7 +535,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  const gun=!!target&&target===A.gun,go=A.state==='move'||A.state==='lesson'&&!!A.path;if(target){{const k=Math.min(1,dt*2.6);A.e1+=(gauss()*A.err*(F?.4:1)*(A.lane||gun&&!go?.9:1)*Math.sqrt((2-k)/k)-A.e1)*k} // keeps the spread at err
   const run=!!target.live&&breaking(e);let d=hyp(target.x-px(p),target.y-py(p)),fl=flight(d);if(run)for(let i=0;i<2;i++){d=hyp(target.x+e.vx*fl-px(p),target.y+e.vy*fl-py(p));fl=flight(d)}const ld=run?1:target.live?clamp(A.nerve*.75,.3,1):0;if(!run)A.runOf=null;else if(A.runOf!==e){A.runOf=e;A.miss=gauss()}
   const tx=target.x+(target.live?e.vx*fl*ld:0),ty=target.y+(target.live?e.vy*fl*ld:0);
-  c.aim=Math.atan2(ty-py(p),tx-px(p))+(run?(A.miss*.8+A.e1/A.err*.6)*(A.run+(T-e.lastFire<.4?0:SPRINTAIM))*DEG:A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&go&&!gun?2:1.25)*(pointT<6?1.9:1):1)*(gun&&go?RUNAIM:1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0)));p.aimD=Math.max(8,d);p.aimZ=target.live?tallAt(e,HT)*.68:target.z||3.4;
+  c.aim=Math.atan2(ty-py(p),tx-px(p))+(run?(A.miss*.8+A.e1/A.err*.6)*(A.run+(T-e.lastFire<.4?0:SPRINTAIM))*DEG:A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&go&&!gun?2:1.25)*(pointT<6?1.9:1):1)*(gun&&go?RUNAIM:1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0)));p.aimD=Math.max(8,d);p.aimZ=target.live?tallAt(e,HT)*(e.st===2?.42:.68):target.z||3.4;
   A.gate=(A.gate||0)-dt;if(A.gate<=0){A.gate=.45;A.go=Math.random()<(opt.size>1?.22:.35)}
   c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:!go||gun||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
  else if(H){ // nobody to shoot at right now: look out around the bunker, and sweep from side to side
@@ -1131,7 +1138,7 @@ const freeHand=(w,s,ground,j,run,k)=>putHand(w,s,!run?ground:!ground?run:between
    A dive: push off, chest first, falling the whole way with both arms stretched out ahead, then the legs kick up as you land and skid.
    A slide: down on one hip, leaned back, with the top leg straight out and the other bent under it. As it slows, you pop up over that front foot into a crouch.
    A slide cancel is the same pop-up, sooner: the front foot plants, the other leg drives you over it into a crouch, or on up to a run, and the marker stays up (rising). */
-function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p.dive>0&&!p.out,sl=p.slide>0&&!p.out;f.g.visible=true;f.g.position.set(x,0,y);f.g.scale.setScalar(p.tall);
+function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p.dive>0&&!p.out,sl=p.slide>0&&!p.out;f.g.visible=true;f.g.position.set(x,0,y);f.g.scale.setScalar(p.tall);f.x=x;f.y=y;
  {const d=hyp(x-cam.position.x,y-cam.position.z)/lerp(1,ZOOM,zoomK);w.far(d>50?2:d>20?1:0)}w.out(p.out);
  const sp=hyp(p.vx,p.vy),way=sp>1?Math.atan2(p.vy,p.vx):face,u=air?airU(p):1;
  // where the body was when the move began
@@ -1298,7 +1305,7 @@ function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',
  for(const f of figs)if(f)f.g.visible=false;
  const L=!Player?[]:st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0,slide:0,glide:0,lead:null},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,tallAt(p,HT)*.8-cam.position.y)<(mine?2.2:p.side?2.6:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
-  const mine3=mine&&!p.out,A3=mine3&&shown(barrel(x,y,p.ez),T-p.lastFire<.5,dt),F=pose(p,x,y,mine3?view.yaw:p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?A3.pitch:0,line:mine3?{yaw:A3.yaw,pitch:A3.pitch,lift:A3.lift,ez:p.ez}:null});if(rc)F.g.scale.multiplyScalar(recap.big)}
+  const mine3=mine&&!p.out,A3=mine3&&shown(barrel(x,y,p.ez),T-p.lastFire<.5,dt),F=pose(p,x,y,mine3?view.yaw:p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?A3.pitch:0,line:mine3?{yaw:A3.yaw,pitch:A3.pitch,lift:A3.lift,ez:p.ez}:null});if(rc)F.g.scale.multiplyScalar(recap.big);F.T=rp?-9:T}
  // paint in the air, stretched along its path so you can follow it
  let n=0;for(const b of st?st.b:balls){if(n>=260)break;const t=drawn(b,...b.tr),w=drawn(b,b.x,b.y,b.z),dx=w[0]-t[0],dy=w[1]-t[1],dz=w[2]-t[2],l=hyp(dx,dy,dz)||1,k=rc?st.k:rp?1:al,far=rc?clamp(hyp(b.x-cam.position.x,b.y-cam.position.z,cam.position.y)/22,1.5,5):clamp(hyp(b.x-cam.position.x,b.y-cam.position.z)/32,1,3),W=rc?.06:b.o||me.ai?.056:.04; // yours is about real size, and everyone else's is 40% bigger, so you can watch it come in (Goldy, Dec 30). Both get bigger far away. Only the look: hits don't use it
   const room=hyp(t[0]+dx*k-b.ox,t[1]+dy*k-b.oy,t[2]+dz*k-b.oz)-(b.o||me.ai||rp||third()&&tpK>.3?TIP3:TIP*lerp(1,ZOOM,zoomK));if(room<=0)continue; // not seen until it's out of the barrel (Goldy, Dec 31). Zoom doesn't make your marker any bigger, so it's farther out then
