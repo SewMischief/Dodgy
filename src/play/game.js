@@ -1084,14 +1084,16 @@ function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<
 const held=()=>phase==='live'&&!!(S.lt||keyLean());
 /* Held like that with a bunker right ahead, your player has the marker at the side you're going out on, level and already pointing where you're aiming, so it only slides forward as you go
    (Goldy, Jan 1: "if you hold the line, it should make him point the gun downfield, so he can be ready to slide out and shoot"). It's drawn pulled back just enough to stay out of the
-   bunker, and you're drawn up to HELDUP.step back from where you stand. Your shots, hits, and what anyone sees don't change. ahead is how far that line is open. */
+   bunker, and you're drawn up to HELDUP.step back from where you stand. Your shots, hits, and what anyone sees don't change.
+   HULL is the outside of the marker, from the barrel's tip back to the tank, and ahead is the farthest out the tip can be, from at, with none of that in a bunker. */
 const HELDUP={side:[1,1.5],step:.8,down:.2};
-function ahead(x,y,z,yaw,pi){const c=Math.cos(yaw)*Math.cos(pi),s=Math.sin(yaw)*Math.cos(pi),v=Math.sin(pi);for(let t=0;t<TIP3+.2;t+=.1)if([.1,-.1].some(w=>solid(x+c*t-s*w,y+s*t+c*w,z+v*t)||solid(x+c*t-s*w,y+s*t+c*w,z+v*t-.15)))return t-.2;return TIP3}
+const HULL=[[1.87,.06,.05],[1.6,.06,.05],[1.4,.06,.05],[1.2,.06,.05],[1,.1,.06],[.95,.41,.08],[.95,.02,.08],[.6,.58,.2],[.6,-.34,.2],[.3,.58,.22],[.3,-.34,.22],[0,.5,.2],[0,-.45,.2],[-.3,-.58,.18],[-.75,-.24,.2],[-.75,-.64,.2],[-1.25,-.27,.18],[-1.25,-.61,.18]].flatMap(([x,y,z])=>[z,-z].map(q=>[x-1.87,y-.0625,q]));
+function ahead(at,d,hull,k){for(let t=TIP3;t>.2;t-=.1)if(!hull.some(h=>solid(at[0]+(d[0]*t+h[0])*k,at[1]+(d[1]*t+h[1])*k,at[2]+(d[2]*t+h[2])*k)))return t;return null}
 // Lined up in your own view, the barrel is right by your eye, not at your shoulder: would it be inside a bunker there?
 function inBunker(p){const x=p.x+p.tx,y=p.y+p.ty,a=barrel(x,y,p.ez),O=under(x,y,p.ez,a.yaw,a.pitch),h=Math.cos(a.pitch)*TIP,c=Math.cos(a.yaw),n=Math.sin(a.yaw);return[0,.08,-.08].some(w=>through(O[0]-n*w,O[1]+c*w,O[2],O[0]-n*w+c*h,O[1]+c*w+n*h,O[2]+Math.sin(a.pitch+a.lift)*TIP))}
 // p.tk is how far in the marker is, 0 to 1, and p.hk is which way. Going out, it's led by where you're leaning to, so it's level by your first shot.
 function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.tx-p.lx,p.ty-p.ly)<.8&&p.hop>0;let to=0;
- if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1)to=p.liftTo>0?+inBunker(p):tight(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6),p.tin&&!p.tx&&!p.ty&&p.pop<0?.22:0)||p===P[0]&&lined>0&&own()&&inBunker(p)?1:0; // once in, it takes a bit more room to come back out, so a small tremble can't bob it
+ if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1)to=p.liftTo>0?+!gunClear(p.x,p.y,p.ez-OVER,p.a):tight(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6),p.tin&&!p.tx&&!p.ty&&p.pop<0?.22:0)||p===P[0]&&lined>0&&own()&&inBunker(p)?1:0; // once in, it takes a bit more room to come back out, so a small tremble can't bob it
  p.rdy=p===P[0]&&held()&&p.st<2&&p.rl<=0;p.tin=to;const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
  if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
  if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
@@ -1160,7 +1162,9 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
   const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
   mG.copy(between(mG,new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(new THREE.Vector3(...h).sub(l)),pw))}
  {const H=HOLDM[p.hk||0][handOf(p)>0?0:1];if(!tk||!f.hm)f.hm=H.clone();else f.hm=between(f.hm,H,1-Math.exp(-dt*13));if(tk)mG.copy(between(mG,mH.copy(f.hm).setPosition(nk[0]+f.hm.elements[12],Math.max(.25,nk[1]+f.hm.elements[13]),nk[2]+f.hm.elements[14]),tk));f.t=wasT}
- {let to=0;const e=o.line;if(own&&p.rdy&&tk>.01){const z=nk[1]-HELDUP.down;let q,F=-1;for(const k of HELDUP.side)if((F=ahead(x-Math.sin(e.yaw)*(q=k*(f.hd<0?-1:1))*p.tall,y+Math.cos(e.yaw)*q*p.tall,z*p.tall,e.yaw,e.pitch)/p.tall)>.2)break;if(F>.2){to=1;const yw=adiff(e.yaw,a),c=Math.cos(e.pitch),d=[c*Math.cos(yw),Math.sin(e.pitch),c*Math.sin(yw)],b=Math.min(HELDUP.step,TIP3-F),n=F+b,m=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch,'YZX')).multiply(mH.makeRotationX(-INWARD*f.hd));
+ {let to=0;const e=o.line;if(own&&p.rdy&&tk>.01){const z=nk[1]-HELDUP.down;const yw=adiff(e.yaw,a),c=Math.cos(e.pitch),d=[c*Math.cos(yw),Math.sin(e.pitch),c*Math.sin(yw)],W=(f,u,s)=>[Math.cos(a)*f-Math.sin(a)*s,Math.sin(a)*f+Math.cos(a)*s,u],m=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch,'YZX')).multiply(mH.makeRotationX(-INWARD*f.hd)),hull=HULL.map(h=>{vA.set(...h).applyMatrix4(m);return W(vA.x,vA.y,vA.z)}),D=W(...d);
+   let q=0,F=null;const at=w=>[x-Math.sin(e.yaw)*w*p.tall,y+Math.cos(e.yaw)*w*p.tall,z*p.tall];for(const only of[hull,hull.slice(0,10)]){for(const k of HELDUP.side){const w=k*(f.hd<0?-1:1),n=ahead(at(w),D,only,p.tall);if(n!=null&&(F==null||n>F+.1)){F=n;q=w}if(F>=TIP3-HELDUP.step)break}if(F!=null)break} // wedged in too tight for all of it, at least the barrel is out
+   if(F!=null){to=1;const b=Math.min(HELDUP.step,TIP3-F),n=F+b;
    vA.set(1.87,.0625,0).applyMatrix4(m);m.setPosition(-Math.sin(yw)*q+d[0]*n-vA.x,z+d[1]*n-vA.y,Math.cos(yw)*q+d[2]*n-vA.z);f.rm=f.rm?between(f.rm,m,1-Math.exp(-dt*18)):m;f.rb=b}}
   const was=f.rd||0;f.rd=fresh?to:was+(to-was)*(1-Math.exp(-dt*18));if(f.rd<.01){f.rd=0;f.rm=null}if(f.rm){const k=f.rd*tk*(hot?0:1);mG.copy(between(mG,f.rm,k));f.g.position.x-=Math.cos(e?e.yaw:a)*f.rb*k;f.g.position.z-=Math.sin(e?e.yaw:a)*f.rb*k}}
  if(hot)onLine(1);w.place(JT.gun,mG);
@@ -1276,7 +1280,7 @@ function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',
  for(const f of figs)if(f)f.g.visible=false;
  const L=!Player?[]:st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0,slide:0,glide:0,lead:null},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,tallAt(p,HT)*.8-cam.position.y)<(mine?2.2:p.side?2.6:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
-  const mine3=mine&&!p.out,A3=mine3&&shown(barrel(x,y,p.ez),T-p.lastFire<.5,dt),F=pose(p,x,y,mine3?view.yaw:p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?A3.pitch:0,line:mine3?{yaw:A3.yaw,pitch:A3.pitch,lift:A3.lift,ez:p.ez}:null});F.g.scale.setScalar(rc?recap.big:1)}
+  const mine3=mine&&!p.out,A3=mine3&&shown(barrel(x,y,p.ez),T-p.lastFire<.5,dt),F=pose(p,x,y,mine3?view.yaw:p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?A3.pitch:0,line:mine3?{yaw:A3.yaw,pitch:A3.pitch,lift:A3.lift,ez:p.ez}:null});if(rc)F.g.scale.multiplyScalar(recap.big)}
  // paint in the air, stretched along its path so you can follow it
  let n=0;for(const b of st?st.b:balls){if(n>=260)break;const t=drawn(b,...b.tr),w=drawn(b,b.x,b.y,b.z),dx=w[0]-t[0],dy=w[1]-t[1],dz=w[2]-t[2],l=hyp(dx,dy,dz)||1,k=rc?st.k:rp?1:al,far=rc?clamp(hyp(b.x-cam.position.x,b.y-cam.position.z,cam.position.y)/22,1.5,5):clamp(hyp(b.x-cam.position.x,b.y-cam.position.z)/32,1,3),W=rc?.06:b.o||me.ai?.056:.04; // yours is about real size, and everyone else's is 40% bigger, so you can watch it come in (Goldy, Dec 30). Both get bigger far away. Only the look: hits don't use it
   const room=hyp(t[0]+dx*k-b.ox,t[1]+dy*k-b.oy,t[2]+dz*k-b.oz)-(b.o||me.ai||rp||third()&&tpK>.3?TIP3:TIP*lerp(1,ZOOM,zoomK));if(room<=0)continue; // not seen until it's out of the barrel (Goldy, Dec 31). Zoom doesn't make your marker any bigger, so it's farther out then
@@ -1472,8 +1476,8 @@ function btnSpot(id){if(id==='run'){const h=stickHome();return{x:h[0],y:h[1],w:s
 // what's never moved: the logo and the score. And the lean bars, which go with the stick.
 function btnFixed(){const s=btnSpot('score'),big=Math.min(W,H)>600;return[{x:big?50:36,y:big?50:36,w:big?78:56,h:big?78:56,round:true},...(s?[{...s,round:false}]:[])]}
 const leanSpots=()=>opt.sideLean?[-1,1].map(s=>{const x=stickHome()[0],a=stickR*1.05,b=Math.min(barAt(s)+4,s<0?x:W-x);return{x:x+s*(a+b)/2,y:stickHome()[1],w:b-a,h:stickR*1.9,round:false}}).concat({x:stickHome()[0],y:stickHome()[1]-(stickR*1.05+topBar()+4)/2,w:topBar()*.8,h:topBar()+4-stickR*1.05,round:false}):[];
-// the Run stick keeps its lean bars clear of the logo
-const runClear=(id,taken)=>id==='run'&&opt.sideLean?taken.map((t,i)=>i?t:{...t,w:t.w+stickR*2,h:t.h+stickR*2}):taken;
+// the Run stick keeps its lean bars clear of the logo, and the one on top clear of the score
+const runClear=(id,taken)=>id==='run'&&opt.sideLean?taken.map((t,i)=>i?i===1&&t.h<60?{...t,h:t.h+(topBar()+6-stickR)*2}:t:{...t,w:t.w+stickR*2,h:t.h+stickR*2}):taken;
 function placeBtns(){if(BT.swap!==opt.swap){BT={...BT,up:mirrored(BT.up,THUMBS),side:mirrored(BT.side,THUMBS),swap:opt.swap};saveButtons(BT)}
  const gone=btnsGone();for(const id in BTN)if(id!=='run'){$(id).classList.toggle('gone',gone.includes(id));$(id).style.translate=''}$('bG').hidden=!opt.left;document.body.classList.toggle('noview',gone.includes('vb'));
  runAt=null;const at=BT[tall?'up':'side'];if(!Object.keys(at).length||$('hud').hidden)return;const taken=btnFixed();
