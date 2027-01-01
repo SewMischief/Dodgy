@@ -32,13 +32,13 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick up to dive, or down to lie down,
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
-const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,xh:1,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,vd:10,vw:0,prac:'shoot',pracUs:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,keys:{},v:4};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,xh:1,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',pracUs:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,keys:{},v:4};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
    each way; premium here is .28, and standard .41. The bouncing is a guess. Opps and teammates shoot AIPAINT, which none of this changes. */
 const PAINT=[{n:'Practice',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Standard',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.55,t:'Breaks the easiest, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
-let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=4&&o.help===1?1:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=1;opt.v=4;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4)}catch(e){}
+let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=4&&o.help===1?1:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=1;opt.vs=Math.abs(opt.vs);if(!(o.v>=3)&&opt.vs===1.8)opt.vs=DEF.vs;opt.v=4;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4)}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
@@ -228,15 +228,16 @@ function overBeam(p,a,v){const x=Math.cos(a),y=Math.sin(a),at=(t,beam,r)=>B.some
    left puts it in your left hand (Goldy, Dec 30). Swinging back near straight ahead changes nothing. It goes back once you've slowed down for .3 s, so a hard turn doesn't flick it, and it never moves in a dive, a slide, getting up from one, or while loading. */
 const handOf=p=>p.rh||p.hd||1;
 /* Cross-handed: a held lean slid across, so you're out on the side away from your marker hand (Goldy, Dec 30). Your feet stay put and you twist
-   at the waist. Your view never turns for it: only you turn your aim (Goldy, Dec 31: "it doesn't auto-adjust for ... anything ever").
-   On the way the marker goes up and over, pointing at the sky, and can't shoot until it's down (sw is the time left).
+   at the waist, so out the left you can shoot from the side up to 10 o'clock, with 12 downfield, and out the right up to 2. Crossing turns you there,
+   and sliding back turns you back. On the way the marker goes up and over, pointing at the sky, and can't shoot until it's down (sw is the time left).
    Your joints turn it about 60 degrees around its barrel, top outboard: cr eases from 0 to 1, also when Shoot alone pops you out that side.
    yb is where your body faced when you started, and tw is how far that is from your aim. */
-const CROSS={roll:60*DEG,time:.45,sky:80*DEG,twist:.8};
+const CROSS={roll:60*DEG,aim:60*DEG,time:.45,sky:80*DEG,twist:.8};
 function crossed(p,on,dt){if(p.ai)return;
- if(on!==p.cx){p.cx=on;p.sw=CROSS.time;if(on)p.yb=view.yaw}
- p.sw=Math.max(0,p.sw-dt);
- p.tw=on?clamp(adiff(p.yb,p.a),-CROSS.twist,CROSS.twist):Math.abs(p.tw)<.01?0:p.tw*Math.exp(-dt*7);
+ if(on!==p.cx){p.cx=on;p.sw=CROSS.time;if(on){if(p.yto==null)p.yb=view.yaw;p.sv=p.yto!=null||adiff(view.yaw,-p.hd*CROSS.aim)*p.hd>0;p.yto=null}else p.yto=p.sv&&S.lt?p.yb:null}
+ const part=p.sw>dt?dt/p.sw:1;p.sw=Math.max(0,p.sw-dt);
+ if(on){const d=adiff(view.yaw,-p.hd*CROSS.aim)*p.hd;if(d>0)view.yaw-=d*part*p.hd}else if(p.yto!=null){view.yaw+=adiff(p.yto,view.yaw)*part;if(part===1)p.yto=null}
+ p.tw=on||p.yto!=null?clamp(adiff(p.yb,p.a),-CROSS.twist,CROSS.twist):Math.abs(p.tw)<.01?0:p.tw*Math.exp(-dt*7);
  const over=on||!p.dir&&(p.ty*Math.cos(p.a)-p.tx*Math.sin(p.a))*p.hd<-.3;p.cr+=((over&&!(p.rl>0)?1:0)-p.cr)*(1-Math.exp(-dt*11))}
 // how far up the marker points on its way across, 0 to 1
 const skyward=p=>p.sw>0?Math.sin(Math.PI*(1-p.sw/CROSS.time)):0;
@@ -284,7 +285,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
 function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;
  // opponents and teammates allow for drop, and for some of their own running
  if(p.ai){const d=p.aimD,a=p.a-(p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a))/V0*(p.ai.runOf?1:.4);launch(p,a,Math.atan2(p.aimZ-gunZ(p)+drop(d),d),gunZ(p))}
- else launch(p,view.yaw,view.pitch+LIFT,...under(p.x0,p.y0,p.ez,view.yaw,view.pitch).reverse())}
+ else {const a=aimAt(p.ez,view.pitch);launch(p,view.yaw,a.pitch+a.lift,...under(p.x0,p.y0,p.ez,view.yaw,a.pitch).reverse())}}
 // Yours starts on the barrel's line, from where you were at the start of this tick, because that's where the picture has you, and stepBalls moves it on from there.
 // Paint leaves along the barrel and carries the shooter's own running speed, like the real thing. Nothing steers it after that.
 function launch(p,a,b,z,y=py(p),x=px(p)){const pt=p.ai?AIPAINT:PAINT[opt.ptype],s=p.m.spread*DEG*.45*(1+hyp(p.vx,p.vy)*.03)*pt.sp,v=vel(p)*(1+gauss()*.008);a+=gauss()*s;b+=gauss()*s;const h=Math.cos(b),cx=Math.cos(a)*h,cy=Math.sin(a)*h,cz=Math.sin(b),f=p.ai?1.1:0; // yours starts right under your eye, so a barrel that's through something can't shoot past it
@@ -615,8 +616,8 @@ function setCard(){card(back('data-a="viewok"')+'<h2>Settings</h2>'+gunSegs()+se
 function layoutCard(){card(`<div class="ptop"><h2>Layouts</h2><button data-l="" aria-label="Close">${ic('close')}</button></div><div class="gsv">${LAYOUTS.map((l,i)=>`<button class="prow" data-l="${i}" aria-pressed="${i===opt.layout}"><b>${esc(l.name)}</b></button>`).join('')}</div>`,'pop');const c=$('cardIn'),on=c.querySelector('[aria-pressed=true]');c.scrollTop=on?on.getBoundingClientRect().top-c.getBoundingClientRect().top-c.clientHeight/2:0}
 $('card').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;$('card').hidden=true;if(b.dataset.l!=='')goLayout(+b.dataset.l)});
 function goLayout(i){loadLayout(i);save();if($('plan').hidden)spawn(true);else{planBg=null;planUI()}}
-function viewCard(){const t=opt.view3;camF.clear();camG=null;card('<div class="cv">'+viewSeg().replaceAll(' person','')+(t?`<div class="row pn"><b>Pinch</b><div class="seg">${[[0,'Distance'],[1,'Width']].map(([v,n])=>`<button data-pn="${v}" aria-pressed="${pinchW===!!v}">${n}</button>`).join('')}</div></div>`:'')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div><p class="now">'+SL.filter(q=>t||q[0]==='vw').map(([k,n,,,f])=>`<span>${t?'':'Pinch: '}${n} <b data-o="${k}">${f(opt[k])}</b></span>`).join('')+'</p>','sheet game cam','view');still3=0}
-function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:view.pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),cr:p.cr,tw:p.tw,sky:skyward(p),tk:k?0:p.tk||0,hk:p.hk,shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({o:b.o,x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy,oz:b.oz}))}}
+function viewCard(){const t=opt.view3,arrow={vh:'↕ ',vs:'↔ '};camF.clear();camG=null;card('<div class="cv">'+viewSeg().replaceAll(' person','')+(t?`<div class="row pn"><b>Pinch</b><div class="seg">${[[0,'Distance'],[1,'Width']].map(([v,n])=>`<button data-pn="${v}" aria-pressed="${pinchW===!!v}">${n}</button>`).join('')}</div></div>`:'')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div><p class="now">'+SL.filter(q=>t||q[0]==='vw').map(([k,n,,,f])=>`<span>${t?arrow[k]||'':'Pinch: '}${n} <b data-o="${k}">${f(opt[k])}</b></span>`).join('')+'</p>','sheet game cam','view');still3=0}
+function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:aimAt(p.ez,view.pitch).pitch,st:k?0:p.st,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),cr:p.cr,tw:p.tw,sky:skyward(p),tk:k?0:p.tk||0,hk:p.hk,shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({o:b.o,x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy,oz:b.oz}))}}
 let lastKill=[0,0],still=0;
 // short calls from teammates, shown under the score
 const NAME=[['You','Juno','Mako','Pepper','Dash'],['Blitz','Onyx','Rook','Viper','Zed']];let calls=[];
@@ -677,18 +678,24 @@ function after(){rep=null;$('hud').classList.remove('rep');say('');if(play)endPl
 const view={yaw:0,pitch:0},S={m:null,looks:new Map(),fire:new Set(),dive:false,rel:false,peek:false,zoom:false,keys:{},hold:null,lookT:9,slow:1,fly:0,from:null,lens:0,post:null,hd:1,mark:0,moved:0,lt:null};
 const ZOOM=2.3;
 /* The crosshair is the exact middle of the screen, always. It checks nothing, and nothing but you turns your aim (Goldy, Dec 31: "it STAYS IN THE FUCKING MIDDLE", and "The
-   game does not guess."). Your paint comes straight out of your barrel, along it, and falls from there like real paint ("because physics is a fucking thing"), so you aim up for
-   long shots yourself. The barrel you see is on that same line, in both views. Your eye is OVER it, like looking down the top of a real marker, and LIFT points it at the spot MEET
-   ft straight out from your eye. In third person the camera is behind you, RISE above your eye and ASIDE toward your shooting side, looking at that same spot. Nothing is ever
-   measured: no bunker, opponent, or range. Before that spot, and past it, the crosshair and the barrel can't be more than a foot apart, from one end of the field to the other
-   ("12 inches is fine. 12 feet, no."). That's why the camera can't be any higher. */
-const MEET=80,OVER=.16,LIFT=Math.atan(OVER/MEET),RISE=.5,ASIDE=.35,OUT3=28;let tpH=1;
+   game does not guess."), but for the cross-handed turn. Your paint comes straight out of your barrel, along it, and falls from there like real paint ("because physics is a fucking
+   thing"), so you aim up for long shots yourself. The barrel you see is on that same line, in both views, and it points at a spot in the middle of the screen. Your eye is OVER it,
+   like looking down the top of a real marker. In your own view that spot is MEET ft straight out.
+   In third person the camera is wherever you set it ("My eyeball doesn't have to align with it... as long as the gun shoots at the target"), so the spot is where its middle line comes
+   down to about the middle of a standing player (SPOT), worked out from your settings, your eye's height, and how far up or down you look. Nothing is ever measured: no bunker,
+   opponent, or range. So it can't jump, and the camera can move any way it likes as long as it keeps looking there. Nearer than that spot paint is a bit under the crosshair, and past
+   it a bit over: with the camera Height it starts at, half a foot low on a chest. Zoomed in you're at your own eye, and it's within inches. */
+const MEET=80,OVER=.16,LIFT=Math.atan(OVER/MEET),FAR3=95,SPOT=3.1,OUT3=28,soft=x=>x>30?x:Math.log1p(Math.exp(x));
 // where the barrel's line starts, right under your eye
 const under=(x,y,z,yaw,pitch)=>[x+Math.sin(pitch)*Math.cos(yaw)*OVER,y+Math.sin(pitch)*Math.sin(yaw)*OVER,z-Math.cos(pitch)*OVER];
-// the camera in third person, for an eye at x, y, and z, and the way it looks. Going back it stops at the walls and above the grass by coming closer, never by leaving its line
-function camOf(x,y,z,yaw,pitch){const c=Math.cos(yaw),s=Math.sin(yaw),h=Math.cos(pitch),v=Math.sin(pitch),sd=ASIDE*tpH,A=x-s*sd+c*-v*RISE,B=y+c*sd+s*-v*RISE,C=z+h*RISE,
- u=[x+c*h*MEET-A,y+s*h*MEET-B,z+v*MEET-C],L=hyp(...u);let d=opt.vd;u.forEach((q,i)=>u[i]=q/L);for(const[q,w,lo,hi]of[[A,u[0],-OUT3,FW+OUT3],[B,u[1],-OUT3,FH+OUT3],[C,u[2],.6,1e9]])if(w)d=Math.min(d,Math.max(0,(w>0?q-lo:q-hi)/w));
- return{at:[A-u[0]*d,B-u[1]*d,C-u[2]*d],u}}
+// how far behind you the camera sits, and how high, before anything lifts it
+const back3=pitch=>opt.vd*Math.cos(pitch*.6),high3=(z,pitch)=>Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*opt.vd*.45);
+/* The way from your eye to that spot, how much farther up the barrel tips to meet it there, and the spot itself: s ft out, and z high. The camera's middle line runs to FAR3 ft out
+   along your look. The spot is lower for a low camera, when you're down, and close in, so paint aimed at the turf doesn't sail over it. Looking level or up, it stays within 140 ft. */
+function aimAt(ez,pitch){if(!third())return{pitch,lift:LIFT};
+ const D=back3(pitch),y=high3(ez,pitch),m=(y-ez-Math.sin(pitch)*FAR3)/(Math.cos(pitch)*FAR3+D),at=t=>{const r=140/(1+.2*soft((m/(y-t)*140-1)/.2));return[1.2*soft((r-D)/1.2)+.3,y-m*r]};
+ const t=SPOT*1.15*ez/(ez+.8)/(1+(3.4/y)**3),[n]=at(t),k=n*n/(n*n+900),[s,z]=at(t*(k+(1-k)*.8*ez/(ez+1.2)));
+ return{pitch:Math.atan2(z-ez,s),lift:Math.atan(OVER/hyp(s,z-ez)),s,z}}
 function faceField(){view.yaw=view.pitch=0;S.hold=null;S.peek=S.zoom=false;S.fly=0}
 function clearInput(){S.lift=-1e9;S.m=S.move=null;S.looks.clear();S.fire.clear();S.dive=S.rel=false;S.lt=null;S.keys={}}
 const firing=()=>S.fire.size>0||!!S.keys.f;
@@ -703,7 +710,7 @@ const eyeSees=(p,e)=>sees(px(p),py(p),p.ez,px(e),py(e),topOf(e)*.86)||sees(px(p)
    leading, or shoots, and the crosshair stays in the middle. */
 const HELP={cone:1.5*DEG,with:.6,on:.6,near:.8};
 function aimHelp(p,dt){S.lookT+=dt;S.slow=1;if(!opt.help||p.out){S.hold=null;return}
- const at=e=>{const dx=px(e)-px(p),dy=py(e)-py(p),d=Math.max(2,hyp(dx,dy)),yaw=Math.atan2(dy,dx),pitch=Math.atan2(topOf(e)*.64-p.ez,d);return{yaw,pitch,w:Math.atan(1.1/d)+HELP.cone,off:hyp(adiff(yaw,view.yaw),(pitch-view.pitch)*.7)}};
+ const at=e=>{const dx=px(e)-px(p),dy=py(e)-py(p),d=Math.max(2,hyp(dx,dy)),yaw=Math.atan2(dy,dx),pitch=Math.atan2(topOf(e)*.64-p.ez,d);return{yaw,pitch,w:Math.atan(1.1/d)+HELP.cone,off:hyp(adiff(yaw,view.yaw),(pitch-aimAt(p.ez,view.pitch).pitch)*.7)}};
  if(S.hold){const H=S.hold,e=P[H.i],o=at(e);H.lost=!e.out&&eyeSees(p,e)?0:H.lost+dt;
   if(e.out||H.lost>.35||o.off>o.w+HELP.cone*1.2)S.hold=null;else{if(!H.lost)turn(adiff(o.yaw,H.yaw)*HELP.with,(o.pitch-H.pitch)*HELP.with*.8);S.slow=o.off<o.w?HELP.on:HELP.near}
   H.yaw=o.yaw;H.pitch=o.pitch}
@@ -1069,8 +1076,8 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  if(in1>0){const C=w.mesh.skeleton.bones[JT.chest].matrix.elements,[l,m]=[0,1].map(s=>{const j=w.carry(JT.chest,SHO[s]),q=s?1:-1;return j.map((v,i)=>v+C[i]/hyp(C[0],C[1],C[2])*POCKET[0]+C[4+i]*POCKET[1]-C[8+i]*POCKET[2]*q)}),b=TANK.clone().applyMatrix4(mG).toArray(),t=mix(l,m,(f.hd+1)/2);for(let i=0;i<3;i++)g[i]=lerp(g[i],t[i]-b[i],in1)}
  mG.setPosition(...g);
  // Your own marker sits on the line your paint really takes, with its tip TIP3 out, and your head and arms go with it. The first shot brings it straight there from wherever it was
- const own=o.line&&!p.out&&!rel&&!air&&!sl,hot=own&&T-p.lastFire<.5,onLine=k=>{if(k<=0)return;const e=o.line,c=Math.cos(e.pitch+LIFT),v=Math.sin(e.pitch+LIFT),yw=adiff(e.yaw,a),d=[c*Math.cos(yw),v,c*Math.sin(yw)],u=under(0,0,e.ez,yw,e.pitch);
-  mH.extractRotation(mG);const r=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch+LIFT,'YZX')).multiply(mH.makeRotationX(lerp(-INWARD,CROSS.roll,p.cr||0)*f.hd));vA.set(1.87,.0625,0).applyMatrix4(r);
+ const own=o.line&&!p.out&&!rel&&!air&&!sl,hot=own&&T-p.lastFire<.5,onLine=k=>{if(k<=0)return;const e=o.line,c=Math.cos(e.pitch+e.lift),v=Math.sin(e.pitch+e.lift),yw=adiff(e.yaw,a),d=[c*Math.cos(yw),v,c*Math.sin(yw)],u=under(0,0,e.ez,yw,e.pitch);
+  mH.extractRotation(mG);const r=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch+e.lift,'YZX')).multiply(mH.makeRotationX(lerp(-INWARD,CROSS.roll,p.cr||0)*f.hd));vA.set(1.87,.0625,0).applyMatrix4(r);
   r.setPosition(u[0]+d[0]*TIP3-vA.x,u[2]+d[1]*TIP3-vA.y,u[1]+d[2]*TIP3-vA.z);mG.copy(between(mG,r,k))};if(own)onLine(hot?1:in1);
  {const k=in1*(1-(p.cr||0))*(1-(p.tk||0))*(1-pw);if(k>0){vA.set(...CHEEK).applyMatrix4(mG).sub(vB.set(...NOSE).applyMatrix4(hM));const e=hM.elements;vA.multiplyScalar(k*Math.min(1,lerp(CRANE,.55,fp)/(vA.length()||1)));for(let i=0;i<3;i++)e[12+i]+=vA.getComponent(i);w.place(JT.head,hM)}}
  // the pumping arms, from the same recorded run: where each hand and elbow is, and the marker pointing along that forearm
@@ -1115,7 +1122,7 @@ const ov=$('o'),g2=ov.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:
 const TOP=Math.min(PHONE?2:1.5,devicePixelRatio||1),tooMuch={},soften=v=>{opt.sharp=ptScale=v;slow=0;save();resize()};
 // Times three pictures a step sharper, while the camera is still flying in. Reading one dot back makes the graphics chip finish each one.
 function sharpen(){const was=ptScale,to=Math.min(TOP,was+.25);if(tooMuch[to]>1)return;const c=gl.getContext(),dot=new Uint8Array(4),one=()=>{draw(0,1);c.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,dot)};soften(to);one();const t=performance.now();for(let i=0;i<3;i++)one();if(performance.now()-t>3e3*pace*.7)soften(was)}
-function init3(){gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});gl.autoClear=false;cam=new THREE.PerspectiveCamera(60,1,NEAR,1400);cam.rotation.order='YXZ';ptScale=clamp(opt.sharp||TOP,1,TOP);
+function init3(){gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});gl.autoClear=false;cam=new THREE.PerspectiveCamera(60,1,.12,1400);cam.rotation.order='YXZ';ptScale=clamp(opt.sharp||TOP,1,TOP);
  handS=new THREE.Scene();handC=new THREE.PerspectiveCamera(52,1,.05,20);dress();
  balls3=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({toneMapped:false}),260);balls3.frustumCulled=false;balls3.setColorAt(0,new THREE.Color());scene.add(balls3);}
 /* Your own marker, gloves, and sleeves: the same ones everyone sees on you. The pod only shows while you reload. */
@@ -1148,28 +1155,29 @@ function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fov
   if(phase==='look'){const k=clamp(phT/2,0,1),e=k*k*(3-2*k),u=1-e;x=lerp(-14,x,e);z=lerp(46,z,e);y=lerp(60,y,e);pitch=lerp(-.56,pitch,e)}
   else if(S.fly>0&&S.from){const k=clamp((1.25-S.fly-.25)/.95,0,1),e=k*k*(3-2*k),o=S.from;x=lerp(o.x,x,e);y=lerp(o.y,y,e);z=lerp(o.z,z,e)+Math.sin(e*Math.PI)*13;pitch=lerp(o.pitch,pitch,e)-Math.sin(e*Math.PI)*.4;yaw=o.yaw+adiff(yaw,o.yaw)*e}
   rush+=((calm||third()||phase!=='live'?0:clamp((sp-16)/14,0,1))-rush)*(1-Math.exp(-dt*4));fov=2*Math.atan(Math.tan((fov+rush*6)*DEG/2)/lerp(1,ZOOM,zoomK))/DEG}
- if(!over&&third())[x,y,z,yaw,pitch]=boom(x,y,z,yaw,pitch,dt,phase==='look'?ease(phT/2):1);else tpK=0;
- cam.fov=fov;cam.near=NEAR;if(!over&&tpK===1){const[t,n]=near3(x,y,z,yaw,pitch,fov,dt),h=Math.cos(pitch)*t;x+=Math.cos(yaw)*h;y+=Math.sin(yaw)*h;z+=Math.sin(pitch)*t;cam.near=n}cam.position.set(x,z,y);cam.rotation.set(pitch,-yaw-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.f=[Math.cos(yaw),Math.sin(yaw)]}
-/* Third person. The camera rides behind the shoulder you shoot from, swinging across when you switch hands (Goldy, Dec 29), and just above your head
-   (ASIDE and RISE), so you can see past yourself. It moves the way your head would in your own view, and no other way: nothing around you lifts it, pulls it in, or turns it. A bunker between you
-   and the camera is cut out of the picture instead. Zoom only narrows the picture. It can back up as far as the walls (OUT3), and whichever net and boards it goes behind are left out. */
-const NEAR=.12;let tpK=0,tpF=0;
-// is anything solid on the way from your head to the camera, with room around it
-function boomFree(a,b){const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.4);for(let i=1;i<=n;i++){const k=i/n,x=lerp(a[0],b[0],k),y=lerp(a[1],b[1],k),z=lerp(a[2],b[2],k),r=.25+.35*k;for(const[u,v,w]of[[0,0,-r],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0]])if(solid(x+u,y+v,z+w))return false}return true}
-function boom(x,y,z,yaw,pitch,dt,k){tpH+=((P[0].hd||1)-tpH)*(dt?1-Math.exp(-dt*7):1);tpK=k; // gently, not with a jerk. A run switching your marker over doesn't move it
- const{at,u}=camOf(x,y,z,yaw,pitch);return[...at.map((q,i)=>lerp([x,y,z][i],q,k)),yaw+adiff(Math.atan2(u[1],u[0]),yaw)*k,lerp(pitch,Math.asin(u[2]),k)]}
-// With a bunker between you and the camera, the picture starts just short of you, which cuts it out. With the camera set low and far back that would leave a hole in the grass
-// at the bottom, so then it also comes in, straight along its own line of sight. Gives how far to come in, and where the picture starts.
-function near3(x,y,z,yaw,pitch,fov,dt){const me=P[0],X=px(me),Y=py(me),h=fov*DEG/2,g=h-pitch,grass=g>0?Math.max(NEAR,z*Math.cos(h)/Math.sin(Math.min(g,HP))*.95):1e9;
- const cut=boomFree([X,Y,Math.max(me.ez,2.2)+.7],[x,y,z])?0:Math.max(0,((X-x)*Math.cos(yaw)+(Y-y)*Math.sin(yaw))*Math.cos(pitch)+(me.ez-z)*Math.sin(pitch)-1);
- tpF+=(Math.max(0,cut-grass)-tpF)*(dt?1-Math.exp(-dt*9):1);return[tpF,cut?Math.max(NEAR,Math.min(cut-tpF,grass)):NEAR]}
+ if(!over&&third())[x,y,z,yaw,pitch]=boom(x,y,z,yaw,pitch,dt,(phase==='look'?ease(phT/2):1)*(1-ease(zoomK)));else tpK=0;
+ cam.fov=fov;cam.position.set(x,z,y);cam.rotation.set(pitch,-yaw-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.f=[Math.cos(yaw),Math.sin(yaw)]}
+/* Third person. The camera rides behind the shoulder you shoot from, swinging across when you
+   switch hands (opt.vs is how wide: .2 ft each way to start with, Goldy, Dec 29), and well above your head, so it looks over bunkers and down the field.
+   However it moves, it looks at the spot your barrel points at (aimAt), so that's always the middle of the picture. Anything solid between you and the camera lifts it over first, and
+   only then pulls it in. Zoom brings it down to your own eyes. It can back up as far as the walls (OUT3), and whichever net and boards it goes behind are left out of the picture. */
+let tpK=0,tpIn=1,tpUp=0,tpS=null,tpH=1;
+function boomAt(x,y,z,yaw,pitch,up){const D=back3(pitch),c=Math.cos(yaw),s=Math.sin(yaw);return[x-c*D-s*opt.vs*tpH,y-s*D+c*opt.vs*tpH,Math.max(1.3,high3(z,pitch)+up)]}
+// how much of the way from your head to the camera is open, with room around it
+function boomFree(a,b){const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.4);for(let i=1;i<=n;i++){const k=i/n,x=lerp(a[0],b[0],k),y=lerp(a[1],b[1],k),z=lerp(a[2],b[2],k),r=.25+.35*k;for(const[u,v,w]of[[0,0,-r],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0]])if(solid(x+u,y+v,z+w))return Math.max(0,(i-1)/n)}return 1}
+function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=((me.hd||1)-tpH)*(dt?1-Math.exp(-dt*7):1); // leaning moves the camera gently, not with a jerk. A run switching your marker over doesn't move it: set wide, it would swing on every turn
+ if(!tpS||!dt||hyp(tpS[0]-me.lx,tpS[1]-me.ly)>4)tpS=[me.lx,me.ly];tpS[0]+=(me.lx-tpS[0])*K;tpS[1]+=(me.ly-tpS[1])*K;const ax=x-me.lx+tpS[0],ay=y-me.ly+tpS[1],head=[ax,ay,Math.max(z,2.2)+.7];
+ let up=0,f=0,b=null;for(const u of[0,1.5,3,5,7]){const c=boomAt(ax,ay,z,yaw,pitch,u);c[0]=clamp(c[0],-OUT3,FW+OUT3);c[1]=clamp(c[1],-OUT3,FH+OUT3);const g=boomFree(head,c);if(g>f+.02){f=g;up=u;b=c}if(g===1)break}
+ tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,pitch,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));
+ tpK=k*tpIn;const q=tpIn,c=[lerp(x,lerp(head[0],b[0],q),k),lerp(y,lerp(head[1],b[1],q),k),lerp(z,lerp(head[2],b[2],q),k)];
+ const A=aimAt(z,pitch),tx=x+Math.cos(yaw)*A.s-c[0],ty=y+Math.sin(yaw)*A.s-c[1];return[...c,Math.atan2(ty,tx),Math.atan2(A.z-c[2],hyp(tx,ty))]}
 const o3=new THREE.Object3D(),c3=new THREE.Color(),q3=new THREE.Vector3();
 function toScreen(x,y,z){q3.set(x,z,y).project(cam);return q3.z>1?null:[(q3.x+1)*W/2,(1-q3.y)*H/2]}
 function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',rc=phase==='recap',rp=phase==='replay'||rc,st=rc?recapNow():rp?rec[Math.min(rec.length-1,rep.f|0)]:null,me=P[0];setCam(dt,al);edges();if(opt.lit)litOn(m&&!rp&&phase!=='done',!dt);else if(litM)litOff();
  for(const f of figs)if(f)f.g.visible=false;
  const L=!Player?[]:st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0,slide:0,glide:0,lead:null},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,HT[p.st]*.8-cam.position.y)<(mine?2.2:p.side?2.6:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
-  const mine3=mine&&!p.out,F=pose(p,x,y,mine3?view.yaw:p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?view.pitch:0,line:mine3?{yaw:view.yaw,pitch:view.pitch,ez:p.ez}:null});F.g.scale.setScalar(rc?recap.big:1)}
+  const mine3=mine&&!p.out,A3=mine3&&aimAt(p.ez,view.pitch),F=pose(p,x,y,mine3?view.yaw:p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?A3.pitch:0,line:mine3?{yaw:view.yaw,pitch:A3.pitch,lift:A3.lift,ez:p.ez}:null});F.g.scale.setScalar(rc?recap.big:1)}
  // paint in the air, stretched along its path so you can follow it
  let n=0;for(const b of st?st.b:balls){if(n>=260)break;const t=drawn(b,...b.tr),w=drawn(b,b.x,b.y,b.z),dx=w[0]-t[0],dy=w[1]-t[1],dz=w[2]-t[2],l=hyp(dx,dy,dz)||1,k=rc?st.k:rp?1:al,far=rc?clamp(hyp(b.x-cam.position.x,b.y-cam.position.z,cam.position.y)/22,1.5,5):clamp(hyp(b.x-cam.position.x,b.y-cam.position.z)/32,1,3),W=rc?.06:b.o||me.ai?.056:.04; // yours is about real size, and everyone else's is 40% bigger, so you can watch it come in (Goldy, Dec 30). Both get bigger far away. Only the look: hits don't use it
   const room=hyp(t[0]+dx*k-b.ox,t[1]+dy*k-b.oy,t[2]+dz*k-b.oz)-(b.o||me.ai||rp||third()&&tpK>.3?TIP3:TIP);if(room<=0)continue; // not seen until it's out of the barrel (Goldy, Dec 31)
@@ -1182,7 +1190,7 @@ function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',
 function recapCam(){const r=recap,fov=fovs(),q=Math.tan(fov*DEG/2),v=tall,A=W/H,yaw=v?0:-HP,L=r.h[r.h.length-1].p,a=L.find(p=>p.bid===r.v),b=L.find(p=>p.bid===r.s)||a,far=v?Math.max(86/q,70/(q*A)):Math.max(78/q,84/(q*A)),
  e=ease((r.f-(r.h.length-1-RCP.last-40))/60),push=v?.09*e:.09,dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),up=(v?dx:dy)/2+(v?20:26),ac=(v?dy:dx)/2+13,d=lerp(far,Math.min(far,Math.max(up/q,ac/(q*A),30)),e),X=lerp(75,(a.x+b.x)/2,e)-(v?push*d:0),Y=lerp(60,(a.y+b.y)/2,e)+(v?0:push*d),p=lerp(-1.32,-1.08,e),h=Math.cos(p)*d;
  let x=X-Math.cos(yaw)*h,y=Y-Math.sin(yaw)*h,z=-Math.sin(p)*d,w=yaw,t=p;const u=ease(r.t/RCP.zoom),o=r.from;if(u<1){x=lerp(o.x,x,u);y=lerp(o.y,y,u);z=lerp(o.z,z,u);w=o.yaw+adiff(yaw,o.yaw)*u;t=lerp(o.pitch,p,Math.min(1,u*1.5))}
- r.big=lerp(1,lerp(2,1.5,e),u);cam.fov=fov;cam.near=NEAR;cam.position.set(x,z,y);cam.rotation.set(t,-w-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.f=[Math.cos(w),Math.sin(w)]}
+ r.big=lerp(1,lerp(2,1.5,e),u);cam.fov=fov;cam.position.set(x,z,y);cam.rotation.set(t,-w-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.f=[Math.cos(w),Math.sin(w)]}
 // the field first, then a dark sheet over it, then the players and paint on top at full brightness
 let darkS=null,darkC=null;function drawDark(){if(!darkS){darkS=new THREE.Scene();darkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);darkS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({color:'#03100a',transparent:true,depthTest:false,depthWrite:false})),...scene.children.filter(o=>o.isLight).map(o=>o.clone()));darkS.fog=scene.fog}
  const men=new Set([balls3]);for(const f of figs)if(f)men.add(f.g);const was=scene.children.map(o=>o.visible),bg=scene.background,show=t=>scene.children.forEach((o,i)=>o.visible=was[i]&&(o.isLight||men.has(o)===t));
@@ -1206,7 +1214,7 @@ function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kic
    first ball leaves, because paint only comes out of the barrel. It eases back to the open view half a second after your last shot, so running keeps it. */
  {const on=p.rl<=0&&p.dive<=0&&p.slide<=0&&!p.sw&&viewUp()>=1&&(T-p.lastFire<.5||firing()&&p.hop>0);const hot=on&&T-p.lastFire<.5;if(hot)lined=1;else lined+=(+on-lined)*(1-Math.exp(-dt*(on?11.4:7)));if(lined<.002)lined=0;
   const k=ease(lined)*(hot?1:(1-skyward(p))*(1-(p.tk||0)));handC.fov=lerp(tall?66:52,cam.fov,k);handC.updateProjectionMatrix();
-  if(k){const q=hand.scale.x,v=LEVEL.set(0,.0625,0).applyMatrix4(OWNG),h=hand.position,R=hand.rotation;h.set(lerp(h.x,-v.z*q,k),lerp(h.y,(-OVER-v.y)*q,k),lerp(h.z,-BEHIND*q+kick*.03,k));R.set(R.x*(1-k),lerp(R.y,HP,k),R.z*(1-k)+LIFT*k)}
+  if(k){const q=hand.scale.x,v=LEVEL.set(0,.0625,0).applyMatrix4(OWNG),h=hand.position,R=hand.rotation;h.set(lerp(h.x,-v.z*q,k),lerp(h.y,(-OVER-v.y)*q,k),lerp(h.z,-BEHIND*q+kick*.03,k));R.set(R.x*(1-k),lerp(R.y,HP,k),R.z*(1-k)+aimAt(p.ez,view.pitch).lift*k)}
   const m=hand.who.mesh.material;bare=k;m.opacity=lerp(1,SEEN,k);m.transparent=hand.tube.visible=k>0;m.blending=k>0?THREE.NormalBlending:THREE.NoBlending;hand.tube.material.opacity=SEEN*k}
  holdOwn(r);
  // Lined up, your own arms are right against your face: they shrink away, so there's less to draw, and more of the field to see
@@ -1237,8 +1245,8 @@ function overlay(dt,live){const c=g2,me=P[0];c.setTransform(c.dpr,0,0,c.dpr,0,0)
  if(watch&&phase!=='replay'&&phase!=='done')for(const p of P){if(p.gone||p.out)continue;const q=toScreen(p.x,p.y,HT[p.st]+3);if(q)badge(c,p.nick,q[0],q[1]-10,COL[p.side])}
  else if(phase==='live'||phase==='count')for(const e of P){if(e===me||e.out||me.out||S.fly>0)continue;if(e.side?!(opt.marks&&me.eyes[e.i]):opt.size<2)continue;const q=toScreen(px(e),py(e),HT[e.st]+1.1);if(!q||q[0]<0||q[0]>W)continue;c.globalAlpha=e.side?1:.75;c.fillStyle=COL[e.side];c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(q[0]-6,q[1]-9);c.lineTo(q[0]+6,q[1]-9);c.lineTo(q[0],q[1]-1);c.closePath();c.stroke();c.fill();c.globalAlpha=1}
  if(live&&phase==='live'){
-  // The crosshair is the middle of the screen. It never moves, grows, fades, or changes color. You pick its shape in Settings, or turn it off.
-  const X=W/2,Y=H/2,xh=opt.xh;if(xh<3)for(const[w,col]of[[3.2,INK],[1.4,'#fff']]){c.lineWidth=w;c.strokeStyle=c.fillStyle=col;c.beginPath();if(xh)c.arc(X,Y,xh===1?1.8+w/2:10,0,TAU);else for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(X+a*6,Y+b*6);c.lineTo(X+a*15,Y+b*15)}xh===1?c.fill():c.stroke()}
+  // The crosshair is the middle of the screen. It never moves, and checks nothing. Its lines open up as you run and shoot, and it's faint until your marker's up. You pick its shape in Settings, or turn it off.
+  const X=W/2,Y=H/2,sp=6+hyp(me.vx,me.vy)*.45+kick*5,xh=opt.xh;c.globalAlpha=gunUp()<1?.4:1;if(xh<3)for(const[w,col]of[[3.2,INK],[1.4,'#fff']]){c.lineWidth=w;c.strokeStyle=c.fillStyle=col;c.beginPath();if(xh)c.arc(X,Y,xh===1?1.8+w/2:sp+4,0,TAU);else for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(X+a*sp,Y+b*sp);c.lineTo(X+a*(sp+9),Y+b*(sp+9))}xh===1?c.fill():c.stroke()}c.globalAlpha=1;
   if(S.mark>0){S.mark-=dt*1.8;c.globalAlpha=clamp(S.mark*2,0,1);c.lineWidth=5;c.strokeStyle='#ffd83a';c.beginPath();for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){c.moveTo(X+a*13,Y+b*13);c.lineTo(X+a*25,Y+b*25)}c.stroke();c.globalAlpha=1}
   // where shots are coming from when they are off screen
   for(const e of P){if(!e.side||e.out||T-e.lastFire>.5)continue;const a=adiff(Math.atan2(e.y-me.y,e.x-me.x),view.yaw);if(Math.abs(a)<.55)continue;const r=Math.min(W,H)*.3,x=X+Math.sin(a)*r,y=Y-Math.cos(a)*r;c.save();c.translate(x,y);c.rotate(a);c.globalAlpha=1-(T-e.lastFire)*1.6;c.fillStyle=COL[1];c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(0,-13);c.lineTo(17,5);c.quadraticCurveTo(0,-3,-17,5);c.closePath();c.stroke();c.fill();c.restore()}}
@@ -1413,19 +1421,21 @@ const IC={close:'<path d="M6 6l12 12M18 6L6 18"/>',runs:'<path d="M4 12h4c4 0 4-
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>',tile=(k,n,at)=>`<button class="tile" ${at}>${ic(k)}${n}</button>`,line=(k,n,at)=>`<button class="li" ${at}>${ic(k)}${n}</button>`;
 const togBtn=([k,n])=>`<button class="tog" data-t="${k}" aria-pressed="${opt[k]}">${n}</button>`,MAPS=[['map','Minimap'],['mapUs','Team'],['mapOpp','Opps'],['mapDead','Dead zones']];
 function mapTogs(){return'<div class="mtog">'+MAPS.map(([k,n])=>tile(k,n,`data-t="${k}" aria-pressed="${opt[k]}"`)).join('')+'</div>'}
-const ftIn=v=>Math.round(v*10)/10+' ft',SL=[['vd','Distance',3,30,ftIn],['vw','Width',-20,40,v=>(v=Math.round(v))?(v>0?'+':'')+v:'Normal']];
+const ftIn=v=>Math.round(v*10)/10+' ft',SL=[['vd','Distance',3,30,ftIn],['vh','Height',-3,25,ftIn],['vs','Swing',0,12,v=>v<.05?'Middle':ftIn(v)],['vw','Width',-20,40,v=>(v=Math.round(v))?(v>0?'+':'')+v:'Normal']];
 const viewSeg=()=>seg('view3','View',[[0,'First person'],[1,'Third person']]).replace('<b>View</b>',''),viewCtl=()=>viewSeg()+(SL.some(q=>opt[q[0]]!==DEF[q[0]])?'<button class="plain" data-a="viewreset">Back to normal</button>':'');
-/* Setting the camera with your fingers, on the paused game (Goldy, Dec 29: easier than sliders). Two fingers pinch: together backs it up, or sees wider, and first person only has
-   wider. A mouse wheel does what a pinch does. Height and swing are gone: they pulled the crosshair off the barrel (see MEET). It's #card that hears the fingers, so nothing in the
-   game does. */
+/* Setting the camera with your fingers, on the paused game (Goldy, Dec 29: easier than sliders). In third person one finger moves it: up and
+   down for height, sideways for swing, whichever way the finger set off. Two fingers pinch: together backs it up, or sees wider, and first person only
+   has wider. A mouse wheel does what a pinch does. It's #card that hears them, so nothing in the game does. */
 let pinchW=false,camF=new Map(),camG=null;
 const pinchKey=()=>opt.view3&&!pinchW?'vd':'vw',setView=(k,v)=>{const q=SL.find(q=>q[0]===k);opt[k]=clamp(Math.round(v*10)/10,q[2],q[3]);still3=0;const o=$('cardIn').querySelector(`[data-o=${k}]`);if(o)o.textContent=q[4](opt[k])};
 // k is how much farther apart the fingers are than when they started, from the value then
 function pinchTo(from,k){if(pinchKey()==='vd')return setView('vd',from/k);const f=fovs();setView('vw',2*Math.atan(Math.tan((f+from)*DEG/2)/k)/DEG-f)}
 const spread=()=>{const[a,b]=[...camF.values()];return Math.max(20,hyp(a[0]-b[0],a[1]-b[1]))};
 $('card').addEventListener('pointerdown',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam')||camF.size>1)return;e.preventDefault();camF.set(e.pointerId,[e.clientX,e.clientY]);try{$('card').setPointerCapture(e.pointerId)}catch(x){}
- camG=camF.size>1?{d:spread(),from:opt[pinchKey()]}:null});
-$('card').addEventListener('pointermove',e=>{if(!camF.has(e.pointerId))return;camF.set(e.pointerId,[e.clientX,e.clientY]);if(camG)pinchTo(camG.from,spread()/camG.d)});
+ camG=camF.size>1?{d:spread(),from:opt[pinchKey()]}:{x:e.clientX,y:e.clientY,vh:opt.vh,vs:opt.vs}});
+$('card').addEventListener('pointermove',e=>{if(!camF.has(e.pointerId))return;camF.set(e.pointerId,[e.clientX,e.clientY]);const g=camG;if(!g)return;if(g.d)return pinchTo(g.from,spread()/g.d);if(!opt.view3)return;
+ const x=e.clientX-g.x,y=e.clientY-g.y;if(!g.k){if(hyp(x,y)<8)return;g.k=Math.abs(y)>Math.abs(x)?'vh':'vs';g.x=e.clientX;g.y=e.clientY;return}
+ g.k==='vh'?setView('vh',g.vh-y*28/(H*.75)):setView('vs',g.vs+x*(P[0].hd||1)*12/(Math.min(W,H)*.75))});
 // the finger that's left after a pinch does nothing, so letting go can't nudge the camera
 for(const t of['pointerup','pointercancel'])$('card').addEventListener(t,e=>{if(camF.delete(e.pointerId)){camG=null;save()}});
 $('card').addEventListener('wheel',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam'))return;e.preventDefault();pinchTo(opt[pinchKey()],Math.exp(-clamp(e.deltaY,-60,60)*(e.ctrlKey?.01:.003)));save()},{passive:false});
