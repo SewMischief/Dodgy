@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { along, dotsOf, dragDot, dragTail, endTail, firstTarget, gap, lengthOf, marks, marksIn, newRun, redraw, runOn, shootHere, shotAt, shotFrom, slim, smooth, spot, startFrom, tailOf, tidy, type Mark, type Move, type Pt } from './runs.ts';
+import { along, dotsOf, dragDot, dragTail, endTail, firstTarget, gap, lengthOf, marks, marksIn, newRun, putDelay, putMark, redraw, runOn, shootHere, shotAt, shotFrom, slim, smooth, spot, spotAt, startFrom, tailOf, tidy, type Mark, type Move, type Pt } from './runs.ts';
 
 const SCALE = 5;
 const near = (a: Pt, b: Pt, r = 0.5) => assert.ok(gap(a, b) < r, `${a} is not near ${b}`);
@@ -161,4 +161,37 @@ test('part of a run has its own marks, and starts down if they already were', ()
   assert.deepEqual(marksIn(all, 0.5, 1), { marks: [{ k: 'crawl', at: 0 }, { k: 'run', at: 0.5 }, { k: 'slide', at: 1 }] });
   assert.deepEqual(marksIn(all, 0.25, 0.5), { marks: [{ k: 'dive', at: 0 }] }, 'one right at the start is still a dive');
   assert.deepEqual(marksIn(undefined, 0, 1), {});
+});
+
+test('a button puts a mark on the tapped spot, another one changes it, and the same one takes it off', () => {
+  const m: Move = { path: [[10, 60], [50, 60]], shots: [] };
+  const dive = putMark(m, 0.5, 'dive');
+  assert.deepEqual(dive.marks, [{ k: 'dive', at: 0.5 }]);
+  assert.deepEqual(putMark(dive, 0.5, 'crawl').marks, [{ k: 'crawl', at: 0.5 }]);
+  assert.ok(!('marks' in putMark(dive, 0.5, 'dive')));
+  assert.deepEqual(putMark(dive, 0.5, 'run'), m, 'running there is as it was');
+  assert.deepEqual(putMark(dive, 0.9, 'slide').marks, dive.marks, 'nobody slides in from a crawl');
+  const slide = putMark(putMark(dive, 0.7, 'run'), 0.9, 'slide');
+  assert.deepEqual(slide.marks!.at(-1), { k: 'slide', at: 1 });
+  assert.equal(putMark(slide, 0.2, 'slide').marks!.length, 2, 'and off again from anywhere');
+});
+
+test('Delay goes through its seconds, then off, and changes one drawn with Shoot too', () => {
+  let m: Move = { path: [[10, 60], [50, 60]], shots: [] };
+  const all = Array.from({ length: 5 }, () => (m = putDelay(m, 0.25)).shots[0]?.secs);
+  assert.deepEqual(all, [1.5, 2, 3, 1, undefined]);
+  assert.equal(m.shots.length, 0);
+  const shot = { ...shootHere({ path: [], shots: [] }, [10, 60]), path: m.path };
+  const now = putDelay(shot, 0);
+  assert.equal(now.shots.length, 1);
+  assert.deepEqual([now.shots[0].secs, now.shots[0].tx], [1.5, shot.shots[0].tx]);
+});
+
+test('a tap on the line picks the spot, or the mark, delay, or start beside it', () => {
+  const m: Move = { path: [[10, 60], [50, 60]], shots: [{ a: 0.75, b: 0.75, tx: 100, ty: 60, still: true }], marks: [{ k: 'dive', at: 0.5 }] };
+  assert.equal(spotAt(m, [20, 61], 5)!.f, 0.25);
+  assert.equal(spotAt(m, [12, 60], 5)!.f, 0);
+  assert.equal(spotAt(m, [31.5, 60], 5)!.f, 0.5);
+  assert.equal(spotAt(m, [39, 60], 5)!.f, 0.75);
+  assert.equal(spotAt(m, [20, 64], 5), undefined);
 });

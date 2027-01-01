@@ -181,6 +181,30 @@ export function tidy(marks: Mark[] = []): { marks?: Mark[] } {
   return out.length ? { marks: out } : {};
 }
 
+/** About how many feet a dive takes them. */
+export const DIVE = 9;
+/** A button for how they go, tapped for the spot `f` along the run: the same one again takes it off. A slide is always at the end. */
+export function putMark(m: Move, f: number, k: MarkKind): Move {
+  const { marks = [], ...rest } = m;
+  const here = marks.find((q) => (k === 'slide' ? q.k === k : q.k !== 'slide' && q.at === f));
+  return { ...rest, ...tidy([...marks.filter((q) => q !== here), ...(here?.k === k ? [] : [{ k, at: k === 'slide' ? 1 : f }])]) };
+}
+
+/** Seconds a delay can last, in the order taps on Delay go through them. After the last, it's gone. */
+export const DELAYS = [1.5, 2, 3, 1];
+/** The delay at the spot `f` along the run. */
+export const delayAt = (m: Move, f: number) => m.shots.find((s) => s.still && s.a === f);
+/** Delay, tapped for that spot: they stop there and shoot, then go on. */
+export function putDelay(m: Move, f: number, taken: Pt[] = []): Move {
+  const was = delayAt(m, f);
+  if (!was) {
+    const [tx, ty] = firstTarget(spot(m.path, f), taken);
+    return { ...m, shots: [...m.shots, { a: f, b: f, tx, ty, still: true, secs: DELAYS[0] }] };
+  }
+  const secs = DELAYS[DELAYS.indexOf(was.secs ?? 0) + 1];
+  return { ...m, shots: secs ? m.shots.map((s) => (s === was ? { ...s, secs } : s)) : m.shots.filter((s) => s !== was) };
+}
+
 /** The same ones on a run that changed. Past the end, they're gone. */
 const moved = (marks: Mark[] | undefined, at: (f: number) => number) => tidy(marks?.map((m) => (m.k === 'slide' ? m : { ...m, at: at(m.at) })));
 
@@ -387,7 +411,13 @@ export function dotsOf(m: Move, men: Pt[], scale: number): Dot[] {
     };
     if (s.a === s.b) {
       const p = spot(m.path, s.a, c);
-      out.push({ n, k: 'ab', at: s.a * L * scale < 30 || men.some((q) => gap(q, p) * scale < 30) ? side(s.a, 26) : p });
+      /** A delay's seconds are wider than a dot, so they go wherever is clearest around it, off the line too. */
+      const around = (): Pt => {
+        const line = even(m.path);
+        const room = (q: Pt) => min(...men.map((x) => gap(x, q)), ...out.map((o) => gap(o.at, q)), 1.5 * min(...line.map((x) => gap(x, q)))) - (q[0] < 1 || q[1] < 1 || q[0] > FIELD_LENGTH - 1 || q[1] > FIELD_WIDTH - 1 ? 1000 : 0);
+        return Array.from({ length: 16 }, (_, i): Pt => [p[0] + (34 / scale) * Math.cos((i * Math.PI) / 8), p[1] + (34 / scale) * Math.sin((i * Math.PI) / 8)]).sort((q, r) => room(r) - room(q))[0];
+      };
+      out.push({ n, k: 'ab', at: s.a * L * scale < 30 || men.some((q) => gap(q, p) * scale < 30) ? (s.secs ? around() : side(s.a, 26)) : p });
     } else {
       const [a, b] = [side(s.a, 24), side(s.b, 24)];
       out.push({ n, k: 'a', at: a }, { n, k: 'b', at: b });
@@ -406,20 +436,32 @@ export function dragDot(m: Move, d: Pick<Dot, 'n' | 'k'>, p: Pt): Move {
   return { ...m, shots: m.shots.map((s, i) => (i === d.n ? change(s) : s)) };
 }
 
-/** The shot under a tap: one of its dots, its yellow part of the run, or the shot's own line, up to `reach` pixels away. */
-export function shotAt(m: Move, start: Pt, p: Pt, dots: Dot[], scale: number, reach: number): { n: number; at: Pt } | undefined {
-  let best: { n: number; at: Pt } | undefined;
+/** The spot on the run under a tap, up to 14 pixels away: a mark, a delay, or the start when one is close, so it can be changed. `off` is how far, in pixels. */
+export function spotAt(m: Move, p: Pt, scale: number): { f: number; off: number } | undefined {
+  if (!m.path.length) return undefined;
+  const f = along(p, m.path);
+  const off = gap(spot(m.path, f), p) * scale;
+  if (off > 14) return undefined;
+  const L = lengthOf(m.path) * scale;
+  const near = [0, ...(m.marks ?? []).filter((q) => q.k !== 'slide').map((q) => q.at), ...m.shots.filter((s) => s.still).map((s) => s.a)].sort((a, b) => Math.abs(a - f) - Math.abs(b - f))[0];
+  // Saved to four places, so it's the same spot afterwards.
+  return { f: Math.abs(near - f) * L < 18 ? near : round(f * 1e4) / 1e4, off };
+}
+
+/** The shot under a tap: one of its dots, its yellow part of the run, or the shot's own line, up to `reach` pixels away. `f` is where on the run, when it was tapped there. */
+export function shotAt(m: Move, start: Pt, p: Pt, dots: Dot[], scale: number, reach: number): { n: number; at: Pt; f?: number } | undefined {
+  let best: { n: number; at: Pt; f?: number } | undefined;
   let bd = Infinity;
-  const see = (n: number, at: Pt, r: number) => {
+  const see = (n: number, at: Pt, r: number, f?: number) => {
     const d = gap(at, p) * scale;
     if (d < r && d < bd) {
       bd = d;
-      best = { n, at };
+      best = { n, at, ...(f !== undefined && { f }) };
     }
   };
-  for (const d of dots) see(d.n, d.at, 22);
+  for (const d of dots) see(d.n, d.at, 22, d.k === 'to' || !m.path.length ? undefined : d.k === 'b' ? m.shots[d.n].b : m.shots[d.n].a);
   if (best) return best;
-  if (m.path.length) m.shots.forEach((s, n) => see(n, spot(m.path, max(s.a, min(s.b, along(p, m.path)))), 12));
+  if (m.path.length) m.shots.forEach((s, n) => { const f = max(s.a, min(s.b, along(p, m.path))); see(n, spot(m.path, f), 12, f); });
   if (best) return best;
   m.shots.forEach((s, n) => {
     const l: Pt[] = [shotFrom(m, s, start), [s.tx, s.ty]];
