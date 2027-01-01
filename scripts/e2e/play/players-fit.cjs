@@ -22,11 +22,7 @@ for(const[n,q]of Object.entries(go))for(const sp of n==='flick down'?[0,10]:n===
   const k=n+(i<20?', running':'');if(was&&i>2){const d=Math.max(...at.map((v,j)=>v.distanceTo(was[j])));if(!(d<=(r[k]?.jump??0)))(r[k]??={jump:0,lowest:9}).jump=+d.toFixed(2);if(!(d<.76))bad.push(n+' at '+sp+', aim '+aim+', hand '+hd+', picture '+(i-20)+': jumps '+d.toFixed(2))}was=at;
   if(i>=20&&i%4===0){const y=low(w);r[k].lowest=Math.min(r[k].lowest,+y.toFixed(2));if(!(y>-.2))bad.push(n+' at '+sp+', aim '+aim+', hand '+hd+', picture '+(i-20)+': sinks '+y.toFixed(2))}}}
 return{...r,problems:bad.length,bad:bad.slice(0,14)}`)],
-// Where the barrel ends comes from the model, so this still checks a new marker.
-['_paint leaves the barrel',F(`opt.view3=0;opt.size=1;opt.mode='practice';loadLayout(0);startMatch();while(phase!=='live')tick(1/60);const p=P[0],r={},bad=[];view.yaw=view.pitch=0;
-for(const hd of[1,-1]){p.hd=hd;for(let i=0;i<30;i++)draw(1/30,1);const s=hand.who.mesh;hand.updateMatrixWorld();const at=s.geometry.attributes.position,ji=s.geometry.attributes.skinIndex,gun=s.skeleton.bones.length-1,q=[]; // the marker is the last joint
- for(let i=0;i<at.count;i++)if(ji.getX(i)===gun)q.push(new THREE.Vector3().fromBufferAttribute(at,i).applyMatrix4(s.skeleton.boneInverses[gun]));
- const far=Math.max(...q.map(v=>v.x)),end=q.filter(v=>v.x>far-.01),tip=new THREE.Vector3();for(const v of end)tip.addScaledVector(v,1/end.length);
- tip.applyMatrix4(OWNG).applyMatrix4(hand.matrixWorld).project(handC);const m=muzzle(),paint=new THREE.Vector3(p.x+3+m[0],p.ez+m[2],p.y+m[1]).project(cam),off=+hyp((paint.x-tip.x)*innerWidth/2,(paint.y-tip.y)*innerHeight/2).toFixed(1);
- r[hd>0?'right hand':'left hand']=off+' px from the end';if(off>3)bad.push([hd,off])}
-return{...r,bad}`)]];
+// Where the barrel ends comes from the model, so this still checks a new marker. Paint is hidden until TIP and TIP3, and leaves along the bore (crosshair-middle.cjs measures the rest).
+['_the barrel ends where paint comes out',F(`const s=hand.who.mesh,at=s.geometry.attributes.position,ji=s.geometry.attributes.skinIndex,gun=s.skeleton.bones.length-1,q=[]; // the marker is the last joint
+for(let i=0;i<at.count;i++)if(ji.getX(i)===gun)q.push(new THREE.Vector3().fromBufferAttribute(at,i).applyMatrix4(s.skeleton.boneInverses[gun]));
+const far=Math.max(...q.map(v=>v.x)),end=q.filter(v=>v.x>far-.01),tip=new THREE.Vector3();for(const v of end)tip.addScaledVector(v,1/end.length);const r={end:+tip.x.toFixed(3),up:+tip.y.toFixed(3),side:+tip.z.toFixed(3)};if(Math.abs(tip.x+BEHIND-TIP)>.05||Math.abs(tip.y-.0625)>.02||Math.abs(tip.z)>.02)throw Error(JSON.stringify(r));return r`)]];

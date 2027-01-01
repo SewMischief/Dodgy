@@ -1,5 +1,5 @@
 // Setting Play's camera with your fingers (Goldy, Dec 29), with real touches on an iPhone and an iPad, upright and sideways:
-// one finger for height and swing, a pinch for distance and width, and nothing in the paused game hears any of it.
+// a pinch for distance and width, one finger for nothing, and nothing in the paused game hears any of it.
 //   node scripts/e2e/play/camera-by-finger.cjs [--shots=/some/folder]
 const { launch } = require('./open.cjs');
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
@@ -26,7 +26,7 @@ async function device(browser, w, h) {
     for (let i = 1; i <= 10; i++) await send('touchMove', a.map((p, j) => [0, 1].map((k) => p[k] + ((b[j][k] - p[k]) * i) / 10)));
     if (end) await send('touchEnd', []);
   };
-  const v = () => page.evaluate('({vd:opt.vd,vh:opt.vh,vs:opt.vs,vw:opt.vw})');
+  const v = () => page.evaluate('({vd:opt.vd,vw:opt.vw})');
   const same = (a, b, but) => Object.keys(a).every((k) => k === but || a[k] === b[k]);
   const shot = async (n) => {
     if (!shots) return;
@@ -70,32 +70,12 @@ async function device(browser, w, h) {
   await page.tap('#card [data-k=view3][data-v="1"]');
   check(await page.evaluate(fits), `${name}: the bar fits in third person`);
   a = await v();
-  const cam = () => page.evaluate('setCam(0,1),[cam.position.x,cam.position.y,cam.position.z]');
-  const c0 = await cam();
-  await move([[cx, cy]], [[cx + 5, cy - h * 0.15]]);
-  b = await v();
-  check(b.vh > a.vh + 2 && same(a, b, 'vh') && (await cam())[1] > c0[1] + 2, `${name}: finger up raises the camera, and nothing else: ${b.vh}`);
-  check((await page.evaluate(`document.querySelector('#card [data-o=vh]').textContent`)) === `${b.vh} ft`, `${name}: the bar says so`);
-  check((await page.evaluate(`JSON.parse(localStorage.getItem('dodgy:fps:settings')).vh`)) === b.vh, `${name}: and it's saved`);
-  await shot('height');
-  await move([[cx, cy]], [[cx + 5, cy + h * 0.1]]);
-  check((await v()).vh < b.vh, `${name}: finger down lowers it`);
-  // the camera follows the finger sideways, whichever hand the marker is in
-  for (const hd of [1, -1]) {
-    await page.evaluate(`P[0].hd=${hd};opt.vs=0;tpH=${hd}`);
-    a = await v();
-    await move([[cx, cy]], [[cx + hd * 100, cy + 5]]);
-    b = await v();
-    const side = await page.evaluate(`(setCam(0,1),-(cam.position.x-px(P[0]))*Math.sin(view.yaw)+(cam.position.z-py(P[0]))*Math.cos(view.yaw))`);
-    check(b.vs > 1 && same(a, b, 'vs') && side * hd > 0.5, `${name}: finger ${hd > 0 ? 'right' : 'left'} swings it that way, ${hd > 0 ? 'right' : 'left'}-handed: ${b.vs}`);
-    if (hd > 0) await shot('swing');
-    await move([[cx, cy]], [[cx - hd * 170, cy]]);
-    check((await v()).vs === 0, `${name}: and back stops in the middle`);
-  }
-  await page.evaluate(`P[0].hd=1;tpH=1`);
+  for (const [x, y] of [[5, -h * 0.15], [5, h * 0.1], [100, 5], [-100, 5]]) await move([[cx, cy]], [[cx + x, cy + y]]);
+  check(same(a, await v()), `${name}: third person, one finger does nothing either, so the crosshair can't be pulled off the barrel`);
   a = await v();
   await pinch(130, 80);
   b = await v();
+  check((await page.evaluate(`JSON.parse(localStorage.getItem('dodgy:fps:settings')).vd`)) === b.vd, `${name}: and it's saved`);
   check(b.vd > a.vd + 3 && same(a, b, 'vd'), `${name}: pinching backs it up: ${b.vd}`);
   await shot('distance');
   await page.evaluate('opt.vd=8');
