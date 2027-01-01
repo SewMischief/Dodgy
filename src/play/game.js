@@ -1494,7 +1494,9 @@ const HAND='M564-23.04q-22.57 0-43.98-8.57-21.41-8.56-37.41-25.13L278.48-264.26q
 const handFor=(k,does,to)=>`<p><svg viewBox="-60 -1010 1080 1050" aria-hidden="true"><path class="o" d="${WAYS[k]}"/><path class="h" d="${HAND}"/><path d="${WAYS[k]}"/>${k==='p'?'<circle cx="436" cy="-655" r="72"/><circle cx="120" cy="-400" r="72"/>':''}</svg><b>${does}</b>${to}</p>`;
 // the hands go while a finger moves the camera, and come back once nothing has touched it for a while
 function handsOff(){$('card').classList.add('moving');clearTimeout(handT);if(!camF.size)handT=setTimeout(()=>$('card').classList.remove('moving'),2000)}
-const pinchKey=()=>opt.view3&&!pinchW?'vd':'vw',/* Distance says how far back the camera really is (far3) */setAt=k=>k==='vd'?far3():opt[k],setView=(k,v)=>{const q=SL.find(q=>q[0]===k);opt[k]=clamp(Math.round(v*10)/10,q[2],q[3]);still3=0;for(const[j,,,,f]of SL){const o=$('cardIn').querySelector(`[data-o=${j}]`);if(o)o.textContent=f(setAt(j))}handsOff();$('cardIn').querySelector('.moved').textContent=q[1]+' '+q[4](setAt(k))};
+const pinchKey=()=>opt.view3&&!pinchW?'vd':'vw',/* Distance says how far back the camera really is (far3) */setAt=k=>k==='vd'?far3():opt[k],setView=(k,v)=>{const q=SL.find(q=>q[0]===k);opt[k]=clamp(Math.round(v*10)/10,q[2],q[3]);still3=0;for(const[j,,,,f]of SL){const o=$('cardIn').querySelector(`[data-o=${j}]`);if(o)o.textContent=f(setAt(j))}handsOff();
+ // high up, the camera stops short to keep you in the picture (far3), so a pinch in past that says what would let it
+ const m=$('cardIn').querySelector('.moved'),stop=k==='vd'&&far3()>opt.vd+.05;m.classList.toggle('why',stop);m.textContent=stop?'Lower the camera to get closer':q[1]+' '+q[4](setAt(k))};
 // k is how much farther apart the fingers are than when they started, from the value then
 function pinchTo(from,k){if(pinchKey()==='vd')return setView('vd',from/k);const f=fovs();setView('vw',2*Math.atan(Math.tan((f+from)*DEG/2)/k)/DEG-f)}
 const spread=()=>{const[a,b]=[...camF.values()];return Math.max(20,hyp(a[0]-b[0],a[1]-b[1]))};

@@ -312,6 +312,7 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 #card .hands .seg { grid-column: 2 / -1; justify-self: end; margin: 10px 4px 0; padding: 4px; border-radius: 6px; background: var(--panel); pointer-events: auto; }
 .hands .seg button { padding: 0 12px; }
 .moved { position: absolute; top: 182px; left: 0; right: 0; color: #fff; text-align: center; font-size: 40px; font-weight: 800; pointer-events: none; opacity: 0; }
+.moved.why { padding: 0 16px; font-size: 26px; line-height: 1.2; text-wrap: balance; }
 .moving .hands { opacity: 0; }
 .moving .hands .seg { pointer-events: none; }
 .moving .moved { opacity: 1; }

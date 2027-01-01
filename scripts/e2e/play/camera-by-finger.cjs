@@ -126,7 +126,17 @@ async function device(browser, w, h) {
   b = await v();
   check(b.vd > a.vd + 3 && same(a, b, 'vd'), `${name}: pinching backs it up: ${b.vd}`);
   await shot('distance');
-  await page.evaluate('opt.vd=8');
+  // High up it stops before your player leaves the picture, and says what to do about it. Backing up, or lower down, it's the number again
+  await page.evaluate('opt.vd=10;opt.vh=18;still3=0');
+  await pinch(40, 110);
+  see = await hands();
+  const why = await page.evaluate(`(()=>{const r=document.querySelector('.moved').getBoundingClientRect(),n=document.createRange();n.selectNodeContents(document.querySelector('.moved'));const t=n.getBoundingClientRect();return t.left>=0&&t.right<=W&&t.bottom<H/2-22&&r.top>=$('cardIn').getBoundingClientRect().bottom-.5})()`);
+  check(see.moving && see.big === 'Lower the camera to get closer' && why && (await page.evaluate('far3()>opt.vd+1')), `${name}: pinching in, high up: ${see.big}${why ? '' : ', in the way'}`);
+  await shot('why');
+  await pinch(130, 120);
+  b = await page.evaluate('far3()');
+  check((await hands()).big === (b >= 30 ? 'Distance 30 ft' : `Distance ${Math.round(b * 10) / 10} ft`), `${name}: backing up, high up: ${(await hands()).big}`);
+  await page.evaluate('opt.vd=8;opt.vh=4.5');
   await pinch(40, 170);
   check((await v()).vd === 3, `${name}: spreading brings it in, to 3 ft at the closest`);
   await back();
