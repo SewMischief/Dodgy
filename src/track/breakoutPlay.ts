@@ -1,5 +1,5 @@
 import type { Breakout, BreakoutStep } from './types';
-import { type Move, type Pt, type Shot, feet, gap, slim, spot, startFrom } from './runs.ts';
+import { type Move, type Pt, type Shot, feet, gap, slim, spot, startFrom, tidy } from './runs.ts';
 import { startSpot } from './startSpot.ts';
 
 // A saved breakout's steps: what each player does in one, how a change to one is saved, and how Play runs them.
@@ -14,6 +14,8 @@ const BALLS_PER_SEC = 8;
 /** Seconds of standing and shooting: in breakouts from before v3.87, and now. */
 const SHOOT_FOR = 1.4;
 export const STAND_FOR = 0.8;
+/** Seconds this standing shot takes. */
+export const standFor = (s: Shot) => s.secs ?? STAND_FOR;
 /** Seconds a single point on the run shoots for. */
 const POINT_FOR = 0.3;
 /** Seconds Play holds the end when nobody waits for the others, so the last balls land. */
@@ -76,7 +78,7 @@ export function moveOf(b: Played, slot: number, beat: number): Move {
   const path = drawn && drawn.length > 3 ? startFrom(pairs(drawn), from) : gap(from, to) > 0.01 ? [from, to] : [];
   const shots = shotsOf(s);
   // An older step has one aim, so standing still it's one shot, however it was marked.
-  return { path, shots: path.length ? shots : (s?.shots ? shots : shots.slice(-1)).map((q) => ({ ...q, a: 0, b: 0, still: true })) };
+  return { path, shots: path.length ? shots : (s?.shots ? shots : shots.slice(-1)).map((q) => ({ ...q, a: 0, b: 0, still: true })), ...(path.length && s?.marks && { marks: s.marks }) };
 }
 
 /**
@@ -95,6 +97,7 @@ export function withMove(b: Played, slot: number, beat: number, m: Move, look = 
     y,
     ...(path.length > 1 && { path: path.flat() }),
     ...(m.shots.length && { shots: m.shots.map((s) => ({ ...s, a: +s.a.toFixed(4), b: +s.b.toFixed(4), tx: +s.tx.toFixed(2), ty: +s.ty.toFixed(2) })) }),
+    ...(path.length > 1 && tidy(m.marks?.map((q) => ({ ...q, at: +q.at.toFixed(4) })))),
     ...(look && looking(was) && { tx: was.tx, ty: was.ty }),
     ...(look && was?.shooting && !was.fire && !was.burst && path.length > 1 && { shooting: true }),
   };
@@ -143,7 +146,7 @@ function act(b: Played, slot: number, beat: number): Act {
   const c = move.path.length ? feet(move.path) : [0];
   const run = c[c.length - 1] / PACE;
   const stills = step?.shots ? move.shots.filter((s) => s.still).sort((p, q) => p.a - q.a) : [];
-  return { move, feet: c, run, lasts: run + stills.length * STAND_FOR + (step?.fire ? SHOOT_FOR : 0), stills, step };
+  return { move, feet: c, run, lasts: run + stills.reduce((n, s) => n + standFor(s), 0) + (step?.fire ? SHOOT_FOR : 0), stills, step };
 }
 /** How far along the run they are `sec` seconds in, and the standing shot they're taking, if any. */
 function clock(p: Act, sec: number): { f: number; still?: Shot } {
@@ -154,8 +157,8 @@ function clock(p: Act, sec: number): { f: number; still?: Shot } {
     if (t < go) break;
     t -= go;
     f = Math.max(f, s.a);
-    if (t < STAND_FOR) return { f, still: s };
-    t -= STAND_FOR;
+    if (t < standFor(s)) return { f, still: s };
+    t -= standFor(s);
   }
   return { f: p.run ? Math.min(1, f + t / p.run) : 1 };
 }

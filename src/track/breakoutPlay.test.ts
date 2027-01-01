@@ -156,3 +156,19 @@ test('An older standing shot also marked On the run is one shot, not two', () =>
   const b = plan([{ beat: 1, x: 3.2, y: 46, tx: 140, ty: 60, fire: true, shooting: true }]);
   assert.equal(moveOf(b, 0, 1).shots.length, 1);
 });
+
+test('A delay takes as long as it says, and 0.8 seconds when it says nothing', () => {
+  const run = (secs?: number) => withMove(plan(), 0, 1, { path: [[3.2, 46], [3.2, 66]], shots: [{ a: 0, b: 0, tx: 100, ty: 46, still: true, ...(secs && { secs }) }] });
+  const lasts = (b: Played) => momentLengths(b)[0] - 20 / PACE;
+  assert.ok(Math.abs(lasts(run()) - 0.8) < 1e-9);
+  assert.ok(Math.abs(lasts(run(2)) - 2) < 1e-9);
+  assert.deepEqual(poseAt(run(2), 0, 1, 1.9), [3.2, 46]);
+});
+
+test('Marks are saved with a run, and a step without them is saved as it always was', () => {
+  const path: Pt[] = [[3.2, 46], [3.2, 66]];
+  const b = withMove(plan(), 0, 1, { path, shots: [], marks: [{ k: 'dive', at: 0.51239 }] });
+  assert.deepEqual(stepAt(b, 0, 1)!.marks, [{ k: 'dive', at: 0.5124 }]);
+  assert.deepEqual(moveOf(b, 0, 1).marks, [{ k: 'dive', at: 0.5124 }]);
+  assert.ok(!('marks' in stepAt(withMove(plan(), 0, 1, { path, shots: [] }), 0, 1)!));
+});
