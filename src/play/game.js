@@ -61,8 +61,8 @@ const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt
    steps in between, and half that when sprinting (Goldy, Dec 30). scripts/e2e/play/corner-runs.cjs holds the numbers. */
 /* team: with more than two players left, Semi-pros and pros play the point: this many times as long at each bunker, and no step around it into
    someone else's view. Pros don't stay leaned out for long then, and wait longer between snaps. Staying out through paint is for one on one. "Pro points are way too quick", "Real life they're usually 45sec"
-   (Goldy, Dec 31): they were about 15 seconds, and Semi-pro's about 25. scripts/e2e/play/pro-points.cjs holds the number. */
-const TEAMPLAY={peek:[.95,.45],hide:[2.8,1.1],low:[5,2.5],duck:.6},teamPlay=A=>!!A.team&&alive(0)+alive(1)>2;
+   (Goldy, Dec 31): they were about 15 seconds, and Semi-pro's about 25. Set again Jan 1, once hits counted only on the drawn body and opps shot Rental. scripts/e2e/play/pro-points.cjs holds the number. */
+const TEAMPLAY={peek:[.95,.45],hide:[2.3,.9],low:[4,2],duck:.6},teamPlay=A=>!!A.team&&alive(0)+alive(1)>2;
 const SPRINTAIM=7;
 /* pour: the simpler levels shoot a lot, and not only at what they see (Goldy, Jan 1). They stay out this many times as long, and with nobody to
    shoot at they fill a gap, a bunker's edge, or the last place they knew of: fill(). runRate is their old pace, kept for a runner off the break,
@@ -73,8 +73,8 @@ const DIVS=[ // react s, aim error deg, share of full fire rate, dodge, nerve, s
  {n:'Rec',react:1,err:4,rate:.85,runRate:.28,pour:2,wide:[3.4,1.6],dodge:0,nerve:.4,sp:.76,run:4,duel:.5,side:65,busy:30,tell:2,rough:6,look:0},
  {n:'Rookie',react:.6,err:3,rate:1,runRate:.45,pour:2,wide:[3.4,1.6],dodge:0,nerve:.5,sp:.84,run:1.2,duel:.6,side:70,busy:38,tell:1.5,rough:5,look:0},
  {n:'D3',react:.4,err:2.2,rate:1,dodge:.3,nerve:.8,sp:.92,run:.6,runRate:.65,pour:1.6,duel:.95,wide:[3.4,1.6],side:75,busy:45,tell:1.1,rough:4,look:.2},
- {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.7,duel:.9,team:2.5,side:80,busy:55,tell:.8,rough:3,look:.4},
- {n:'Pro',react:.17,err:.45,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.5,duel:1,fight:true,team:3.2,side:80,busy:65,tell:.5,rough:2,look:.6}];
+ {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.7,duel:.9,team:1.7,side:80,busy:55,tell:.8,rough:3,look:.4},
+ {n:'Pro',react:.1,err:.25,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.5,duel:1,fight:true,team:2.6,side:80,busy:65,tell:.5,rough:2,look:.6}];
 const MARK={electro:{n:'Electro',bps:10.5,spread:1.15,hop:200,pod:140,pods:3},semi:{n:'Semi',bps:6,spread:.95,hop:200,pod:140,pods:2},pump:{n:'Pump',bps:2.1,spread:.55,hop:50,pod:50,pods:3}};
 const TC=['#ffd21a','#ff3d9a','#ff8a1a','#36d64a','#a45bff','#2fc4ff','#f4f4f4'],TCD=['#1b1f22','#5a0f38','#4a2208','#0f3d1a','#2b1452','#0c3350','#2b3034'],TCN=['Yellow','Pink','Orange','Green','Purple','Sky blue','White'];
 let drill=false,RC={m:0,w:0,pts:0,hits:0,shots:0,long:0,run:0,drill:0};
