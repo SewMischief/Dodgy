@@ -119,6 +119,8 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
 #card [data-a] > * { pointer-events: none; }
 /* ---- icon tiles, as in the app's Options ---- */
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 8px; }
+/* Plays, Breakouts, and Tilt to aim, at the very bottom (Goldy, Jan 1). */
+.tiles.end { padding-top: 10px; border-top: 1px solid var(--line); }
 .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: auto; min-height: 58px; margin: 0; padding: 7px 2px 6px; border-radius: 4px; background: var(--panel-2); font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; }
 .tile:active { transform: scale(.97); }
 .mtog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 10px; }
@@ -229,11 +231,11 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
 #menu .body { flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 0; touch-action: pan-y; }
 #menu > .pgo { flex: none; padding: 8px 12px 10px; border-top: 1px solid var(--line); }
 #menu .go { width: 100%; min-height: 46px; margin: 0; }
-.fhead { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 2px; text-align: left; }
-.fhead b { flex: 1; overflow: hidden; font-size: 17px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.fhead span { flex: none; display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 15px; font-weight: 700; }
-.fhead span::after { content: ''; width: 7px; height: 7px; margin-right: 4px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.fhead[aria-expanded=true] span::after { margin-top: -4px; transform: rotate(135deg); }
+.fhead { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; width: 100%; min-height: 54px; margin: 6px 0 8px; padding: 0 34px 0 12px; border-radius: 6px; background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); text-align: left; }
+.fhead b { max-width: 100%; overflow: hidden; font-size: 16px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.fhead span { color: var(--accent); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.fhead::after { content: ''; position: absolute; right: 15px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fhead[aria-expanded=true]::after { margin-top: -2px; transform: rotate(-135deg); }
 #lays { max-height: 236px; margin-bottom: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 details { border-top: 1px solid var(--line); }
 details[open] { padding-bottom: 8px; }
@@ -278,7 +280,7 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 #card.sheet > div { width: min(380px, 100%); padding: 8px 12px 10px; }
 .done { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; padding-left: 2px; font-size: 16px; }
 .done button { min-height: 44px; padding: 0 16px; border-radius: 4px; background: var(--primary-bg); color: var(--primary-text); font-size: 14px; font-weight: 700; }
-@media (max-height: 460px) and (orientation: landscape) { #card.wide > div { width: min(620px, calc(100vw - 16px)); } #card.sheet { place-items: end; } #menu > .pgo { padding: 6px 12px; } #menu .go { min-height: 44px; } #menu .tile { min-height: 52px; } #menu .fhead { min-height: 44px; } #menu .body { padding-top: 0; } }
+@media (max-height: 460px) and (orientation: landscape) { #card.wide > div { width: min(620px, calc(100vw - 16px)); } #card.sheet { place-items: end; } #menu > .pgo { padding: 6px 12px; } #menu .go { min-height: 44px; } #menu .tile { min-height: 52px; } #menu .fhead { min-height: 48px; } #menu .body { padding-top: 0; } }
 @media (min-width: 700px) and (min-height: 600px) {
   #menu, #nav, #pause, #card.drop > div { zoom: 1.4; }
   #menu, #card.drop > div { max-height: calc(100vh / 1.4 - 78px); }
