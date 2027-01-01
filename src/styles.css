@@ -1657,7 +1657,9 @@ html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; 
   html.phone:not(.tablet) body:has(.nt-box) .plan-field { padding-bottom: calc(var(--safe-bottom) + 6px); }
   html.phone:not(.tablet) body:has(.nt-box):has(.plan-field) :is(.fm-plan.flat .fm-plan-tools, .fm-plan.flat .fm-plan-done, .fit-bar) { visibility: hidden; }
 }
-@media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } }
+@media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } html.phone .fm-plan:not(.flat) { gap: 4px; } }
+/* Four of them on the shortest iPhone screen, clear of Undo. */
+@media (orientation: landscape) and (max-height: 340px) { html.phone .fm-plan:not(.flat) .fm-plan-add { min-height: 39px; } }
 /* Held sideways, Redo shows up where the top tool is, so that one steps to its left until it's gone. */
 @media (orientation: landscape) { html.phone body:has(.ur-c.redo) .fm-plan.flat .fm-plan-tools > :last-child { position: relative; right: 72px; } }
 .fm-plan-done { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: #2e7d4f; color: #fff; font: 700 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
@@ -1800,7 +1802,7 @@ html .sheet.in-menu { position: static; width: auto; max-width: none; max-height
 .mark-heights .sim-slide b { grid-column: 3; text-align: right; }
 .mark-card-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 .mark-card-btns .btn { min-height: 40px; padding: 0 6px; font-size: 14px; }
-html .mark-card .btn.mark-set { background: #2e7d4f; color: #fff; border-color: #1f5a38; }
+html .mark-card .btn.mark-set, html .mark-card.look .btn.mark-shoot { background: #2e7d4f; color: #fff; border-color: #1f5a38; }
 html .mark-card .btn.mark-del { color: #b8483f; }
 html.tablet .mark-card { zoom: 1.3; }
 /* Wide screens: the buttons sit beside the name, and the card goes between the logo and Undo (or to the bottom, .low). */
@@ -1810,6 +1812,23 @@ html.tablet .mark-card { zoom: 1.3; }
   .mark-card.low { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); }
   .mark-card-btns { grid-column: 2; grid-row: 1; grid-template-columns: repeat(3, 72px); }
   .mark-heights { grid-column: 1 / -1; }
+}
+/* On your own plan, Shoot is a round button beside Note, so the card keeps its size. */
+.mark-shoot.round { position: fixed; z-index: 120; top: calc(var(--safe-top) + 8px); left: calc(env(safe-area-inset-left) + 136px); width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 1px; background: var(--panel); color: var(--text); border: 3px solid #1c1917; box-shadow: 0 4px 14px #0003; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mark-shoot.round svg { width: 20px; height: 20px; }
+.mark-shoot.round small { font: 700 11px/1 var(--font); }
+html.tablet .mark-shoot.round { zoom: 1.4; }
+/* On iPads this wide, the centered card would cover it, so the card starts to its right. Narrower, it goes under them (notes.css). */
+@media (min-width: 981px) and (max-width: 1150px) { html.tablet:has(.mark-shoot.round) .mark-card:not(.low) { left: 212px; transform: none; } }
+/* Field Day has no Note, so Shoot takes its place. */
+html:not([data-notes]) .mark-shoot.round { left: calc(env(safe-area-inset-left) + 72px); }
+body:has(.nt-box, .name-pick, .sheet-backdrop) .mark-shoot.round, body.tour-page .mark-shoot.round { visibility: hidden; }
+.mark-card.look .mark-card-btns { grid-template-columns: 1fr 1fr; }
+/* Only to look at and shoot: a smaller card, under the name of the plan someone sent. */
+@media (min-width: 640px) {
+  .mark-card.look { width: min(360px, calc(100vw - 170px)); }
+  html.tablet .mark-card.look:not(.low) { top: calc(var(--safe-top) + 76px); }
+  .mark-card.look .mark-card-btns { grid-template-columns: 76px 76px; }
 }
 /* While naming, Our codes and Public have the top, so a picked line's card opens at the bottom. */
 @media (min-width: 640px) and (min-height: 501px) {
@@ -1828,10 +1847,12 @@ html.tablet .mark-card { zoom: 1.3; }
   /* In 3D, between the height stick and the draw buttons. */
   .mark-card:not(.flat) { left: calc(env(safe-area-inset-left) + 290px); transform: none; width: min(320px, calc(100vw - 430px - env(safe-area-inset-left) - env(safe-area-inset-right))); padding: 8px 10px; gap: 4px; }
   .mark-card:not(.flat) .mark-card-btns { grid-template-columns: repeat(3, 60px); gap: 4px; }
+  .mark-card:not(.flat).look .mark-card-btns { grid-template-columns: 60px 60px; }
   .mark-card:not(.flat) .mark-card-btns .btn { font-size: 13px; padding: 0; }
   .mark-card:not(.flat) .mark-card-name small { display: none; }
   .mark-card.flat { left: calc(env(safe-area-inset-left) + 8px); top: calc(var(--safe-top) + 72px); bottom: auto; transform: none; grid-template-columns: 1fr; gap: 6px; width: 204px; min-width: 0; padding: 8px; }
   .mark-card.flat .mark-card-btns { grid-column: 1; grid-row: auto; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .mark-card.flat.look .mark-card-btns { grid-template-columns: 1fr 1fr; }
   .mark-card.flat .mark-card-btns .btn { font-size: 13px; padding: 0; }
   .mark-card.flat .mark-card-name small { display: none; }
   .mark-heights .sim-slide input[type='range'] { height: 32px; }

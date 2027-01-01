@@ -1,6 +1,7 @@
 // What the app hands the game when it opens (PlayGame.tsx to main.ts), always as a copy.
 import type { Kit, LogoPic } from '../lib/logos';
 import type { BunkerType, PlacedBunker } from '../lib/types';
+import type { LaneShot, LaneStart } from '../lanes/lanes';
 import type { Taught } from './lessons';
 
 export interface PlayField {
@@ -23,6 +24,8 @@ export interface PlaySetup {
   /** The breakouts saved for each field. Unset in Field Day, which has no breakouts. */
   taught?: Record<string, Taught>;
   phone: boolean;
+  /** Opened to shoot a lane from Plan or Walk, not to play. */
+  lane?: LaneStart;
   look?: string;
   body?: string;
   cap?: string;
@@ -53,6 +56,6 @@ export type AfterTeach = 'watch' | 'match';
 /** The breakout our team runs on a layout, by id (unset = they take turns), and your place on the start box, 0 to 4, which is your position in it. */
 export interface OurRun { run?: string; spot: number }
 
-/** `teach` opens the breakouts page (TeachAi.tsx), over the game. `ready` for the field, `open` once it's drawn and its own logo works, `failed` if it can't get there, and `close`. */
-export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close'; to?: GoTo } | ({ play: 'teach'; layout: string } & OpenBreakouts);
+/** `shot` is a lane to save and `slide` a finished picture, both from shooting a lane. `teach` opens the breakouts page (TeachAi.tsx), over the game. `ready` for the field, `open` once it's drawn and its own logo works, `failed` if it can't get there, and `close`. */
+export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close'; to?: GoTo } | ({ play: 'teach'; layout: string } & OpenBreakouts) | { play: 'shot'; shot: LaneShot } | { play: 'slide'; slide: Blob };
 export type ToGame = { play: 'setup'; setup: PlaySetup } | { play: 'taught'; layout: string; taught: Taught; ours: OurRun; go?: AfterTeach };
