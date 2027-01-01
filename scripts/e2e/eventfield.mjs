@@ -97,7 +97,7 @@ async function run(device) {
 
   // The shelf leads with it, with the same ⋯ as any field, less what belongs to its event.
   await menu();
-  await page.locator('.fm-link', { hasText: 'Switch' }).click();
+  await page.locator('.fm-pick').click();
   await page.locator('.btn', { hasText: 'All fields' }).click();
   await page.waitForSelector('.fh-hero');
   await shot('shelf');
