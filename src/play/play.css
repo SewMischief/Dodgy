@@ -308,6 +308,7 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 .sl input::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--accent); }
 .sl input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--panel); background: var(--accent); box-shadow: 0 1px 4px #0006; }
 /* sideways there's no room over your player, so they go beside */
+@media (orientation: portrait) and (max-height: 620px) { #card.cam > div { padding: 6px 12px 0; } .sl { min-height: 31px; } .sl input { height: 31px; } }
 @media (orientation: landscape) { #card.cam { place-items: end; } .why { top: auto; bottom: calc(100% + 10px); } }
 @media (orientation: landscape) and (max-height: 460px) { #card.cam > div { width: 310px; padding: 8px 10px 2px; } .cv .row, .cv .done { gap: 6px; } .cv .seg button { padding: 0 9px; } .cv .done button { padding: 0 11px; } .sl { min-height: 40px; grid-template-columns: 62px 1fr 58px; gap: 8px; } .sl input { height: 40px; } .why { font-size: 18px; } }
 /* ---- the Controls card: drag the buttons on the game's own screen ---- */

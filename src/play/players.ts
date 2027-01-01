@@ -90,12 +90,15 @@ const BEND = { skinning_pars_vertex: 'uniform mat4 bindMatrixInverse,joints[16];
 const PLACES = 'varying vec2 vMapUv;\n#define vNormalMapUv vMapUv\n#define vAoMapUv vMapUv\n';
 // teammates and opponents each get their own skin and headwrap; you keep the first
 const SKIN = [[1, 1, 1], [.5, .4, .35], [.86, .78, .72], [.3, .23, .2], [1.04, .98, .95]], WRAP = [[1, 1, 1], [.07, .07, .08], [1.15, 1.2, 1.3], [.5, .52, .56], [.75, .7, .12]];
+/** Which of a player to draw: 0 all of them, 1 just the marker, 2 all but the marker. */
+export const PART = { value: 0 };
 function wear(base: Look, dyed: boolean, kit: string, who: number, tag: THREE.Texture, hit = new THREE.Vector4(), joints?: { value: unknown }) {
-  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(dyed ? kit : '#fff') }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit }, ...(joints && { joints }) };
+  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(dyed ? kit : '#fff') }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit }, part: PART, ...(joints && { joints }) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, own);
-    s.vertexShader = 'attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
+    s.vertexShader = 'uniform float part;attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
     for (const [k, v] of Object.entries(BEND)) s.vertexShader = s.vertexShader.replace(`#include <${k}>`, `#ifdef USE_SKINNING\n${v}\n#endif`);
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n#ifdef USE_SKINNING\nif(part!=0.&&(part==1.)!=(skinIndex.x==${B.gun}.))gl_Position=vec4(2.,2.,2.,1.);\n#endif`);
     s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <clipping_planes_fragment>', 'if(opacity<0.){gl_FragColor=vec4(0.);return;}') // depth only: skip the rest
      .replace('#include <map_fragment>', '#include <map_fragment>\n' + DYE + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE).replace('#include <opaque_fragment>', 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);') // so your own marker can turn see-through on the same shader
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*orm.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*orm.b;');

@@ -1,4 +1,4 @@
-// Setting Play's camera, with real touches on iPhones and iPads, upright and sideways: v4.72's four sliders (Goldy, Jan 1), and a finger on the field,
+// Setting Play's camera, with real touches on iPhones and iPads, upright and sideways: v4.72's four sliders (Goldy, Jan 1), two more for how solid you and your marker look, and a finger on the field,
 // which still does height and swing, and a pinch for distance (width in first person). The sliders follow, and nothing in the paused game hears any of it.
 //   node scripts/e2e/play/camera-by-finger.cjs [--shots=/some/folder]
 const { launch } = require('./open.cjs');
@@ -26,7 +26,7 @@ async function device(browser, w, h) {
     for (let i = 1; i <= 10; i++) await send('touchMove', a.map((p, j) => [0, 1].map((k) => p[k] + ((b[j][k] - p[k]) * i) / 10)));
     if (end) await send('touchEnd', []);
   };
-  const v = () => page.evaluate('({vd:opt.vd,vh:opt.vh,vs:opt.vs,vw:opt.vw})');
+  const v = () => page.evaluate('Object.fromEntries(SETS.map(q=>[q[0],opt[q[0]]]))');
   const same = (a, b, but) => Object.keys(a).every((k) => k === but || a[k] === b[k]);
   const shot = async (n) => {
     if (!shots) return;
@@ -47,8 +47,8 @@ async function device(browser, w, h) {
     await page.tap('#pause');
     await page.tap('#nav [data-a=view]');
   }
-  check(await page.evaluate(`paused&&!$('card').hidden&&$('card').classList.contains('cam')&&document.querySelectorAll('#card input').length===1`), `${name}: View opens it, paused, with Width for first person`);
-  const fits = `(()=>{const c=$('cardIn'),r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H&&(r.bottom<H/2-20||r.left>W/2+22)&&c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&[...c.querySelectorAll('.sl')].every(l=>l.querySelector('input').getBoundingClientRect().height>=39.5&&[...l.children].every(e=>e.scrollWidth<=e.clientWidth+1))})()`;
+  check(await page.evaluate(`paused&&!$('card').hidden&&$('card').classList.contains('cam')&&document.querySelectorAll('#card input').length===3`), `${name}: View opens it, paused, with Width, Marker, and Player for first person`);
+  const fits = `(()=>{const c=$('cardIn'),r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H&&(r.bottom<H/2-20||r.left>W/2+22)&&c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&[...c.querySelectorAll('.sl')].every(l=>l.querySelector('input').getBoundingClientRect().height>=(W<H&&H<=620?30.5:39.5)&&[...l.children].every(e=>e.scrollWidth<=e.clientWidth+1))})()`;
   // what a slider says, and that its thumb is there too
   const says = (k) => page.evaluate(`(r=>Math.abs(r.value-setAt('${k}'))<=r.step/2+.001?r.nextSibling.textContent:'thumb at '+r.value)(document.querySelector('#card [data-r=${k}]'))`);
   // drag a slider's thumb from where it is to a spot along it, 0 to 1
@@ -57,6 +57,21 @@ async function device(browser, w, h) {
     await move([[x + wide * at, y]], [[x + wide * to, y]], end);
   };
   check(await page.evaluate(fits), `${name}: the sliders fit, clear of the crosshair, in first person`);
+  // Marker and Player, down to almost invisible. Each view keeps its own
+  const fade = async (keys) => {
+    for (const k of keys) {
+      const was = await v();
+      await slide(k, 0);
+      const is = await v();
+      check(is[k] === 0.05 && same(was, is, k) && (await says(k)) === '5%', `${name}: ${k} slides down to ${await says(k)}, and changes nothing else`);
+      check((await page.evaluate(`JSON.parse(localStorage.getItem('dodgy:fps:settings')).${k}`)) === 0.05, `${name}: and it's saved`);
+      await slide(k, 1);
+      check((await v())[k] === 1 && (await says(k)) === 'Solid', `${name}: and back up to ${await says(k)}`);
+      await slide(k, 0.5);
+      check(Math.abs((await v())[k] - 0.5) < 0.06, `${name}: and halfway: ${await says(k)}`);
+    }
+  };
+  await fade(['mk1', 'pl1']);
 
   // First person: only width
   let a = await v();
@@ -72,11 +87,13 @@ async function device(browser, w, h) {
   await pinch(40, 160);
   check((await v()).vw === -20, `${name}: spreading all the way stops at the narrowest`);
   await page.tap('#card [data-a=viewreset]');
-  check((await v()).vw === 0, `${name}: Reset`);
+  b = await v();
+  check(b.vw === 0 && b.mk1 === 1 && b.pl1 === 1, `${name}: Reset`);
 
   // Third person
   await page.tap('#card [data-k=view3][data-v="1"]');
   check(await page.evaluate(fits), `${name}: the sliders fit, clear of the crosshair, in third person`);
+  await fade(['mk3', 'pl3']);
   a = await v();
   const cam = () => page.evaluate('setCam(0,1),[cam.position.x,cam.position.y,cam.position.z]');
   const c0 = await cam();
@@ -177,7 +194,7 @@ async function device(browser, w, h) {
   await page.waitForTimeout(600); // a touch right after the wheel only stops its scroll
   check((await page.evaluate(still)) === before, `${name}: the point never moved`);
   await page.tap('#card [data-a=viewreset]');
-  check(await page.evaluate('SL.every(q=>opt[q[0]]===DEF[q[0]])'), `${name}: Reset puts it all back`);
+  check(await page.evaluate('SETS.every(q=>opt[q[0]]===DEF[q[0]])'), `${name}: Reset puts it all back`);
   await page.tap('#card [data-a=viewok]');
   await page.tap('#card [data-a=resume]');
   check(await page.evaluate(`!paused&&$('card').hidden&&getComputedStyle($('hud')).opacity==='1'`), `${name}: Done, then Keep playing`);
