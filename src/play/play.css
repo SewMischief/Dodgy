@@ -286,7 +286,7 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
   body:not(.noview) #bR { left: 190px; }
 }
 @media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) { #bR { top: 98px; left: 11px; } }
-/* ---- setting the camera with your fingers: sliders along the bottom, clear of the crosshair, and the rest is the paused game ---- */
+/* ---- setting the camera with your fingers: sliders along the bottom, clear of the crosshair, or the top in first person, where your marker is at the bottom, and the rest is the paused game ---- */
 #card.cam { grid-template-columns: 100%; place-items: end center; touch-action: none; }
 #card.cam > div { position: relative; width: min(430px, 100%); max-height: none; padding: 8px 12px 4px; overflow: visible; touch-action: none; animation: none; }
 #card.cam:not([hidden]) ~ #nav { display: none; }
@@ -312,6 +312,7 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
 @media (orientation: portrait) and (max-height: 620px) { #card.cam > div { padding: 6px 12px 0; } .sl { min-height: 33px; } .sl input { height: 33px; } }
 /* sideways there's no room under your player, so they go beside */
 @media (orientation: landscape) { #card.cam { place-items: end; } }
+#card.cam.own { align-items: start; }
 @media (orientation: landscape) and (max-height: 460px) { #card.cam > div { width: 310px; padding: 8px 10px 2px; } .cv .row, .cv .done { gap: 6px; } .cv .seg button { padding: 0 9px; } .cv .done button { padding: 0 11px; } .sl { min-height: 40px; grid-template-columns: 62px 1fr 58px; gap: 8px; } .sl input { height: 40px; } .why { font-size: 18px; } }
 /* ---- the Controls card: drag the buttons on the game's own screen ---- */
 #hud.edit::before { content: ''; position: absolute; inset: 0; background: #0e281873; }

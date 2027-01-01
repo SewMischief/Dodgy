@@ -33,8 +33,8 @@ async function device(browser, w, h) {
     await page.evaluate('draw(0,1);draw(0,1)');
     await page.screenshot({ path: `${shots}/${n}-${w}x${h}.png` });
   };
-  const cx = w > h ? w * 0.3 : w / 2; // clear of the sliders, which are beside you sideways, and under you upright
-  const cy = h * (w > h ? 0.65 : 0.25);
+  const cx = w > h ? w * 0.3 : w / 2; // clear of the sliders
+  let cy = h * 0.65;
   const pinch = (from, to) => move([[cx - from, cy], [cx + from, cy]], [[cx - to, cy], [cx + to, cy]]);
 
   await page.open();
@@ -48,7 +48,7 @@ async function device(browser, w, h) {
     await page.tap('#nav [data-a=view]');
   }
   check(await page.evaluate(`paused&&!$('card').hidden&&$('card').classList.contains('cam')&&document.querySelectorAll('#card input').length===3`), `${name}: View opens it, paused, with Width, Marker, and Player for first person`);
-  const fits = `(()=>{const c=$('cardIn'),r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H&&(r.top>H*crossY()+20||r.left>W/2+22)&&c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&[...c.querySelectorAll('.sl')].every(l=>l.querySelector('input').getBoundingClientRect().height>=(W<H&&H<=620?32.5:39.5)&&[...l.children].every(e=>e.scrollWidth<=e.clientWidth+1))})()`;
+  const fits = `(()=>{const c=$('cardIn'),r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H&&((opt.view3?r.top>H*crossY()+20:r.bottom<H/2-20)||r.left>W/2+22)&&c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&[...c.querySelectorAll('.sl')].every(l=>l.querySelector('input').getBoundingClientRect().height>=(W<H&&H<=620?32.5:39.5)&&[...l.children].every(e=>e.scrollWidth<=e.clientWidth+1))})()`;
   // what a slider says, and that its thumb is there too
   const says = (k) => page.evaluate(`(r=>Math.abs(r.value-setAt('${k}'))<=r.step/2+.001?r.nextSibling.textContent:'thumb at '+r.value)(document.querySelector('#card [data-r=${k}]'))`);
   // drag a slider's thumb from where it is to a spot along it, 0 to 1
@@ -90,7 +90,8 @@ async function device(browser, w, h) {
   b = await v();
   check(b.vw1 === 0 && b.mk1 === 1 && b.pl1 === 1, `${name}: Reset`);
 
-  // Third person
+  // Third person, where they're under you on an upright screen
+  if (h > w) cy = h * 0.25;
   await page.tap('#card [data-k=view3][data-v="1"]');
   check(await page.evaluate(fits), `${name}: the sliders fit, clear of the crosshair, in third person`);
   await fade(['mk3', 'pl3']);
@@ -166,6 +167,10 @@ async function device(browser, w, h) {
     check(real > 4 && (await says('vd')) === `${Math.round(real * 10) / 10} ft` && (await why()) === 'Lower the camera to get closer', `${name}: high up, closer by ${how} stops at ${await says('vd')}: ${await why()}`);
   }
   await shot('why');
+  // held back at the same spot, the slider itself never changes, but the setting does
+  await page.evaluate(`Object.assign(opt,{vd:3,vh:16,vs:.2,vw:0});viewCard();opt.vd=22;save()`);
+  await slide('vd', 0);
+  check((await page.evaluate(`JSON.parse(localStorage.getItem('dodgy:fps:settings')).vd`)) === 3, `${name}: closer than the camera can go is saved too`);
   await slide('vh', 0.1);
   check((await why()) === '' && (await page.evaluate('far3()')) < 6, `${name}: lowering it does get closer: ${await says('vd')}`);
   await slide('vd', 0.3);

@@ -200,7 +200,8 @@ export function pod() {
   g.computeBoundingBox(); g.boundingBox!.getCenter(mid);
   for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).sub(mid); if (a.lengthSq() > far.lengthSq() && a.y > 0) far.copy(a); }
   g.translate(-mid.x, -mid.y, -mid.z); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(far.normalize(), new THREE.Vector3(0, 1, 0)));
-  // it has joints that never move, only so it can share the players' shader
+  // it has joints that never move, only so it can share the players' shader. It counts as part of the marker, for PART
+  const joint = g.getAttribute('skinIndex'); for (let i = 0; i < joint.count; i++) joint.setX(i, B.gun);
   const still = new THREE.Skeleton(REST.map(() => new THREE.Bone()), REST.map(() => new THREE.Matrix4())), m = new THREE.SkinnedMesh(g, wear(looks[worn()]!, false, '#fff', 0, label('A', '', ''), undefined, { get value() { return still.boneMatrices; } }));
   m.bindMode = THREE.DetachedBindMode; // its joints stay put, so it has to go where it's placed
   m.bind(still, new THREE.Matrix4()); m.frustumCulled = false;
