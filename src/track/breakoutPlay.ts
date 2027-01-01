@@ -1,5 +1,5 @@
 import type { Breakout, BreakoutStep } from './types';
-import { type Move, type Pt, type Shot, feet, gap, slim, spot, startFrom, tidy } from './runs.ts';
+import { DIVE, type Move, type Pt, type Shot, feet, gap, slim, spot, startFrom, tidy } from './runs.ts';
 import { startSpot } from './startSpot.ts';
 
 // A saved breakout's steps: what each player does in one, how a change to one is saved, and how Play runs them.
@@ -8,6 +8,8 @@ import { startSpot } from './startSpot.ts';
 
 /** Feet per second everyone runs at. A guess for planning, never a claim about a real player. */
 export const PACE = 20;
+/** And crawls at, as in Play. */
+export const CRAWL = 7.2;
 /** Average feet per second of a ball on its way (they leave at about 290 and slow down). */
 const BALL = 210;
 const BALLS_PER_SEC = 8;
@@ -136,6 +138,8 @@ interface Act {
   feet: number[];
   /** Seconds of running, and of everything. */
   run: number;
+  /** Where the pace changes: how far along the run (0 to 1), and the seconds of running there. */
+  pace: Array<[number, number]>;
   lasts: number;
   stills: Shot[];
   step?: Step;
@@ -144,23 +148,44 @@ function act(b: Played, slot: number, beat: number): Act {
   const step = stepAt(b, slot, beat);
   const move = moveOf(b, slot, beat);
   const c = move.path.length ? feet(move.path) : [0];
-  const run = c[c.length - 1] / PACE;
+  const long = c[c.length - 1];
+  const pace: Act['pace'] = [[0, 0]];
+  let fps = PACE;
+  const go = (f: number, next = fps) => {
+    const [g, sec] = pace[pace.length - 1];
+    if (f > g) pace.push([f, sec + ((f - g) * long) / fps]);
+    fps = next;
+  };
+  // A dive goes at a run until it lands. Marks are in order, and a run can come before that.
+  move.marks?.forEach((m, i, all) => m.k !== 'slide' && go(Math.min(m.k === 'dive' ? m.at + DIVE / long : m.at, all[i + 1]?.at ?? 1), m.k === 'run' ? PACE : CRAWL));
+  go(1);
+  const run = long ? pace[pace.length - 1][1] : 0;
   const stills = step?.shots ? move.shots.filter((s) => s.still).sort((p, q) => p.a - q.a) : [];
-  return { move, feet: c, run, lasts: run + stills.reduce((n, s) => n + standFor(s), 0) + (step?.fire ? SHOOT_FOR : 0), stills, step };
+  return { move, feet: c, run, pace, lasts: run + stills.reduce((n, s) => n + standFor(s), 0) + (step?.fire ? SHOOT_FOR : 0), stills, step };
 }
+/** On the line through these points, in order, the second number where the first is `x`. */
+function through(P: Array<[number, number]>, x: number): number {
+  let i = 1;
+  while (i < P.length - 1 && P[i][0] < x) i++;
+  const [[a, b], [c, d]] = [P[i - 1], P[i]];
+  return b + ((d - b) * (x - a)) / (c - a || 1);
+}
+/** Seconds of running to get that far along, and how far that many seconds gets them. */
+const secsTo = (p: Act, f: number) => (p.run ? through(p.pace, f) : 0);
+const farAt = (p: Act, sec: number) => (p.run ? Math.min(1, through(p.pace.map(([f, s]) => [s, f]), sec)) : 1);
 /** How far along the run they are `sec` seconds in, and the standing shot they're taking, if any. */
 function clock(p: Act, sec: number): { f: number; still?: Shot } {
   let f = 0;
   let t = Math.max(0, sec);
   for (const s of p.stills) {
-    const go = Math.max(0, s.a - f) * p.run;
+    const go = Math.max(0, secsTo(p, s.a) - secsTo(p, f));
     if (t < go) break;
     t -= go;
     f = Math.max(f, s.a);
     if (t < standFor(s)) return { f, still: s };
     t -= standFor(s);
   }
-  return { f: p.run ? Math.min(1, f + t / p.run) : 1 };
+  return { f: farAt(p, secsTo(p, f) + t) };
 }
 const standAt = (b: Played, slot: number, beat: number, p: Act, f: number): Pt => (p.move.path.length ? spot(p.move.path, f, p.feet) : spotAfter(b, slot, beat));
 
@@ -196,8 +221,10 @@ export function ballsAt(b: Played, slot: number, beat: number, sec: number, unti
     }
     if (still) return { f, shots: [still] };
     if (t >= p.lasts) return { f, shots: [] };
-    const point = POINT_FOR / run;
-    return { f, shots: move.shots.filter((s) => !s.still && (s.a < s.b ? f >= s.a && f <= s.b : f >= Math.min(s.a, 1 - point) && f <= Math.min(s.a, 1 - point) + point)) };
+    // One point on the run shoots for a moment, all of it before they get there.
+    const now = secsTo(p, f);
+    const from = (s: Shot) => Math.min(secsTo(p, s.a), run - POINT_FOR);
+    return { f, shots: move.shots.filter((s) => !s.still && (s.a < s.b ? f >= s.a && f <= s.b : now >= from(s) && now <= from(s) + POINT_FOR)) };
   };
   const out: Array<[number, number, number, number]> = [];
   for (let k = Math.max(0, Math.ceil((sec - 1) * BALLS_PER_SEC)); k / BALLS_PER_SEC <= Math.min(sec, until); k++) {
