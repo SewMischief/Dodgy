@@ -283,8 +283,8 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  {const s=p.ty*Math.cos(p.a)-p.tx*Math.sin(p.a);if(p.ai&&Math.abs(s)>.35)p.hd=Math.sign(s)}crossed(p,!!side&&c.lean*p.hd<0,dt);
  const M=p.m;if(p.rl>0){p.rl-=dt;if(p.rl<=0){p.pods-=M.inf?0:1;p.hop=Math.min(M.hop,p.hop+M.pod)}}
  else if((c.reload||(p.hop<=0&&c.fire))&&p.pods>0&&p.hop<M.hop-10){p.rl=1.7;sfx('pod',p.x)}
- if(c.fire&&p.cd<=0&&p.sw<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&!(c.tip&&p.pop>=0&&p.pop<p.st)&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(p.ai.on1||(T*.9+p.i*.37)%1<(p.ai.rate||1)):Math.abs(p.ez-CE[p.st]+LAID*laid(p))<.35))shoot(p,c)}
-function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;
+ if(c.fire&&!c.dry&&p.cd<=0&&p.sw<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&!(c.tip&&p.pop>=0&&p.pop<p.st)&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(p.ai.on1||(T*.9+p.i*.37)%1<(p.ai.rate||1)):Math.abs(p.ez-CE[p.st]+LAID*laid(p))<.35))shoot(p,c)}
+function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;if(!p.ai)pad.due.shift();
  // opponents and teammates allow for drop, and for some of their own running
  if(p.ai){const d=p.aimD,a=p.a-(p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a))/V0*(p.ai.runOf?1:.4);launch(p,a,Math.atan2(p.aimZ-gunZ(p)+drop(d),d),gunZ(p))}
  else {const a=barrel(p.x0,p.y0,p.ez);launch(p,a.yaw,a.pitch+a.lift,...under(p.x0,p.y0,p.ez,a.yaw,a.pitch).reverse())}}
@@ -774,7 +774,7 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!
   S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.tip=!!l.tip;c.edge=!!l.edge;c.soft=!!(S.lt||kl||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
  if(f<0)f*=.8;
  if(tilt.y||tilt.p){turn(tilt.y,tilt.p);tilt.y=tilt.p=0}
- aimHelp(p,1/60);const a=p.a=view.yaw,cs=Math.cos(a),sn=Math.sin(a);c.mx=cs*f-sn*r;c.my=sn*f+cs*r;c.aim=a;c.fire=firing();return c}
+ aimHelp(p,1/60);const a=p.a=view.yaw,cs=Math.cos(a),sn=Math.sin(a);c.mx=cs*f-sn*r;c.my=sn*f+cs*r;c.aim=a;c.fire=firing();c.dry=padDry();return c}
 // You got hit: you carry on as the closest teammate, and they take your place on the sideline
 function takeOver(e){let m=null,bd=1e9;for(const p of P)if(!p.side&&!p.out){const d=hyp(p.x-e.x,p.y-e.y);if(d<bd){bd=d;m=p}}S.lens=1;S.peek=S.zoom=false;S.lt=null;S.hold=null;if(!m)return e;
  S.from={x:px(e),y:py(e),z:e.ez,yaw:view.yaw,pitch:view.pitch};
@@ -1587,14 +1587,22 @@ $('card').addEventListener('input',e=>{if(e.target.id!=='ms')return;opt.ms=+e.ta
 /* ---------- controller ---------- */
 /* An Xbox-style controller (Goldy, Jan 1: "leaning L/R being the LR bumpers, then i use the joystick to slide out further"). It acts as a thumb would: the left
    stick moves the Run stick, and a bumper is a hold beside it. A bumper sets you up hidden, and the left stick then slides you out that way, with your feet still. */
-const PADS=[['Left stick','Run'],['Right stick','Aim'],['RT','Shoot'],['LT','Zoom while held'],['LB, RB','Lean. Push the left stick that way to slide out'],['A','Crouch or stand. Slide at a sprint'],['B','Dive, or lie down'],['X','Reload'],['Y','First or third person'],['Left stick click','Post Up'],['D-pad left, right','Your spot on the start box'],['Menu','Pause']];
-const pad={on:false,why:'',id:null,was:[],t:0,lean:0,hold:0,zoom:false,used:false},PADSPEED=3.4;
+const PADS=[['Left stick','Run'],['Right stick','Aim'],['RT','Shoot, one ball a pull. Pull fast to ramp'],['LT','Zoom while held'],['LB, RB','Lean. Push the left stick that way to slide out'],['A','Crouch or stand. Slide at a sprint'],['B','Dive, or lie down'],['X','Reload'],['Y','First or third person'],['Left stick click','Post Up'],['D-pad left, right','Your spot on the start box'],['Menu','Pause']];
+const pad={on:false,why:'',id:null,was:[],t:0,lean:0,hold:0,zoom:false,used:false,rt:false,pulls:0,last:-1e9,ramp:false,due:[]},PADSPEED=3.4;
+/* The trigger ramps like a real marker's (Goldy, Jan 1). NXL Divisional X-Ball Rules 2026, 2.1: three pulls shoot one ball each, and the fourth starts the ramp, if no two pulls are more
+   than 200 ms apart (5 a second). It shoots 10.5 a second, one every 95 ms, until 200 ms go by without a pull. Then the next three are one each again. Only the Electro ramps, and touch,
+   the mouse, and the keys shoot as they did. pad.due has each pull that hasn't shot yet. Held, the trigger keeps you leaned out and shoots nothing. */
+const RAMP={pulls:4,gap:200,keep:600};
+function padTrigger(g,t){const b=g.buttons[7],v=b?b.value||(b.pressed?1:0):0,on=v>(pad.rt?.2:.3),pull=on&&!pad.rt;pad.rt=on;
+ if(t-pad.last>RAMP.gap){pad.ramp=false;if(pull)pad.pulls=0}if(pull){pad.pulls++;pad.last=t;pad.due.push(t);if(pad.pulls>=RAMP.pulls&&P[0].m.bps>10)pad.ramp=true}
+ pad.due=pad.due.filter(q=>t-q<RAMP.keep);if(on||pad.due.length||t-pad.last<300)S.fire.add('pad');else S.fire.delete('pad')}
+const padDry=()=>S.fire.size===1&&S.fire.has('pad')&&!S.keys.f&&!pad.ramp&&!pad.due.length;
 function padFind(){pad.why='';if(!navigator.getGamepads){pad.why='This browser can’t read controllers.';return null}
  try{const l=[...navigator.getGamepads()].filter(g=>g&&g.connected),busy=g=>g.buttons.some(b=>b.pressed)||g.axes.slice(0,4).some(a=>Math.abs(a)>.5),g=l.find(g=>g.index===pad.id)||l.find(busy)||l[0]||null;pad.id=g?g.index:null;return g}
  catch(e){pad.why='This page isn’t allowed to read controllers. It’s not your controller.';return null}}
 const padSays=()=>pad.why||(pad.on?'Controller connected':'No controller found. Connect it, then press A.');
 function padNote(){for(const e of document.querySelectorAll('.padn'))e.textContent=padSays()}
-function padDrop(){S.fire.delete('pad');if(S.m&&S.m.id==='pad')S.m=null;if(S.lt&&S.lt.id==='pad')S.lt=null;if(pad.zoom)S.zoom=pad.zoom=false;pad.lean=0}
+function padDrop(){S.fire.delete('pad');if(S.m&&S.m.id==='pad')S.m=null;if(S.lt&&S.lt.id==='pad')S.lt=null;if(pad.zoom)S.zoom=pad.zoom=false;pad.lean=pad.pulls=0;pad.ramp=false;pad.due=[]}
 function padLow(){const p=P[0],sp=hyp(p.vx,p.vy),m=S.m,go=Math.atan2(p.vy,p.vx);if(phase==='live'&&!p.out&&S.fly<=0&&!p.low&&sp>12&&!pad.lean&&!busyNow(p))S.move={k:'slide',a:slideTo(m?view.yaw+Math.atan2(m.x-m.ox,m.oy-m.y):go,go,sp)};else crouch()}
 function padSpot(d){const at=opt[boxKey()],y=boxSpot(0,at)[1],k=[0,1,2,3,4].filter(j=>(boxSpot(0,j)[1]-y)*d>0).sort((a,b)=>Math.abs(boxSpot(0,a)[1]-y)-Math.abs(boxSpot(0,b)[1]-y))[0];if(k!=null)pickSpot(k)}
 function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.why;pad.t=t;if(key!==pad.key){pad.key=key;pad.on=!!g;padNote();if(!g){padDrop();pad.was=[];if(pad.used&&playing())setPause(true)}}
@@ -1602,7 +1610,7 @@ function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.w
  const B=i=>{const b=g.buttons[i];return!!b&&(b.pressed||b.value>.25)},now=Array.from({length:17},(_,i)=>B(i)),was=pad.was;pad.was=now;
  const hits=now.map((v,i)=>v&&!was[i]);
  if(hits[9]&&!$('hud').hidden&&$('plan').hidden&&!ctl){if(gl)audio();setPause(!paused);return}
- if(!playing()){padDrop();return}
+ if(!playing()){padDrop();pad.rt=now[7];return}
  pad.used=pad.used||now.some(v=>v);const p=P[0];
  if(phase==='replay'||phase==='recap'){if(hits[0]){if(phase==='replay')after();else if(recap.t>.5)endRecap();return}}
  // both bumpers held: the one pressed last
@@ -1615,7 +1623,7 @@ function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.w
   if(pad.hold&&(m<.3||x*pad.hold<m*.5))pad.hold=0;
   if(u>0&&!pad.hold){if(!S.m||S.m.id==='pad'){const h=stickHome(),d=stickR*(.145+.705*u);S.m={id:'pad',ox:h[0],oy:h[1],x:h[0]+x/m*d,y:h[1]+y/m*d,t,far:99,on:true,tr:[]}}}
   else if(S.m&&S.m.id==='pad')S.m=null}
- if(now[7])S.fire.add('pad');else S.fire.delete('pad');
+ padTrigger(g,t);
  if(now[6]!==pad.zoom)S.zoom=pad.zoom=now[6];
  if(hits[0])padLow();if(hits[1])S.dive=true;if(hits[2])S.rel=true;if(hits[3]){opt.view3=opt.view3?0:1;save();menu()}if(hits[10])S.peek=!S.peek;if(hits[14])padSpot(-1);if(hits[15])padSpot(1);
  // slow near the middle, and faster toward the edge
