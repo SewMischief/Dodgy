@@ -678,14 +678,14 @@ function after(){rep=null;$('hud').classList.remove('rep');say('');if(play)endPl
 /* ---------- looking, aiming, and running ---------- */
 const view={yaw:0,pitch:0},S={m:null,looks:new Map(),fire:new Set(),dive:false,rel:false,peek:false,zoom:false,keys:{},hold:null,lookT:9,aimT:9,held:0,slow:1,fly:0,from:null,lens:0,post:null,hd:1,mark:0,moved:0,lt:null};
 const ZOOM=2.3;
-/* The crosshair is the exact middle of the screen, always. It checks nothing, and nothing but you turns your aim (Goldy, Dec 31: "it STAYS IN THE FUCKING MIDDLE", and "The
+/* The crosshair is the exact middle of the screen in your own view, and CROSSY down it in third person (crossY), always. That spot is "the middle" below. It checks nothing, and nothing but you turns your aim (Goldy, Dec 31: "it STAYS IN THE FUCKING MIDDLE", and "The
    game does not guess."), but for the cross-handed turn. Your paint comes straight out of your barrel, along it, and falls from there like real paint ("because physics is a fucking
    thing"), so you aim up for long shots yourself. The barrel you see is on that same line, in both views, and it points at a spot in the middle of the screen. Your eye is OVER it,
    like looking down the top of a real marker. In your own view that spot is MEET ft straight out.
    In third person the camera is wherever you set it ("My eyeball doesn't have to align with it... as long as the gun shoots at the target"). Your barrel points at whatever is in the
    middle of the picture (barrel, which Goldy picked after playing both), with nothing added for drop, leading, or opponents. What the camera itself looks at (aimAt) comes only from your
    settings, your eye's height, and how far up or down you look, so nothing on the field ever moves the crosshair or turns your view. */
-const MEET=80,OVER=.14,OVER3=.04,ZUP=.1,ZSIDE=.12,FAR3=95,/* how far down the screen the crosshair is in third person, always the same: .5 is the exact middle */CROSSY=.5,SPOT=3.1,OUT3=28,soft=x=>x>30?x:Math.log1p(Math.exp(x));
+const MEET=80,OVER=.14,OVER3=.04,ZUP=.1,ZSIDE=.12,FAR3=95,/* how far down the screen the crosshair is in third person, at every setting and pose: where v4.72 had it at Goldy's own view (they picked it over the exact middle, Jan 1) */CROSSY=.34,SPOT=3.1,OUT3=28,soft=x=>x>30?x:Math.log1p(Math.exp(x));
 /* Where the barrel's line starts: about 1.7 inches under your eye, and half an inch in third person, where you aren't looking over the marker. It used to be 2, and leaned out at a bunker
    you could just see over, the top of it stopped your paint with the crosshair in the clear (6 of 38 tries in your own view, 11 in third person; none now). Zoomed in, you look along the
    side of the marker, clear of the hopper, and the same whenever it's lined up in your own view (Goldy, Dec 31: "along the side of the marker down the barrel is where our eyes look", and picked Old-I), so the barrel is ZSIDE over from your
@@ -697,7 +697,7 @@ const below=()=>own()?lerp(OVER,ZUP,atSide()):OVER3,/* how far your eye is over 
 const back3=(pitch,d=far3())=>d*Math.cos(pitch*.6),high3=(z,pitch,d=far3())=>Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*d*.45);
 /* Set high and close, the camera used to tip down to keep you in the picture (v4.97). The middle is the crosshair now, so it backs up instead, only as far as it takes to have your head
    7/10 of the way down the lower half when you stand and look level. That comes from your settings alone, never from the field. */
-let far3K='',far3D=0;function far3(){const k=[opt.vd,opt.vh,opt.vw,tall].join();if(k===far3K)return far3D;far3K=k;const ez=EYE[0],lim=Math.tan((fovs()+opt.vw)*DEG/2)*.7,ok=d=>{const y=high3(ez,0,d),a=aimAt3(ez,0,d);return Math.tan(Math.atan((y-6)/d)-Math.atan((y-a.z)/(a.s+d)))<=lim};
+let far3K='',far3D=0;function far3(){const k=[opt.vd,opt.vh,opt.vw,tall].join();if(k===far3K)return far3D;far3K=k;const ez=EYE[0],top=Math.tan((fovs()+opt.vw)*DEG/2),lim=top*.7,tip=Math.atan((1-2*CROSSY)*top),ok=d=>{const y=high3(ez,0,d),a=aimAt3(ez,0,d);return Math.tan(Math.atan((y-6)/d)-Math.atan((y-a.z)/(a.s+d))-tip)<=lim};
  let a=opt.vd,b=30;if(!ok(a)){for(let i=0;i<16;i++){const c=(a+b)/2;ok(c)?b=c:a=c}a=b}return far3D=a}
 /* Where the third-person camera looks, from your eye: s ft out, and z high, about the middle of a standing player (SPOT). The camera's middle line runs to FAR3 ft out
    along your look. The spot is lower for a low camera, when you're down, and close in, so paint aimed at the turf doesn't sail over it. Looking level or up, it stays within 140 ft. */
@@ -1048,7 +1048,7 @@ function joint(a,b,l1,l2,px,py,pz,lo){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[
    and what anyone sees are the same. bestHold() picks the one that shows the least to the far side, up when they tie, and you keep it until you move, turn,
    change stance, or switch hands. Loading takes across, which keeps the hopper upright, and so does lying down, with the marker flat on the grass.
    at is where the grip goes from your collar, r how it's turned, and own is the same move for your own view: right, up, closer, turned in, and tipped. */
-const HOLDS=[{at:[.42,-.72,.4],r:[.12,1.38],own:[-.02,-.2,.35,0,.95]},{at:[.22,-.95,.42],r:[-.1,-1.38],own:[-.02,-.12,.3,.15,-.75]},{at:[.5,-1,.55],r:[1.25,.62],own:[.1,-.12,.1,.95,.3]},{at:[.35,-.2,.5],r:[1.6,.05],own:[.1,-.1,.1,.95,.05]}];
+const HOLDS=[{at:[.42,-.72,.4],r:[.12,1.38],own:[-.02,-.2,.35,0,.95]},{at:[.22,-.95,.42],r:[-.1,-1.38],own:[-.02,-.12,.3,.15,-.75]},{at:[.5,-1,.55],r:[1.25,.62],own:[.1,-.12,.1,.95,.3]},{at:[.35,-.2,.5],r:[1.6,.05],own:[.1,-.1,.1,.95,.05]},/* up at your shoulder, barrel high: held ready with a bunker right ahead */{at:[.3,-.1,.42],r:[.05,1.1],own:[-.02,-.2,.35,0,.95]}];
 const HOLDM=HOLDS.map(h=>[1,-1].map(q=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,h.r[0]*q,h.r[1],'YZX')).setPosition(h.at[0],h.at[1],h.at[2]*q)));
 // places on the marker: the tip and middle of the barrel, the hopper, the grip, and the tank
 const GUNPTS=[[1.83,.05],[.9,.05],[.2,.55],[0,0],[-1,-.5]].map(v=>new THREE.Vector3(v[0],v[1],0)),HELD=HOLDM.map(m=>m.map(h=>GUNPTS.map(v=>v.clone().applyMatrix4(h).toArray()))),COLLAR=[[.07,5],[.2,3.3]];
@@ -1058,13 +1058,16 @@ function tight(p,x,y,pi,more){const c=Math.cos(p.a),s=Math.sin(p.a),z=gunZ(p),t=
  return row(0,.5,R)||more&&(row(-more,.5,R)||row(more,.5,R))||p.cr>.5&&(row(.6*h,.9,2.1+more)||row(-.45*h,.1,.8+more))}
 function shows(p,k){const c=Math.cos(p.a),s=Math.sin(p.a),[n,h]=COLLAR[p.st];let q=0;for(const v of HELD[k][handOf(p)>0?0:1]){const f=n+v[0],x=px(p)+c*f-s*v[2],y=py(p)+s*f+c*v[2],z=h+v[1];if(solid(x,y,z)){q+=7;continue}for(let i=-3;i<4;i++){const a=p.a+i*.35;if(sees(x,y,z,x+Math.cos(a)*50,y+Math.sin(a)*50,4.5))q++}}return q}
 function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<m){m=q;k=i}}return k}
+/* Holding a lean button (or Q or E) brings your marker up, and it's up until you let go (Goldy, Jan 1: "When i touch the slide buttons, the character should raise the marker to shoot it. Only
+   drop the marker when we let go."). The touch alone does it, with no slide of the thumb. */
+const held=()=>phase==='live'&&!!(S.lt||keyLean());
 // Lined up in your own view, the barrel is right by your eye, not at your shoulder: would it be inside a bunker there?
 function inBunker(p){const x=p.x+p.tx,y=p.y+p.ty,a=barrel(x,y,p.ez),O=under(x,y,p.ez,a.yaw,a.pitch),h=Math.cos(a.pitch)*TIP,c=Math.cos(a.yaw),n=Math.sin(a.yaw);return[0,.08,-.08].some(w=>through(O[0]-n*w,O[1]+c*w,O[2],O[0]-n*w+c*h,O[1]+c*w+n*h,O[2]+Math.sin(a.pitch+a.lift)*TIP))}
 // p.tk is how far in the marker is, 0 to 1, and p.hk is which way. Going out, it's led by where you're leaning to, so it's level by your first shot.
 function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.tx-p.lx,p.ty-p.ly)<.8&&p.hop>0;let to=0;
  if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1)to=tight(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6),p.tin&&!p.tx&&!p.ty&&p.pop<0?.22:0)||p===P[0]&&lined>0&&own()&&inBunker(p)?1:0; // once in, it takes a bit more room to come back out, so a small tremble can't bob it
  p.tin=to;const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
- if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
+ if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to&&p===P[0]&&held()){p.hk=4;p.hat=null}else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
  if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
 function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
@@ -1184,7 +1187,7 @@ function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT
  // that sleeve ends at the shoulder, and a bent arm would show its open end on an upright phone, so it runs on out of sight
  if(load)w.mesh.skeleton.bones[A[+!R][0]].matrix.multiply(mG.makeScale(1,2,1).setPosition(0,-L1,0))}
 function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty();placeBtns();if(ctl)ctlUI()}
-/* Width is saved apart for each view, so a narrow third person leaves your own view alone. Zoomed in from third person, it's your own view's. */const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch,wideKey=()=>opt.view3?'vw':'vw1',crossY=()=>third()?lerp(CROSSY,.5,ease(zoomK)):.5,widen=()=>third()?lerp(opt.vw,opt.vw1,ease(zoomK)):opt.vw1;let zoomK=0,hs=1,rush=0,lined=0,sideK=0,bare=0,ownT=1;
+/* Width is saved apart for each view, so a narrow third person leaves your own view alone. Zoomed in from third person, it's your own view's. */const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch,wideKey=()=>opt.view3?'vw':'vw1',crossY=()=>third()?lerp(CROSSY,.5,ease(zoomK)):.5,widen=()=>third()?lerp(opt.vw,opt.vw1,ease(zoomK)):opt.vw1;let zoomK=0,hs=1,rush=0,lined=0,sideK=0,upK=0,bare=0,ownT=1;
 const lerp=(a,b,k)=>a+(b-a)*k;
 const EDGE=[];function edges(){const c=cam.position;for(const[o,x,z,r]of EDGE)o.visible=tpK<=0||(r?(c.x-x)*(75-x)>0:(c.z-z)*(60-z)>0)}
 function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fovs();const over=!m||phase==='done'||phase==='replay'||phase==='recap'||watch;if(!over)fov+=widen();cam.clearViewOffset&&cam.clearViewOffset();let x,y,z,yaw,pitch;
@@ -1277,11 +1280,11 @@ function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kic
  /* Leaning out, aiming, and shooting bring your eye down beside the marker, along the barrel, and turn the marker see-through (Goldy, Dec 30, and Jan 1: "If I'm in first person mode and
    holding the lean, i should see the marker see-through. Zoom button just zooms further in", "And like, aiming"). Shooting, it's there by the time the
    first ball leaves, because paint only comes out of the barrel. It eases back to the open view half a second after, so running keeps it. */
- {const aim=aiming(dt),on=p.rl<=0&&p.dive<=0&&p.slide<=0&&!p.sw&&viewUp()>=1&&(T-p.lastFire<.5||firing()&&p.hop>0||S.zoom||!third()&&(aim||!!(p.tx||p.ty||p.pop>=0)&&!!(S.lt||S.post||keyLean()||tilt.on&&tilt.lean)));const hot=on&&T-p.lastFire<.5;if(hot)lined=1;else lined+=(+on-lined)*(1-Math.exp(-dt*(on?11.4:7)));if(lined<.002)lined=0;
-  const open=(1-skyward(p))*(1-(p.tk||0));sideK+=(on*open-sideK)*(1-Math.exp(-dt*(on?11.4:7)));if(sideK<.002)sideK=0;
+ {const aim=aiming(dt),up=held()&&own(),on=p.rl<=0&&p.dive<=0&&p.slide<=0&&!p.sw&&viewUp()>=1&&(T-p.lastFire<.5||firing()&&p.hop>0||S.zoom||!third()&&(aim||up||!!(p.tx||p.ty||p.pop>=0)&&!!(S.post||tilt.on&&tilt.lean)));const hot=on&&T-p.lastFire<.5;if(hot)lined=1;else lined+=(+on-lined)*(1-Math.exp(-dt*(up?20:on?11.4:7)));if(lined<.002)lined=0;upK+=(+up-upK)*(1-Math.exp(-dt*(up?20:7)));if(upK<.002)upK=0;
+  const open=(1-skyward(p))*(1-(p.tk||0)*(1-upK));sideK+=(on*open-sideK)*(1-Math.exp(-dt*(up?20:on?11.4:7)));if(sideK<.002)sideK=0;
   const k=ease(lined)*(hot?1:open);handC.fov=lerp(tall?66:52,fovs()+widen(),k);handC.updateProjectionMatrix();
   if(k){const q=hand.scale.x,v=LEVEL.set(0,.0625,0).applyMatrix4(OWNG),h=hand.position,R=hand.rotation;h.set(lerp(h.x,(beside()-v.z)*q,k),lerp(h.y,(-below()-v.y)*q,k),lerp(h.z,-BEHIND*q+kick*.03,k));R.set(R.x*(1-k),lerp(R.y,HP+turnIn(),k),R.z*(1-k)+barrel(p.x0,p.y0,p.ez).lift*k)}
-  /* With no room for it ahead it stays tucked in, or it would be inside the bunker, but it still goes see-through */const e=Math.max(k,ease(lined)),m=hand.who.mesh.material;bare=k;m.opacity=lerp(1,SEEN,e);m.transparent=hand.tube.visible=e>0;m.blending=e>0?THREE.NormalBlending:THREE.NoBlending;hand.tube.material.opacity=SEEN*e}
+  /* With no room for it ahead it stays tucked in, or it would be inside the bunker, but it still goes see-through. Holding a lean button brings it up anyway, as shooting does */const e=Math.max(k,ease(lined)),m=hand.who.mesh.material;bare=k;m.opacity=lerp(1,SEEN,e);m.transparent=hand.tube.visible=e>0;m.blending=e>0?THREE.NormalBlending:THREE.NoBlending;hand.tube.material.opacity=SEEN*e}
  holdOwn(r);
  // Lined up, your own arms are right against your face: they shrink away, so there's less to draw, and more of the field to see
  if(bare){const e=Math.max(1e-4,1-bare);mH.makeScale(e,e,e);for(const j of[JT.armL,JT.foreL,JT.handL,JT.armR,JT.foreR,JT.handR])hand.who.mesh.skeleton.bones[j].matrix.multiply(mH)}}
@@ -1297,7 +1300,7 @@ const drawn=(b,x,y,z)=>{const f=b.off?Math.max(0,1-hyp(x-b.ox,y-b.oy)/30):0;retu
 const badge=(c,t,x,y,col,ink='#0b1a11')=>{c.font='800 14px '+FF;c.textAlign='center';const w=c.measureText(t).width+16;c.fillStyle=INK;c.beginPath();c.roundRect(x-w/2-2,y-14,w+4,28,9);c.fill();c.fillStyle=col;c.beginPath();c.roundRect(x-w/2,y-12,w,24,7);c.fill();c.fillStyle=ink;c.fillText(t,x,y+5)};
 /* "Out!", "Long ball!", and the like float over whoever they're about. They keep clear of your crosshair, the score, the big
    message, and each other. Your own hits get the spot first, and a word with no room is left out. */
-function words(c){const L=fx.filter(f=>f.k==='txt');if(!L.length)return[];const used=[[W/2-50,H/2-50,W/2+50,H/2+50],[W/2-115,0,W/2+115,50]],m=$('msg'),out=[];
+function words(c){const L=fx.filter(f=>f.k==='txt');if(!L.length)return[];const Y=H*crossY(),used=[[W/2-50,Y-50,W/2+50,Y+50],[W/2-115,0,W/2+115,50]],m=$('msg'),out=[];
  if(m.firstChild){const r=document.createRange();r.selectNodeContents(m);const b=r.getBoundingClientRect();if(b.width)used.push([b.left-6,b.top-4,b.right+6,b.bottom+4])}
  c.textAlign='center';c.font='800 19px '+FF;c.lineWidth=5;
  for(const f of L.sort((a,b)=>!!b.me-!!a.me)){const q=toScreen(f.x,f.y,f.z||6);if(!q||q[0]<0||q[0]>W)continue;const w=c.measureText(f.s).width/2+5,x=clamp(q[0],w,W-w),y0=q[1]-14+f.t*16;

@@ -50,7 +50,7 @@ async function device(browser, w, h, view) {
     let off = 99;
     await touch('touchStart', 2, x, y);
     for (let i = 0; i < 90 && off > 2; i++) {
-      const q = await page.evaluate(`(()=>{const q=toScreen(px(P[1]),py(P[1]),topOf(P[1])*.72);return[q[0]-W/2,q[1]-H/2]})()`);
+      const q = await page.evaluate(`(()=>{const q=toScreen(px(P[1]),py(P[1]),topOf(P[1])*.72);return[q[0]-W/2,q[1]-H*crossY()]})()`);
       off = Math.hypot(...q);
       const k = Math.min(1, 9 / off) * 0.45;
       x += q[0] * k;
