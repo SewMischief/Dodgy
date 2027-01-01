@@ -33,11 +33,13 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
 const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,xh:1,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',pracUs:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,keys:{},v:4};
-/* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
-   easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
-   18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
-   each way; premium here is .28, and standard .41. The bouncing is a guess. Opps and teammates shoot AIPAINT, which none of this changes. */
-const PAINT=[{n:'Practice',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Standard',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.55,t:'Breaks the easiest, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
+/* Your paint. Real grades differ in shell and fill: cheap paint has a thicker shell that bounces more and flies less true, premium breaks
+   easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy picked the names and the top two spreads (Dec 31): 9 of 10 shots
+   land in a circle 23 inches wide at 100 ft with premium, and 19 with tournament, with the electro, standing still. In degrees each way that's .26 and
+   .21, and field is .42. Real tests, gun held still: the best paint in Skroch's (2005, skroch.org) ran about .26, and the Army's ordinary paint (2007,
+   ARL-MR-674) .37 to .47. Tournament is an estimate, because no test of today's tournament paint was found. The bouncing is a guess. Opps and
+   teammates shoot AIPAINT, which none of this changes. */
+const PAINT=[{n:'Rental',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Field',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.49,t:'Breaks the easiest, and flies very straight.'},{n:'Tournament',bn:.4,sp:.4,t:'Breaks like Premium, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
 let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=4&&(o.help===1||o.help===2)?o.help:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=1;opt.vs=Math.abs(opt.vs);if(!(o.v>=3)&&opt.vs===1.8)opt.vs=DEF.vs;opt.v=4;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4)}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
@@ -1410,9 +1412,9 @@ function sfx(k,x,y,s=0){if(k==='cheer'){if(ac&&opt.sound&&ac.state==='running'&&
 function whizz(b){const m=P[0];if(b.wz||b.s===m.side||m.out)return;if(hyp(b.x-px(m),b.y-py(m),b.z-m.ez)<6){b.wz=1;sfx('whizz',b.x,b.y)}}
 
 /* ---------- menu ---------- */
-const seg=(k,l,o,w)=>`<div class="row"><b>${l}</b><div class="seg${w?' wr':''}">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(opt[k])===String(v)}">${n}</button>`).join('')}</div></div>`;
+const seg=(k,l,o,w)=>`<div class="row"><b>${l}</b><div class="seg${w?w==='one'?' one':' wr':''}">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(opt[k])===String(v)}">${n}</button>`).join('')}</div></div>`;
 // Settings, the same in the menu and on Pause
-const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]))+seg('ptype','Your paint',PAINT.map((q,i)=>[i,q.n]))+'<p class="nt" data-n="ptype">'+PAINT[opt.ptype].t+'</p>';
+const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]))+seg('ptype','Your paint',PAINT.map((q,i)=>[i,q.n]).reverse(),'one')+'<p class="nt" data-n="ptype">'+PAINT[opt.ptype].t+'</p>';
 /* The buttons, where you put them. Until you move one, play.css places them all. After that, each is shifted from its own spot there, the
    Run stick and Shoot first, so whatever else needs room moves around those. */
 const BTN={run:'Run',bF:'Shoot',bZ:'Zoom',bL:'Crouch',bP:'Post Up',bD:'Dive',bG:'Shoot 2',vb:'View',bR:'Reload',mini:'Map'},THUMBS=['run','bF','bZ','bL','bP','bD','bG'];
