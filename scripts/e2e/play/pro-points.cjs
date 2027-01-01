@@ -7,4 +7,4 @@ try{for(let k=0;k<${RUNS};k++){loadLayout(k%6);startMatch();const p=P[0];p.ai=br
 L.sort((a,b)=>a-b);const at=f=>+L[Math.floor(f*(L.length-1))].toFixed(1),avg=L.reduce((a,b)=>a+b)/L.length,o={average:+avg.toFixed(1),middle:at(.5),'1 in 10 under':at(.1),'1 in 10 over':at(.9),'under 15 s':+(L.filter(t=>t<15).length/L.length).toFixed(2),won:+(won/L.length).toFixed(2)};
 if(${LEVEL > 2 && SIZE === 5}&&(avg<33||avg>57))throw Error('off: '+JSON.stringify(o));o.msPerTick=+(ms/n).toFixed(3);return o}finally{Math.random=oldR;watch=false;opt.recap=true;opt.race=6;opt.size=5;toMenu()}})()`;
 // LEVEL=2 is a level that isn't held, only to look at
-module.exports = (process.env.LEVEL ? [+process.env.LEVEL] : [3, 4]).map((d) => ['_how long a point lasts on level ' + d, F(d)]);
+module.exports = [2, 3, 4].filter((d) => (process.env.LEVEL ? +process.env.LEVEL === d : d > 2)).map((d) => ['_how long a point lasts on level ' + d, F(d)]);
