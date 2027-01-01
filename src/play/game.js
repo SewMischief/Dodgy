@@ -261,9 +261,9 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
   // a quarter second at rest before you crouch by yourself, so lifting your thumb on the run doesn't leave you down
   p.rested=mag<.12&&sp<4?(p.rested||0)+dt:0;
   if(!p.low&&!p.stay&&c.duck!==false&&p.rested>(p.ai?0:.25)&&!c.fire){const b=bunkerBy(p);if(b&&b.h<5.7&&b.type!=='start'){p.low=true;p.auto=true}}
-  // the first push off the box takes anyone crouched there straight up into a sprint, so it costs no time. The computer's players come up at the buzzer
+  // a push on the box takes anyone crouched there straight up into a sprint, so it costs no time. The computer's players come up at the buzzer
   if(p.box&&hyp(p.x-(p.side?146:4),p.y-60)>6)p.box=false;
-  if(p.box&&(p.ai||mag>.1||p.prone)){p.box=false;if(!p.prone)p.low=p.auto=false}
+  if(p.box&&(p.ai||mag>.1||p.prone)){if(p.ai||p.prone)p.box=false;if(!p.prone)p.low=p.auto=false}
   if(p.low){const b=bunkerBy(p);const w=p.prone?2:p.ai&&b?restStance(b)||1:1;p.rest=w;p.st=p.pop>=0&&(out||c.lean||p.ai)&&mag<(p.ai?.5:.25)?p.pop:w}else p.st=p.rest=0;
   let v=(p.st===0?(c.fire?30*RUNGUN:30):p.st===1?8.5:CRAWL)*(p.ai?p.ai.sp||1:1);const back=mag>.1?Math.cos(adiff(Math.atan2(c.my,c.mx),p.a)):1;if(c.fire&&back<-.3)v*=.8;
   if(!(p.cut>0&&popUp(p,c.mx,c.my,mag,dt)))run(p,c.mx,c.my,v,mag,dt,p.st===0&&c.fire?RUNGUN:1)}
@@ -379,7 +379,7 @@ function deal(s,led){const l=DEAL[s],q=P.filter(p=>p.side===s&&!p.out&&p.ai).sor
 const myPart=L=>L.map(d=>{if(d.k==='shoot')return{k:'shoot',to:d.to,t:d.t};const e=d.path[d.path.length-1],n=hideNear(0,...e,6);return{k:'run',to:n?[n.x,n.y]:e,way:d.path.slice(0,-1)}});
 // another position, or another breakout, while it counts down: everyone on your team starts over from the box
 function redeal(){const led=new Set();asPut[0]=new Set();P[0].steps=null;for(const p of P)if(!p.side&&p.ai){Object.assign(p.ai,{lane:null,led:false,back:false,gun:null,rush:null,off:null,next:null,path:null,node:null,stage:0,stateT:0});p.todo=[]}
- if(DEAL[0])deal(0,led);for(const p of P)if(!p.side&&p.ai&&!led.has(p))plan(p,null);if(!led.size)setLanes(new Set(P.filter(p=>p.side)));crouchBox(0)}
+ if(DEAL[0])deal(0,led);for(const p of P)if(!p.side&&p.ai&&!led.has(p))plan(p,null);if(!led.size)setLanes(new Set(P.filter(p=>p.side)));standBox(0)}
 // the way that was drawn, around any bunker it runs through
 function wayAlong(p,L,n){let a=[p.x,p.y];const out=[],end=n?[n.x,n.y]:L[L.length-1];for(const q of[...L.slice(0,-1),end]){if(q!==end&&(hyp(q[0]-a[0],q[1]-a[1])<2||B.some(b=>hyp(q[0]-b.x,q[1]-b.y)<b.r+RAD&&(pip(b.p,...q)||near(b.p,...q)[0]<RAD))))continue;if(clearTo({x:a[0],y:a[1]},...q))out.push(q);else out.push(...findPath(...a,...q)||[]);a=q}return out}
 const wayLeft=(p,L)=>L.reduce((n,q,i)=>n+(i?hyp(q[0]-L[i-1][0],q[1]-L[i-1][1]):hyp(q[0]-p.x,q[1]-p.y)),0);
@@ -513,21 +513,20 @@ const GAME=900;let extra=false;
 let mode='demo',phase='demo',phT=0,score=[0,0],clock=0,rec=[],rep=null,paused=false,msgEnd=0,pts=0,lastOut='',matchT=0;
 function kit(p,m){p.m={...m};p.hop=m.hop;p.pods=m.pods}
 const TEAM=['center','snake','dorito','back','snake'];
-// On the start box, the two on the outside of each team start crouched, and everyone between them stands (Goldy, Dec 29).
+// Everyone starts standing on the start box, the outside spots too (Goldy, Dec 31: "stand them back up").
 // You can crouch or stand there yourself, from any spot, before the buzzer too: see crouch().
-function crouchBox(side){for(const s of[0,1]){if(side!=null&&s!==side)continue;const L=P.filter(p=>p.side===s&&!p.gone&&Math.abs(p.x-(s?146:4))<2&&Math.abs(p.y-60)<6),y=L.map(p=>p.y),a=Math.min(...y),b=Math.max(...y);
- for(const p of L){p.box=true;p.low=L.length>1?p.y===a||p.y===b:Math.abs(p.y-60)>3;p.st=p.rest=p.low?1:0;if(p.ai||side==null)p.ez=CE[p.st]}}}
+function standBox(side){for(const p of P)if((side==null||p.side===side)&&!p.gone&&Math.abs(p.x-(p.side?146:4))<2&&Math.abs(p.y-60)<6){p.box=true;p.low=false;p.st=p.rest=0;if(p.ai||side==null)p.ez=CE[0]}}
 /* You pick which of the five spots on the box you start from, while it counts down. It's kept for each team size, and a teammate who had it takes yours. */
 const boxKey=()=>'spot'+(drill?'D':opt.size),canSpot=()=>(phase==='look'||phase==='count')&&!play&&!watch&&!!P[0]&&P[0].box&&!P[0].ai;
 function pickSpot(k){if(!canSpot()||paused||opt[boxKey()]===k)return;const me=P[0],to=boxSpot(0,k)[1],put=(p,y)=>{p.y=p.y0=y},q=P.find(p=>p!==me&&!p.side&&Math.abs(p.y-to)<.5);
  if(q){const A=q.ai;if(A.lane)A.lane.sy+=me.y-q.y;put(q,me.y);if(A.node&&A.path)A.path=findPath(q.x,q.y,A.node.x,A.node.y)}
- put(me,to);opt[boxKey()]=k;save();if(DEAL[0])redeal();else crouchBox(0);if(brk)brkStart();spotRow()}
+ put(me,to);opt[boxKey()]=k;save();if(DEAL[0])redeal();else standBox(0);if(brk)brkStart();spotRow()}
 let spotK='';
 function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&Math.abs(p.y-boxSpot(0,j)[1])<.5)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
 function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];rec=[];TM=[[],[]];asPut=[new Set(),new Set()];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];
  for(const side of[0,1])for(let j=0;j<(drill&&!demo&&!side?1:n);j++){const you=!demo&&!side&&!j,flip=Math.random()<.5&&j===4,sty=n===1?(side&&!demo&&!any?opt.style:k[Math.random()*k.length|0]):!demo&&side&&!any&&j<3?opt.style:flip?'dorito':TEAM[j];
   const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,you?boxSpot(0,opt[boxKey()])[1]:60+(n>1?(j-(n-1)/2)*1.9:0));if(!demo&&!side&&!you&&Math.abs(p.y-P[0].y)<.5)p.y=p.y0=60-(n-1)/2*1.9;if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
- readTaught();DEAL=[null,null];const led=mode==='match'||demo?startLessons():new Set();for(const p of P)if(p.ai&&!led.has(p))plan(p,null);if(!demo){setLanes(led);crouchBox()}}
+ readTaught();DEAL=[null,null];const led=mode==='match'||demo?startLessons():new Set();for(const p of P)if(p.ai&&!led.has(p))plan(p,null);if(!demo){setLanes(led);standBox()}}
 function startMatch(sc,ck){from=null;wonT=0;glog=null;faced=[];drill=opt.mode==='drill';brk=drill&&opt.dk==='break';mode=drill?'practice':opt.mode;dress();score=sc||[0,0];pts=score[0]+score[1];clock=opt.race?ck??GAME:ck||0;extra=clock<=0&&!!opt.race;matchT=0;P=[];draws=[takeTurns(),takeTurns()];clearPaint();opt.seen++;save();$('menu').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');$('card').hidden=true;if(opt.tilt&&!tilt.on)startTilt().then(ok=>{if(!ok)tiltNote()});resize();newPoint()}
 function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?byMouse?keyNames('w','a','s','d')+' to run. Aim with the mouse. Click to shoot.':'Left thumb runs. Right thumb looks. Shoot only shoots.':DEAL[0]?DEAL[0].name:layoutName);hudTick(true);if(ptScale<TOP)sharpen()}
 function onElim(e,w){const mine=e===P[0]&&phase!=='demo'&&!watch;lastKill=[w.i,e.i];if(phase!=='demo'){note({w:nm(w),s:'got '+nm(e),t:3.2,c:w.side});if(!w.side)cheer(w===P[0]?1.5:.8,w===P[0]?.7:.3)}
@@ -661,7 +660,7 @@ let cnt=4;
    back fast. The last moment, with the shot that got you, runs slow. Then the point carries on from right where it stopped, so
    you miss nothing. A tap skips it. */
 const RCP={len:180,fast:3.1,slow:.3,last:54,zoom:.9,hold:1};let recapAt=null,recap=null,recapSeen=false;
-function startRecap(){const R=recapAt,m=$('msg');recapAt=null;rec.push(snap());if(rec.length>RCP.len)rec.shift();recapSeen=true;clearInput();S.lens=.45;fx.length=0;
+function startRecap(){const R=recapAt,m=$('msg');recapAt=null;rec.push(snap());if(rec.length>RCP.len)rec.shift();recapSeen=true;clearInput(true);S.lens=.45;fx.length=0;
  // by the last picture you are already the next teammate, so the hit body is still marked as you
  const h=rec.slice(),z=h.length-1;h[z]={...h[z],p:h[z].p.map(p=>({...p,i:p.bid===R.v?0:p.i||-1}))};
  recap={...R,h,f:0,t:0,hold:0,back:phase,was:phT,msg:m.innerHTML,left:msgEnd-T,from:third()?{x:cam.position.x,y:cam.position.z,z:cam.position.y,yaw:Math.atan2(cam.f[1],cam.f[0]),pitch:cam.rotation.x}:S.from&&!P[0].out?S.from:{x:px(P[0]),y:py(P[0]),z:P[0].ez,yaw:view.yaw,pitch:view.pitch}};
@@ -677,7 +676,8 @@ function after(){rep=null;$('hud').classList.remove('rep');say('');if(play)endPl
 const view={yaw:0,pitch:0},S={m:null,looks:new Map(),fire:new Set(),dive:false,rel:false,peek:false,zoom:false,keys:{},hold:null,lookT:9,slow:1,fly:0,from:null,lens:0,post:null,hd:1,mark:0,moved:0,lt:null};
 const ZOOM=2.3;
 function faceField(){view.yaw=view.pitch=0;S.hold=null;S.peek=S.zoom=false;S.fly=0}
-function clearInput(){S.lift=-1e9;S.m=S.move=null;S.looks.clear();S.fire.clear();S.dive=S.rel=false;S.lt=null;S.keys={}}
+// keep: a thumb that's still down keeps running or leaning, so one held through the replay works the moment the next point starts
+function clearInput(keep){const m=S.m,l=S.lt;S.lift=-1e9;S.m=S.move=null;S.looks.clear();S.fire.clear();S.dive=S.rel=false;S.lt=null;S.keys={};if(keep===true){S.m=m;S.lt=l}}
 const firing=()=>S.fire.size>0||!!S.keys.f;
 // The mouse turns you the same amount for the same distance, however fast it goes, so your hand can learn it
 function mouseLook(dx,dy){const k=.0022*opt.ms*S.slow/(S.zoom?ZOOM*.85:1);turn(sign('lookX')*dx*k,-sign('lookY')*dy*k);S.lookT=0}
@@ -717,9 +717,14 @@ let kept=null;function aimed(p){const u=landing(p,true),X=px(p),Y=py(p),[a,b]=[v
  const o=kept;if(!o||o.i!==p.i||hyp(X-o.X,Y-o.Y)>6||hyp(adiff(a,o.a),b-o.b)>3*DEG||Math.abs(p.ez-o.ez)>.6)return u;
  const c=Math.cos(a-o.a),n=Math.sin(a-o.a);return{x:X+o.dx*c-o.dy*n,y:Y+o.dx*n+o.dy*c,z:Math.max(0,p.ez+o.dz+(b-o.b)*o.d),d:o.d,k:o.k==='none'?'none':'bunker',near:true}}
 const LEANGO=.6;
+// how far a thumb can go that way before the screen ends. A touch near the side of the circle has less room than a full push takes, so there, all of it is a full push
+const toEdge=(o,x,y)=>Math.min(x<0?(o.ox-8)/-x:x>0?(W-8-o.ox)/x:1e9,y<0?(o.oy-8)/-y:y>0?(H-8-o.oy)/y:1e9);
+/* Holding still near the edge of the circle runs you that way too, like a push from its middle (from half way out, and all of it at .85). Only once it's stayed
+   .15 s, so a tap is only a tap, only standing, so a resting thumb never slides you out of cover, and never backward. A push fades it out. */
+function edgeHold(o,p,k){if(!o.ring||o.rest||p.low||lt-o.t<150)return[0,0];const h=stickHome(),x=o.ox-h[0],y=o.oy-h[1],d=hyp(x,y)||1,w=clamp((d/stickR-.5)/.35,0,1)*(1-k);return[x/d*w,Math.max(0,-y/d*w)]}
 function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!p.low||p.can);const mv=up?null:S.move;if(!up)S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false,tip:false},tapped=S.dive;S.dive=S.rel=false;
  if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
- let r=0,f=0;const R=stickR;if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/(R*.85));r=dx/d*k;f=-dy/d*k}}
+ let r=0,f=0;const R=stickR;if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/Math.min(R*.85,Math.max(R*.3,toEdge(S.m,dx/d,dy/d))));r=dx/d*k;f=-dy/d*k}const[er,ef]=edgeHold(S.m,p,hyp(r,f));r+=er;f+=ef}
  // Leaned out, your feet stay put (Goldy, Dec 30: "if i’m leaning, i shouldn’t move around either"), until you push the stick past LEANGO. That's a run, and it ends the lean.
  // Shooting leans you out too, but there a push you'd already begun keeps you moving.
  if(!r&&!f)S.steer=false;else if(hyp(r,f)<=LEANGO&&(p.tx||p.ty)&&(tilt.lean||S.post||!S.steer))r=f=0;else S.steer=true;
@@ -778,26 +783,28 @@ async function startTilt(){if(tilt.on)return true;try{
  catch(e){stopTilt();return false}}
 function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=tilt.w=null;tilt.t0=0;center();tilt.y=tilt.p=0}
 
-function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused||e.pointerType==='mouse'&&canLock())return;e.preventDefault();
- if((onStick(e.clientX,e.clientY)||nearBar(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!busyNow(p)){S.hd=s;S.lt={id:e.pointerId,s,h:s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,on:0,edge:1e9};leanTo(S.lt,e.clientX,e.clientY);return}
-  S.m={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0,on:onStick(e.clientX,e.clientY),tr:[[e.clientX,e.clientY,e.timeStamp]]}}else grab(e)}
+/* Where a thumb lands decides what it does until it lifts, everywhere, on the start box too (Goldy, Dec 31: "if my thumb hits in the circle, it's running!",
+   "if it touches outside initially, it's snapping!"). Running never turns into a lean, or a lean into running, wherever the thumb slides.
+   The circle wins over anything else touching, like a palm, and a second touch near the stick does nothing. It never turns your view. */
+function pdown(e){audio();const skip=phase==='replay'||phase==='recap';if(phase==='replay')after();else if(phase==='recap'&&!paused&&recap.t>.5)endRecap();
+ const x=e.clientX,y=e.clientY,on=onStick(x,y);if(skip&&!on||$('hud').hidden||paused||e.pointerType==='mouse'&&canLock())return;e.preventDefault();
+ const h=stickHome(),busy=S.m||S.lt,left=nearBar(x,y)||(x<W*(tall?.45:.42))===h[0]<W/2;
+ if(on?!S.m||S.m.far<10:left&&!busy){if(!on&&opt.sideLean){const s=x<h[0]?-1:1;S.hd=s;S.lt={id:e.pointerId,s,h:s,k:1,on:0,edge:1e9};leanTo(S.lt,x,y);return}
+  S.lt=null;S.m={id:e.pointerId,ox:x,oy:y,x,y,t:e.timeStamp,far:0,ring:on,on:on&&!skip,tr:[[x,y,e.timeStamp]]}}else if(!on&&!(left&&hyp(x-h[0],y-h[1])<stickR*2.6))grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
-/* Hold just beside the Run stick, anywhere on the field, to lean out on that side, and let go to tuck back in. You start out just far
+/* Hold outside the Run stick's circle, anywhere on the field, to lean out on that side, and let go to tuck back in. You start out just far
    enough to see past the edge. Slide the thumb away from the stick to lean farther, or toward it to ease back in.
    Keep holding and slide across the stick to lean out the other side with your marker still in the same hand, for a quick shot
-   that way (Goldy, Dec 30). h is that hand, and s the side you're out on. Let go, and your next lean picks the hand again.
-   A long push up or down means you wanted to run, so it turns into the stick. A thumb that only drifts keeps leaning. */
-function leanMove(e){const o=S.lt;o.tr.push([e.clientX,e.clientY,e.timeStamp]);while(o.tr.length>2&&e.timeStamp-o.tr[0][2]>95)o.tr.shift();const R=stickR,dx=Math.abs(e.clientX-o.x),dy=Math.abs(e.clientY-o.y);if(dx>=dy){o.x=e.clientX;o.y=e.clientY} // a push up or down to run counts from your last slide, so it works after you've slid across too
- if(dy>R*1.15&&dy>dx*1.2){S.lt=null;S.m={id:e.pointerId,ox:o.x,oy:o.y,x:e.clientX,y:e.clientY,t:e.timeStamp,far:99,on:false,tr:o.tr};flick(S.m,e.timeStamp);return}
- const u=(e.clientX-stickHome()[0])*o.h;o.s=u<0?-o.h:o.h;leanTo(o,e.clientX,e.clientY)}
-// how far out a touch is, measured where the bar, r from the middle, bends past it
+   that way (Goldy, Dec 30). h is that hand, and s the side you're out on. Let go, and your next lean picks the hand again. */
+function leanMove(e){const o=S.lt,u=(e.clientX-stickHome()[0])*o.h;o.s=u<0?-o.h:o.h;leanTo(o,e.clientX,e.clientY)}
+// how far out a touch is, measured where the bar, r from the middle, bends past it, and above or below the bar, from the middle
 /* Goldy, Dec 30: just inside the bar you're set up, hidden. With your thumb still touching it but over the line, you're "exposed (and can shoot, but juuuuust barely)",
    and past it you lean farther. LINE is how wide that touch is. A touch that starts past the bar is only just out too, and leans farther from there. */
-const LINE=12,nearBar=(x,y)=>{const s=besideStick(x,y);return!!s&&barOut(x,y,barAt(s))<barAt(s)+LINE+8};
+const LINE=12,nearBar=(x,y)=>{const b=barAt(x<stickHome()[0]?-1:1);return opt.sideLean&&barOut(x,y,b)<b+LINE+8};
 function leanTo(o,x,y){const R=stickR,b=barAt(o.s),q=barOut(x,y,b),room=(o.s<0?stickHome()[0]:W-stickHome()[0])-4,line=b+Math.min(LINE,(room-b)*.5);
  if(q>=b)o.on=o.s;else if(q<b-3)o.on=0;o.edge=o.s===o.h?Math.max(line,Math.min(o.edge,q)):line;
  o.k=o.on!==o.s?clamp((q-R*.5)/(R*.5),0,1):q<=o.edge?CLEAR:Math.min(2,CLEAR+(2-CLEAR)*(q-o.edge)/clamp(room-o.edge,6,R*.7))}
-function barOut(x,y,r){const h=stickHome(),d=Math.min(Math.abs(y-h[1]),r*.8);return Math.abs(x-h[0])+r-Math.sqrt(r*r-d*d)}
+function barOut(x,y,r){const h=stickHome(),a=Math.abs(x-h[0]),b=Math.abs(y-h[1]),d=Math.min(b,r*.8),q=a+r-Math.sqrt(r*r-d*d);return b>d?Math.max(q,hyp(a,b)):q}
 function pmove(e){if(S.lt&&S.lt.id===e.pointerId){leanMove(e);return}const o=S.m;if(o&&o.id===e.pointerId){o.x=e.clientX;o.y=e.clientY;const d=hyp(o.x-o.ox,o.y-o.oy);o.far=Math.max(o.far,d);{const L=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of L.length?L:[e]){o.x=q.clientX;o.y=q.clientY;if(flick(o,q.timeStamp||e.timeStamp))break}o.x=e.clientX;o.y=e.clientY;if(o.rest&&e.timeStamp<(o.wait||0))o.rest=[o.x,o.y];}return}
  const l=S.looks.get(e.pointerId);if(l){if(S.fly<=0&&phase!=='look')look(e.clientX-l.x,e.clientY-l.y,e.timeStamp-l.t);l.x=e.clientX;l.y=e.clientY;l.t=e.timeStamp}}
 /* Flick the Run stick and let go to dive or slide (Goldy, Dec 31). Up, or up at an angle, dives. To the side, or a bit down, slides. Thumb still on, it's a push, and you run,
@@ -1281,10 +1288,11 @@ let lensC=null;function lens(){const key=W+'x'+H+COL[1];if(lensC&&lensC.key===ke
 // where the Run stick rests, with room on both sides for the lean bars, and the two spots beside it that lean you out
 const stickSide=()=>stickR+(Math.min(W,H)>600?56:!tall?62:W<350?22:36);
 function stickHome(){if(runAt)return runAt;const l=stickSide();return[opt.swap?W-l:l,H-stickR-(Math.min(W,H)>600?60:18)]}
-function onStick(x,y){const h=stickHome();return hyp(x-h[0],y-h[1])<stickR*1.15}
-function besideStick(x,y){const h=stickHome(),d=hyp(x-h[0],y-h[1]);return!opt.sideLean||d<stickR*1.15||d>stickR*2.6||Math.abs(x-h[0])<stickR*.2?0:x<h[0]?-1:1}
-function stick(c){const o=S.m&&(S.m.on||S.m.far>=10)?S.m:null,R=stickR,h=stickHome(),X=o?o.ox:h[0],Y=o?o.oy:h[1];let kx=0,ky=0;if(o){kx=o.x-o.ox;ky=o.y-o.oy;const d=hyp(kx,ky);if(d>R){kx*=R/d;ky*=R/d}}
- c.lineWidth=3;c.globalAlpha=o?.85:.55;c.fillStyle='rgba(14,40,24,.35)';c.strokeStyle='#fff';c.beginPath();c.arc(X,Y,R,0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(X+kx,Y+ky,R*.42,0,TAU);c.fill();if(!o){c.fillStyle=INK;c.textAlign='center';c.font='600 13px '+FF;c.globalAlpha=1;c.fillText('Run',X,Y+4.5)}
+// the circle you see is the circle that counts, line and all
+const ringR=()=>stickR*1.15;
+function onStick(x,y){const h=stickHome();return hyp(x-h[0],y-h[1])<=ringR()+1.5}
+function stick(c){const o=S.m&&(S.m.ring||S.m.far>=10)?S.m:null,R=stickR,h=stickHome(),X=o&&!o.ring?o.ox:h[0],Y=o&&!o.ring?o.oy:h[1];let kx=0,ky=0;if(o){kx=o.x-X;ky=o.y-Y;const d=hyp(kx,ky);if(d>R){kx*=R/d;ky*=R/d}}
+ c.lineWidth=3;c.globalAlpha=o?.85:.55;c.fillStyle='rgba(14,40,24,.35)';c.strokeStyle='#fff';c.beginPath();c.arc(X,Y,ringR(),0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(X+kx,Y+ky,R*.42,0,TAU);c.fill();if(!o){c.fillStyle=INK;c.textAlign='center';c.font='600 13px '+FF;c.globalAlpha=1;c.fillText('Run',X,Y+4.5)}
  if(opt.sideLean&&(opt.all||!tilt.on)&&(phase==='live'||phase==='count')&&!P[0].out)leanBars(c)}
 /* One thin bar on each side of the stick (Goldy, Dec 30): it's the bunker's edge. Touch down inside it and you're set up to shoot, still hidden.
    Slide past it to come out. It lights on the side you're on. On the start box, the lit one is your marker hand. It sits closer where the screen ends first. */
@@ -1383,12 +1391,12 @@ const BTN={run:'Run',bF:'Shoot',bZ:'Zoom',bL:'Crouch',bP:'Post Up',bD:'Dive',bG:
 let BT=loadButtons(opt.swap),runAt=null,ctl=null;
 // Post Up starts removed on an iPhone only while Shoot and holding beside the stick both do its job
 const btnsGone=()=>Object.keys(BTN).filter(id=>id==='mini'?!opt.map:id==='bG'?!opt.left:id!=='run'&&id!=='bF'&&(BT.gone[id]??(!opt.all&&(['vb','bL','bD'].includes(id)||id==='bP'&&opt.snap&&opt.sideLean))));
-const btnRoom=(id,s)=>id==='run'?[stickSide(),stickR+(tall?94:64),W-stickSide(),H-stickR-8]:roomFor(s,W,H);
+const btnRoom=(id,s)=>id==='run'?[stickSide(),stickR+(tall?94:64),W-stickSide(),H-ringR()-2]:roomFor(s,W,H);
 // where one is right now, or null when it isn't on the screen
-function btnSpot(id){if(id==='run'){const h=stickHome();return{x:h[0],y:h[1],w:stickR*2,h:stickR*2,round:true}}const e=$(id),q=e.getBoundingClientRect();return q.width?{x:q.x+q.width/2,y:q.y+q.height/2,w:e.offsetWidth,h:e.offsetHeight,round:id[0]==='b'&&id!=='bR'}:null}
+function btnSpot(id){if(id==='run'){const h=stickHome();return{x:h[0],y:h[1],w:ringR()*2,h:ringR()*2,round:true}}const e=$(id),q=e.getBoundingClientRect();return q.width?{x:q.x+q.width/2,y:q.y+q.height/2,w:e.offsetWidth,h:e.offsetHeight,round:id[0]==='b'&&id!=='bR'}:null}
 // what's never moved: the logo and the score. And the lean bars, which go with the stick.
 function btnFixed(){const s=btnSpot('score'),big=Math.min(W,H)>600;return[{x:big?50:36,y:big?50:36,w:big?78:56,h:big?78:56,round:true},...(s?[{...s,round:false}]:[])]}
-const leanSpots=()=>opt.sideLean?[-1,1].map(s=>{const x=stickHome()[0],a=stickR*1.05,b=Math.min(barAt(s)+4,s<0?x:W-x);return{x:x+s*(a+b)/2,y:stickHome()[1],w:b-a,h:stickR*1.9,round:false}}):[];
+const leanSpots=()=>opt.sideLean?[-1,1].map(s=>{const x=stickHome()[0],a=ringR(),b=Math.min(barAt(s)+4,s<0?x:W-x);return{x:x+s*(a+b)/2,y:stickHome()[1],w:b-a,h:stickR*1.9,round:false}}):[];
 // the Run stick keeps its lean bars clear of the logo
 const runClear=(id,taken)=>id==='run'&&opt.sideLean?taken.map((t,i)=>i?t:{...t,w:t.w+stickR*2,h:t.h+stickR*2}):taken;
 function placeBtns(){if(BT.swap!==opt.swap){BT={...BT,up:mirrored(BT.up,THUMBS),side:mirrored(BT.side,THUMBS),swap:opt.swap};saveButtons(BT)}
@@ -1615,7 +1623,7 @@ function spawnPlay(){if(paint)clearPaint();pointLv=level();recapAt=null;recapSee
  // you are always on the near side: playing an opponent's spot turns the whole field around, since layouts are mirrored
  for(const s of[0,1]){const L=play.team[mir?1-s:s].map((q,j)=>({q,j}));if(!s)L.sort((a,b)=>(b.j===yj)-(a.j===yj));for(const{q,j}of L){const you=!s&&j===yj,p=mk(s,you&&!watch?null:brain(level(),TEAM[j]),P.length,q.at[1]);p.x=X(q.at[0]);p.y=q.at[1];p.x0=p.x;p.y0=p.y;p.nick='#'+(j+1);p.log=[];p.does=styleOf(q,mir?1-s:s);p.steps=q.steps.map(z=>({...z,to:z.to&&[X(z.to[0]),z.to[1]],gun:z.gun&&[X(z.gun[0]),z.gun[1]]}));kit(p,m);if(q.out){p.out=p.gone=true;p.outT=-99}P.push(p)}}
  for(const s of[0,1]){const L=P.filter(p=>p.side===s&&!p.gone).flatMap(p=>[...new Set([p,...p.steps.filter(z=>z.k==='run').map(z=>({x:z.to[0],y:z.to[1]}))].map(q=>bunkerBy(q)))]);asPut[s]=new Set(L.filter((b,i)=>b&&L.indexOf(b)!==i))}
- if(play.kind==='break')crouchBox();else if(!watch)tuckIn(P[0]);
+ if(play.kind==='break')standBox();else if(!watch)tuckIn(P[0]);
  for(const p of P){if(p.gone)continue;getDown(p);if(play.kind!=='break')for(const e of foes(p))TM[p.side][e.i]=spotOf(e)}
  for(const p of P)if(p.ai&&!p.gone){if(p.steps.length)p.ai.state='script';else settle(p,play.kind==='break')}
  if(play.teach){readTaught();const led=startLessons();for(const p of P)if(p.ai&&!led.has(p))plan(p,null);setLanes(led)}
