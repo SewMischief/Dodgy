@@ -1,6 +1,6 @@
 // Two teammates never go to, or stay in, the same bunker (Goldy, Dec 30). Home is the one exception, off the break, and one of them leaves it pretty soon.
 // Brushing past one on the way takes up to a couple of seconds. Shared time is counted from where they really stand, and from where they're headed, on every layout.
-const F=s=>`(()=>{const oldH=human,oldR=Math.random;let s=21;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};opt.recap=false;opt.size=5;opt.race=0;opt.mode='match';
+const F=s=>`(()=>{const oldH=human,oldT=takeOver,oldR=Math.random;let s=21;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};opt.recap=false;opt.size=5;opt.race=0;opt.mode='match';
 const must=(v,s)=>{if(!v)throw Error(s)},r2=v=>+v.toFixed(2),slow=p=>hyp(p.vx,p.vy)<4;
 // the bunker closest to the middle of their start box
 const homeOf=p=>{const x=p.side?146:4;let o=null,d=1e9;for(const b of B)if(b.type!=='start'&&hyp(b.x-x,b.y-60)<d){d=hyp(b.x-x,b.y-60);o=b}return o};
@@ -9,9 +9,11 @@ const watchOne=(o,Z)=>{for(let a=0;a<P.length;a++)for(let c=a+1;c<P.length;c++){
   const at=p=>{const b=slow(p)&&bunkerBy(p,1.5);return b&&b.type!=='start'?b:null},u=at(p),v=at(q),x=to(p)||u,y=to(q)||v,sit=u&&u===v,go=x&&x===y&&x.type!=='start';
   const h=(sit?u:x)===homeOf(p);if(sit||go){const z=Z[key]=(Z[key]||0)+1/60;if(h){o.home=Math.max(o.home,z)}else{o.secs+=1/60;o.longest=Math.max(o.longest,z);if(z>=1&&z-1/60<1){o.times++;const w=(p.ai?p.ai.state+(p.ai.rush?'R':''):'you')+'+'+(q.ai?q.ai.state+(q.ai.rush?'R':''):'you');o.why[w]=(o.why[w]||0)+1}}}else delete Z[key]}};
 const fresh=()=>({pts:0,times:0,secs:0,longest:0,home:0,why:{}}),done=o=>({...o,secs:r2(o.secs),longest:r2(o.longest),home:r2(o.home)});
-try{${s}}finally{human=oldH;Math.random=oldR;opt.recap=true;toMenu()}})()`;
+try{${s}}finally{human=oldH;takeOver=oldT;Math.random=oldR;opt.recap=true;toMenu()}})()`;
 module.exports=[
-['_the computer players, both teams',F(`const o=fresh();o.ms=0;let n=0;for(let k=0;k<6;k++)for(let r=0;r<10;r++){opt.div=r%5;loadLayout(k);startMatch();const q=mk(0,brain(opt.div,'any'),0,P[0].y);kit(q,MARK.electro);q.eyes=[];P[0]=q;plan(q,null);const Z={};let i=0;while(phase!=='over'&&phase!=='done'&&i++<7200){const t=performance.now();tick(1/60);o.ms+=performance.now()-t;n++;if(phase==='live')watchOne(o,Z)}o.pts++}o.ms=r2(o.ms/n);must(o.longest<4,'shared '+JSON.stringify(o));must(o.home<9,'home too long '+o.home);return done(o)`)],
+// Going around their own bunker is a short walk, never one around the whole snake, past teammates
+['_the computer players, both teams',F(`// all of them are computer players here, so nobody takes over a teammate
+ takeOver=e=>e;const o=fresh();o.ms=o.walk=0;let n=0;for(let k=0;k<6;k++)for(let r=0;r<10;r++){opt.div=r%5;loadLayout(k);startMatch();const q=mk(0,brain(opt.div,'any'),0,P[0].y);kit(q,MARK.electro);q.eyes=[];P[0]=q;plan(q,null);const Z={};let i=0;while(phase!=='over'&&phase!=='done'&&i++<7200){const t=performance.now();tick(1/60);o.ms+=performance.now()-t;n++;if(phase!=='live')continue;watchOne(o,Z);for(const p of P)if(!p.out&&p.ai.state==='cover'&&p.ai.slide&&p.ai.slide.length)o.walk=Math.max(o.walk,wayLeft(p,p.ai.slide))}o.pts++}o.ms=r2(o.ms/n);o.walk=r2(o.walk);must(o.walk<25,'a long walk '+o.walk);must(o.longest<4,'shared '+JSON.stringify(o));must(o.home<9,'home too long '+o.home);return done(o)`)],
 // you run for the bunker a teammate has, and stay there, then for another one's
 ['_you take a teammate’s bunker',F(`const o=fresh();for(let k=0;k<6;k++)for(let r=0;r<6;r++){opt.div=r%5;loadLayout(k);startMatch();const Z={};let way=null,t=0;
  human=p=>{const c={mx:0,my:0,aim:p.a,fire:false,duck:true,lean:0,far:1};if(phase!=='live')return c;if(!way||(t-=1/60)<0){const L=P.filter(q=>q.ai&&!q.side&&!q.out).map(q=>q.ai.node||q.ai.next).filter(Boolean),n=L[Math.random()*L.length|0];if(!n)return c;way=findPath(p.x,p.y,n.x,n.y);t=14}
