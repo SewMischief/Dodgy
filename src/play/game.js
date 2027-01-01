@@ -1170,7 +1170,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  else{const h=[3.02-.1*run,1.32+(p.lead?.62:.4)*Math.min(1,sp*.25),.5][st],K=(1-Math.exp(-dt*(h>f.h+.1?9:13)))*Math.min(1,.2+f.mt*8);f.h+=(h-f.h)*K;f.t+=([.13+.2*run,.42+.13*Math.min(1,sp*.25),1.36][st]-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;f.p+=((pr?1:0)-f.p)*K}
  const tk=p.out?0:(p.tk||0)*(1-(p.sky??skyward(p))),wasT=f.t,wasB=f.b,wasH=f.h,low1=st===1&&!air&&!sl,sunk=low1?p.sunk/p.tall:0,rose=low1?p.lift:0;if(pr)f.b-=.8*tk;else f.t*=1-.75*tk*(1-Math.min(1,sunk*4));
  // Farther down behind a low bunker: you sit back on your heels, and your back tips over, with your hips behind you so your head stays where it was
- if(sunk){const c0=Math.cos(f.t),s0=Math.sin(f.t),h=Math.min(.45,sunk*.5);f.h-=h;f.t=Math.acos(clamp(c0-(sunk-h)/2,.3,1));f.b-=2*(Math.sin(f.t)-s0)+.25*tk}
+ if(sunk){const c0=Math.cos(f.t),s0=Math.sin(f.t),h=Math.min(.45,sunk*.5);f.h-=h;f.t=Math.acos(clamp(c0-(sunk-h)/2,.3,1));f.b-=2*(Math.sin(f.t)-s0)+.6*tk}
  if(rose){f.h=lerp(f.h,3.02,rose);f.t=lerp(f.t,.13*(1-.75*tk),rose);f.b=lerp(f.b,wasB,rose)} // no room ahead: your back comes up straight too, or you scoot back if you're lying down, or your head would go in
  const fp=f.p;{const th=.675,q=lerp(.62+.3*(f.h/3),.4,fp);f.sh.scale.set(lerp(1.75*q+.2,1.7,fp),lerp(.72,.8,fp),1);f.sh.rotation.z=(1-fp)*adiff(a,th);f.sh.position.x=(1-fp)*Math.cos(th-a)*1.25*q;f.shz=(1-fp)*Math.sin(th-a)*1.25*q}
  // On your feet, the hips, legs, and collar are recorded steps (gait.ts), and `on` is how much of them shows. A new move eases out of them, and they rise and fall with it (dy).
