@@ -315,7 +315,7 @@ function coverPos(b,m,e){const d=hyp(b.x-m.x,b.y-m.y)||1,ux=(b.x-m.x)/d,uy=(b.y-
   const c=freeCell(cell(x,y));return reach[c]&&hyp((c%GW+.5)*GS-x,((c/GW|0)+.5)*GS-y)<1.8?{x,y,b,e}:null}}return null}
 function brain(div,style){const k=Object.keys(STY);return{...DIVS[div],style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:null,passive:false,post:null}}
 function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has);
- for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||taken(p,bunkerBy(n),M))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;const st=restStance(n.b);
+ for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||allBy(n).some(b=>taken(p,b,M)))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;const st=restStance(n.b);
   let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(f(n.x)-want)*.6-Math.abs(n.y-S.y)*(A.stage>2?.15:.4);
   if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;(A.stage>0&&d>62?far:L).push([s,n,st])}}
  // with none free close by, a farther one will do
@@ -344,7 +344,7 @@ const yourRuns=q=>(q.steps||[]).filter(z=>z.k==='run').map(z=>bunkerBy({x:z.to[0
 const offBreak=()=>pointT<8&&!(play&&play.kind!=='break'),atHome=(p,b)=>b===homes[p.side]&&offBreak();
 // what a teammate has: where they are, where they're going, and what's still ahead of them in a breakout. For you, that's the bunker you're at, or running at
 // Two bunkers can stand so close that a spot behind one is right up against the other: then it counts as both
-const both=n=>n?[n.b,bunkerBy(n)]:[],has=q=>q.ai?[q.ai.node,q.ai.next,...(q.todo||[]).map(d=>d.n)].flatMap(both).concat(q.ai.rush||[],q.ai.state==='still'?bunkerBy(q):q.ai.state==='script'?q.steps.filter(z=>z.k==='run').map(z=>bunkerBy({x:z.to[0],y:z.to[1]})).concat(bunkerBy(q)):[]):[q.bAt,q.bTo,...(offBreak()?yourRuns(q):[])];
+const allBy=n=>B.filter(b=>b.type!=='start'&&hyp(n.x-b.x,n.y-b.y)<b.r+3&&near(b.p,n.x,n.y)[0]<RAD+1.7),both=n=>n?[n.b,...allBy(n)]:[],has=q=>q.ai?[q.ai.node,q.ai.next,...(q.todo||[]).map(d=>d.n)].flatMap(both).concat(q.ai.rush||[],q.ai.state==='still'?bunkerBy(q):q.ai.state==='script'?q.steps.filter(z=>z.k==='run').map(z=>bunkerBy({x:z.to[0],y:z.to[1]})).concat(bunkerBy(q)):[]):[q.bAt,q.bTo,...(offBreak()?yourRuns(q):[])];
 const taken=(p,b,M=mates(p).map(has))=>!!b&&M.filter(L=>L.includes(b)).length>(atHome(p,b)?1:0);
 function yours(p,dt){const v=hyp(p.vx,p.vy),b=v<6?bunkerBy(p):null;p.bAtT=b&&b===p.bAt?p.bAtT+dt:0;p.bAt=b&&b.type!=='start'?b:null;
  let to=null,m=45;if(v>10)for(const b of B){const dx=b.x-p.x,dy=b.y-p.y,f=(dx*p.vx+dy*p.vy)/v;if(b.type!=='start'&&f>0&&f<m&&Math.abs(dx*p.vy-dy*p.vx)/v<b.r+1){m=f;to=b}}p.bToT=to&&to===p.bTo?p.bToT+dt:0;p.bTo=to}
@@ -468,8 +468,8 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    else if(A.back&&p.burnt>=BURNT&&p.dive<=0&&!(p.glide>0)){const n=A.node,D=hyp(n.x-p.x,n.y-p.y),far=clamp(hyp(p.vx,p.vy)+DIVE.push,24,32)*DIVE.air+DIVE.skid;if(D<far&&D>far-4&&clearTo(p,n.x,n.y)){c.dive=true;c.go=Math.atan2(n.y-p.y,n.x-p.x)}}
    const g=A.gun;if(g){if((g.t-=dt)<=0){g.t=.1;g.clear=sees(p.x,p.y,4.9,g.x,g.y,3.4)}if(g.clear&&p.hop>12)target=g}}}
  if(A.state==='cover'){A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;
-  // keep the bunker between you as the opponent moves
-  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=[1,-1].map(k=>coverPos(A.node.b,A.mem,k*A.node.e)).find(n=>{const b=n&&bunkerBy(n);return n&&(!b||b===A.node.b||!taken(p,b))&&!(team&&foes(p).some(q=>{const k=tm[q.i];return q!==e&&k&&T-k.t<5&&sees(k.x,k.y,5.2,n.x,n.y,HT[p.st]*.85)}))});if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(!H||w&&hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1)){A.node=n;A.slide=w}}}
+  // keep the bunker between you as the opponent moves. Where other bunkers block the way, like along the snake, the other side can be a long walk past teammates: then they stay, and leave if they're in the open
+  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=[1,-1].map(k=>coverPos(A.node.b,A.mem,k*A.node.e)).find(n=>n&&!allBy(n).some(b=>b!==A.node.b&&taken(p,b))&&!(team&&foes(p).some(q=>{const k=tm[q.i];return q!==e&&k&&T-k.t<5&&sees(k.x,k.y,5.2,n.x,n.y,HT[p.st]*.85)})));if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(wayLeft(p,w)<A.node.b.r*2.5+6&&(!H||hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1))){A.node=n;A.slide=w}}}
   // slower while they're leaned out, so a step around the bunker doesn't pull them back in
   if(A.slide){const w=A.slide[0];if(!w)A.slide=null;else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<.5)A.slide.shift();else{const k=clamp(d/2,p.snap&&!p.st?.25:.35,!p.snap?.7:p.st?.45:.3);c.mx=dx/d*k;c.my=dy/d*k}}}
   const exposed=see&&p.lx*p.lx+p.ly*p.ly<.1&&A.peek<=0;A.ex=exposed?A.ex+dt:0;
