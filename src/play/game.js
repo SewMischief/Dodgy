@@ -293,7 +293,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  let s0=sp,lead=0;if(p.lead){const l=p.lead;l.t-=dt;c={...c,prone:false,dive:false,slide:null};if(l.t<=0){p.lead=null;s0=l.sp;lead=l.f;c.go=l.a;if(l.k==='dive')c.dive=true;else c.slide=l.a}}
  else if(!p.ai&&!p.prone&&sp<STEP.under&&(c.dive||c.slide!=null)&&!busyNow(p)){const f=1-sp/STEP.under,dive=c.slide==null,a=dive?c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a:c.slide;p.lead={k:dive?'dive':'slide',a,f,sp,t:STEP.t*f,T:STEP.t*f,d:0,v:(dive?diveV(sp):14)*lowGo(p)};p.cut=p.rise=0;p.box=p.auto=false;c={...c,dive:false,slide:null}}
  const busy=busyNow(p),down=()=>{p.t0=topOf(p);p.e0=p.ez;p.cut=p.rise=0};if(c.prone&&!p.prone&&!busy){p.prone=p.low=true;p.auto=p.stay=false;p.st=p.rest=2;p.pop=-1;p.pst=null;if(p.ai&&sp>CRAWL){p.glide=sp;p.gd=sp*sp/2/DIVE.skid;p.dvx=p.vx/sp;p.dvy=p.vy/sp}fx.push({k:'dust',x:p.x,y:p.y,t:.4});sfx('dive',p.x)}
- else if(!p.prone&&c.slide!=null&&!busy){down();p.can=false;p.v0=s0;p.dv=c.far?clamp((c.far-SLIDE.more)/SLIDE.t0,14,28):slideV(s0)*lowGo(p);p.slide=p.sT=2*(p.dv*SLIDE.t0+SLIDE.more*(1-lead))/p.dv;p.dvx=Math.cos(c.slide);p.dvy=Math.sin(c.slide);p.low=true;p.slid=1;p.auto=false;p.st=p.rest=1;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
+ else if(!p.prone&&c.slide!=null&&!busy){down();p.can=false;p.v0=s0;p.dv=c.span?clamp((c.span-SLIDE.more)/SLIDE.t0,14,28):slideV(s0)*lowGo(p);p.slide=p.sT=2*(p.dv*SLIDE.t0+SLIDE.more*(1-lead))/p.dv;p.dvx=Math.cos(c.slide);p.dvy=Math.sin(c.slide);p.low=true;p.slid=1;p.auto=false;p.st=p.rest=1;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
  else if(!p.prone&&c.dive&&!busy){down();const a=c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a;p.dv=p.ai&&!c.flat?clamp(sp+DIVE.push,24,32):diveV(s0)*lowGo(p);{const o=p.ai?null:overBeam(p,a,p.dv);p.over=o;p.dive=p.air=o?o.air:DIVE.air+STEP.air*lead;p.arc=o?o.arc:STEP.hop*lead}p.dvx=Math.cos(a);p.dvy=Math.sin(a);p.low=true;p.auto=false;p.st=2;p.prone=!p.ai||!!c.flat;p.rest=p.prone?2:1;p.glide=p.dv;p.gd=p.dv*p.dv/2/(DIVE.skid*Math.min(1,(p.dv/24)**2));p.pst=null;p.held=c.mx||c.my;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
  if(p.lead){const l=p.lead,v=lerp(l.sp,l.v,1-l.t/l.T);p.vx=Math.cos(l.a)*v;p.vy=Math.sin(l.a)*v;l.d+=v*dt;p.st=p.rest=p.low?1:0;p.step+=v*dt}
  else if(p.dive>0||p.glide>0){const on=p.ai&&p.prone&&mag>.1?CRAWL:0;if(p.dive>0){p.dive-=dt;if(p.dive<=0&&!p.ai)sfx('step')}else p.glide=Math.max(on,p.glide-p.gd*dt);p.vx=p.dvx*p.glide;p.vy=p.dvy*p.glide;if(p.glide<=on){p.dive=p.glide=0;p.auto=!p.prone}}
@@ -435,8 +435,8 @@ const myPart=L=>L.map(d=>{if(d.k==='shoot')return{k:'shoot',to:d.to,t:d.t};const
 // another position, or another breakout, while it counts down: everyone on your team starts over from the box
 function redeal(){const led=new Set();asPut[0]=new Set();P[0].steps=null;for(const p of P)if(!p.side&&p.ai){Object.assign(p.ai,{lane:null,led:false,back:false,gun:null,rush:null,off:null,next:null,path:null,node:null,stage:0,stateT:0});p.todo=[]}
  if(DEAL[0])deal(0,led);for(const p of P)if(!p.side&&p.ai&&!led.has(p))plan(p,null);if(!led.size)setLanes(new Set(P.filter(p=>p.side)));standBox(0)}
-// the way that was drawn, around any bunker it runs through
-function wayAlong(p,L,n){let a=[p.x,p.y];const out=[],end=n?[n.x,n.y]:L[L.length-1];for(const q of[...L.slice(0,-1),end]){if(q!==end&&(hyp(q[0]-a[0],q[1]-a[1])<2||B.some(b=>hyp(q[0]-b.x,q[1]-b.y)<b.r+RAD&&(pip(b.p,...q)||near(b.p,...q)[0]<RAD))))continue;if(clearTo({x:a[0],y:a[1]},...q))out.push(q);else out.push(...findPath(...a,...q)||[]);a=q}return out}
+// the way that was drawn, around any bunker it runs through. A line right down a snake beam has spots on both sides of it: they stay on one side, instead of going all the way around for each
+function wayAlong(p,L,n){let a=[p.x,p.y];const out=[],end=n?[n.x,n.y]:L[L.length-1];for(const q of[...L.slice(0,-1),end]){if(q!==end&&(hyp(q[0]-a[0],q[1]-a[1])<2||B.some(b=>hyp(q[0]-b.x,q[1]-b.y)<b.r+RAD&&(pip(b.p,...q)||near(b.p,...q)[0]<RAD))))continue;if(clearTo({x:a[0],y:a[1]},...q))out.push(q);else{const w=findPath(...a,...q)||[];if(q!==end&&wayLeft({x:a[0],y:a[1]},w)>2*hyp(q[0]-a[0],q[1]-a[1])+12)continue;out.push(...w)}a=q}return out}
 const wayLeft=(p,L)=>L.reduce((n,q,i)=>n+(i?hyp(q[0]-L[i-1][0],q[1]-L[i-1][1]):hyp(q[0]-p.x,q[1]-p.y)),0);
 const canGo=p=>!p.waits||p.ai.stateT>8||!mates(p).some(q=>q.ai&&q.todo&&q.todo.some(d=>d.beat<p.todo[0].beat));
 // at a bunker, between two moments or after the last one: they gunfight from there
@@ -449,8 +449,10 @@ function aheadOn(p,L,s){let a=[p.x,p.y];for(const w of L){const n=hyp(w[0]-a[0],
 const FIRST=12, // after a stop with its own time, they keep shooting for this many feet
  getUp=p=>{p.ai.flat=p.prone=false;p.auto=true};
 function moves(p,c,d,left){const A=p.ai,m=d.moves[0],sp=hyp(p.vx,p.vy),to=q=>Math.atan2(q[1]-p.y,q[0]-p.x);if(!m)return;
- if(m.k==='slide'){const e=A.path[A.path.length-1],D=hyp(e[0]-p.x,e[1]-p.y);if(p.prone||D>slideV(sp)*SLIDE.t0+SLIDE.more||left>D+3)return;if(D<7||!clearTo(p,...e)){if(D<7)d.moves=[];return}c.slide=to(e);c.far=D;d.slid=true}
- else if(m.k==='dive'){const v=diveV(sp),D=v*DIVE.air+DIVE.skid*Math.min(1,(v/24)**2);if(left>Math.max(m.left,D))return;const e=aheadOn(p,A.path,D);if(!p.prone){if(clearTo(p,...e)){c.dive=c.flat=true;c.go=to(e)}else c.prone=true;A.flat=true}}
+ if(m.k==='slide'){const e=A.path[A.path.length-1],D=hyp(e[0]-p.x,e[1]-p.y);if(p.prone||D>slideV(sp)*SLIDE.t0+SLIDE.more||left>D+3)return;if(D<7||!clearTo(p,...e)){if(D<7)d.moves=[];return}c.slide=to(e);c.span=D;d.slid=true}
+ else if(m.k==='dive'){const v=diveV(sp),D=v*DIVE.air+DIVE.skid*Math.min(1,(v/24)**2),z=A.path[A.path.length-1],far=q=>hyp(q[0]-p.x,q[1]-p.y),last=left<=D+3&&far(z)<=D,e=last?z:aheadOn(p,A.path,D);
+  // it flies straight, so where the line hooks around before they'd land, they only drop to a crawl
+  const k=last?1:1-DIVE.skid/D,ok=far(e)>D-2&&clearTo(p,p.x+(e[0]-p.x)*k,p.y+(e[1]-p.y)*k);if(left>Math.max(m.left,6)&&!(last&&ok))return;if(!p.prone){if(ok){c.dive=c.flat=true;c.go=to(e)}else c.prone=true;A.flat=true}}
  else{if(left>m.left)return;if(m.k==='run'){if(A.flat)getUp(p)}else if(!p.prone)c.prone=A.flat=true}
  d.moves.shift();d.went=true}
 function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return follow(p,dt,c)};if(!d||!d.on&&!canGo(p)){rest(p);return null}
@@ -458,8 +460,11 @@ function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return f
   else{const own=d.t!==STAND_FOR;A.path=null;if(p.todo.length<2){if(A.node)return on();if(!own)d.left=rnd(3,1.8)}else if(own&&A.moves)p.todo[1].first=d}}
  let s=d;
  if(d.k==='run'){const L=A.path,busy=busyNow(p),[x,y]=[p.x,p.y],to=w=>hyp(w[0]-x,w[1]-y);
-  // straight on to the next spot, in the same moment: a tick without a push is a tick of braking, and it took them off a sprint at every bend. Out of a dive they can be past one
-  while(L.length&&(to(L[0])<(L.length>1?1.7:.7)||L.length>1&&d.went&&(x-L[0][0])*(L[1][0]-L[0][0])+(y-L[0][1])*(L[1][1]-L[0][1])>0))L.shift();
+  // straight on to the next spot, in the same moment: a tick without a push is a tick of braking, and it took them off a sprint at every bend. Out of a dive they can be past one.
+  // Someone crawling can't slide off a bunker like a runner, so a spot that's the way around one stays until the way on from it is clear, and if they're stopped anyway, they find a new way
+  while(L.length&&(to(L[0])<(L.length>1?1.7:.7)||L.length>1&&d.went&&(x-L[0][0])*(L[1][0]-L[0][0])+(y-L[0][1])*(L[1][1]-L[0][1])>0)&&(L.length<2||!(d.went||p.prone)||to(L[0])<.4||clearTo(p,...L[1])))L.shift();
+  if(d.went&&!busy&&L[0]&&A.stuck>.3&&!d.anew){d.anew=true;L.splice(0,1,...findPath(x,y,...L[0])||[L[0]])}else if(!A.stuck)d.anew=false;
+ 
   const left=wayLeft(p,L);if(left<d.near-.3||busy){d.near=left;A.stuck=0}else A.stuck+=dt; // no closer for a while: that's as far as they get
   const w=L[0];if(!busy&&(!w||A.stuck>1.2)){A.node=d.n;if(A.back){if(!w)p.burnt=0;A.back=false}const g=on();if(d.slid&&A.state==='cover')A.hide=.05;return g}
   if(w){const k=to(w),v=L.length<2&&p.todo.length<2&&!p.prone?clamp(k/5,.16,1):1;c.mx=(w[0]-x)/k*v;c.my=(w[1]-y)/k*v;if(!busy)moves(p,c,d,left)}
