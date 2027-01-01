@@ -2,13 +2,14 @@
 //   node scripts/e2e/shootlane.mjs [folder for screenshots] [device]
 // The Shoot button on a picked lane and breakout, where you stand in 3D, and on a plan someone sent, which never changes.
 // The team's real app is never contacted: src/plans/standIn.ts answers for it.
+import { writeFileSync } from 'node:fs';
 import { chromium, devices, serveDist } from './serve.mjs';
 import { standIn } from '../../src/plans/standIn.ts';
 
 const shots = process.argv[2];
 let failures = 0;
 const server = await serveDist();
-const FIELD = 'worldcup-2026', LANE = [8, 60, 110, 18], RUN = [4, 58, 30, 20, 55, 14];
+const FIELD = 'worldcup-2026', LANE = [8, 60, 110, 18], RUN = [4, 58, 30, 20, 55, 14], OPEN = [62, 116, 92, 116];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const headers = { 'access-control-allow-origin': server.url.slice(0, -1), 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET, PUT, DELETE', 'access-control-allow-headers': 'content-type' };
 
@@ -77,18 +78,51 @@ async function run(device) {
       await page.waitForFunction(() => window.__lane, null, { timeout: 30000 });
       return page.evaluate(() => window.__lane);
     };
+    /** Play, once you can shoot in it. */
+    const game = async () => {
+      const g = await (await page.waitForSelector('.play-game iframe')).contentFrame();
+      await g.waitForSelector('#lane', { timeout: 60000 });
+      await page.waitForTimeout(800);
+      return g;
+    };
+    /** Holds Shoot until paint leaves, then waits for the numbers. */
+    const fire = async (g) => {
+      const b = await g.locator('#bF').boundingBox(), c = await ctx.newCDPSession(page), p = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
+      await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: p });
+      await page.waitForTimeout(500);
+      await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await g.waitForSelector('#lane dd', { timeout: 20000 });
+      await page.waitForTimeout(1500);
+    };
     await home();
-    return { page, db, home, tab, view, plans, tapAt, snap, shoot, button: page.locator('.mark-shoot') };
+    return { game, fire, page, db, home, tab, view, plans, tapAt, snap, shoot, button: page.locator('.mark-shoot') };
   }
-  const near = (a, x, y) => a && Math.hypot(a.x - x, a.y - y) < 1.5;
+  const near = (a, x, y, by = 1.5) => a && Math.hypot(a.x - x, a.y - y) < by;
 
   const coach = await phone({ id: 'c', name: 'Coach', level: 'game' });
-  await coach.db('layout:' + FIELD, { marks: [{ id: 'r1', layer: 'breakout', points: RUN, name: 'Snake' }, { id: 'l1', layer: 'lane', points: LANE }] });
+  await coach.db('layout:' + FIELD, { marks: [{ id: 'r1', layer: 'breakout', points: RUN, name: 'Snake' }, { id: 'l1', layer: 'lane', points: LANE }, { id: 'l2', layer: 'lane', points: OPEN, heights: [4.9, 4.2] }] });
   await coach.db('settings', { myName: 'Casey Coach', layers: { lane: true, breakout: true, bounce: true } });
   await coach.home();
   await coach.page.locator('.start-mode-field').click();
   await coach.page.locator('.editor .field-area').waitFor();
   await coach.tab('Plan');
+  await coach.view('2D');
+  // In the open: you stand as tall as the lane does, and see and hit the opp at its end.
+  await coach.tapAt(OPEN[2], OPEN[3]);
+  await coach.button.click();
+  let g = await coach.game();
+  await coach.snap('open-start');
+  await coach.fire(g);
+  await coach.snap('open-hit');
+  const said = await g.locator('#lane p').innerText();
+  check(/^Hit /.test(said) && /^(29|30) ft/.test(await g.locator('#lane dl').innerText()), 'a level shot from 30 ft hits: ' + said);
+  await g.getByRole('button', { name: 'Slide' }).tap();
+  await g.locator('#lane img').waitFor();
+  if (shots) writeFileSync(`${shots}/${tag}-slide-hit.jpg`, Buffer.from(await g.locator('#lane img').evaluate(async (i) => [...new Uint8Array(await (await fetch(i.src)).arrayBuffer())])));
+  await g.getByRole('button', { name: 'Close' }).tap();
+  await g.getByRole('button', { name: 'Back' }).tap();
+  await coach.page.locator('.play-game').waitFor({ state: 'detached' });
+  await coach.page.waitForTimeout(1500);
   await coach.view('2D');
   await coach.tapAt(LANE[2], LANE[3]);
   check(await coach.button.isVisible(), 'Plan: a picked lane has Shoot');
@@ -98,6 +132,28 @@ async function run(device) {
   await coach.snap('plan-3d-lane');
   let at = await coach.shoot(coach.button);
   check(near(at, LANE[0], LANE[1]) && at.save && at.opps?.length > 0, 'it opens Play as the lane’s shooter, and a shot can be saved: ' + JSON.stringify(at));
+  g = await coach.game();
+  await coach.snap('shoot-start');
+  check(/^Lane\. /.test(await g.locator('#lane p').innerText()), 'it says which lane, and how to start');
+  await coach.fire(g);
+  check((await g.locator('#lane dd').allInnerTexts()).length === 4, 'a shot gives distance, drop, flight, and speed: ' + (await g.locator('#lane dl').innerText()).replace(/\s+/g, ' ') + ' ' + (await g.locator('#lane p').innerText()));
+  await coach.snap('shoot-shot');
+  await g.getByRole('button', { name: 'Slide' }).tap();
+  await g.getByRole('button', { name: 'Add to slides' }).tap();
+  await coach.snap('shoot-slide');
+  if (shots) writeFileSync(`${shots}/${tag}-slide.jpg`, Buffer.from(await g.locator('#lane img').evaluate(async (i) => [...new Uint8Array(await (await fetch(i.src)).arrayBuffer())])));
+  await g.getByRole('button', { name: 'Close' }).tap();
+  await g.getByRole('button', { name: 'Save lane' }).tap();
+  check(await g.getByRole('button', { name: 'Saved' }).isDisabled(), 'a shot saves once');
+  const kept = await g.evaluate(() => localStorage.getItem('dodgy:fps:settings'));
+  check(kept === null, 'and Play’s own settings stay as they were: ' + kept);
+  await g.getByRole('button', { name: 'Back' }).tap();
+  await coach.page.locator('.play-game').waitFor({ state: 'detached' });
+  await coach.page.waitForTimeout(2500);
+  const lanes = (await coach.db('layout:' + FIELD)).marks;
+  check(lanes.length === 4 && lanes[3].layer === 'lane' && lanes[3].heights?.length === 2 && near({ x: lanes[3].points[0], y: lanes[3].points[1] }, at.x, at.y, 6), 'the saved shot is a normal lane with its own heights: ' + JSON.stringify(lanes[3]));
+  check(await coach.page.locator('.mark-card').isVisible(), 'back in Plan, it’s picked');
+  await coach.snap('plan-saved');
   await coach.home();
   await coach.page.locator('.start-mode-field').click();
   await coach.page.locator('.editor .field-area').waitFor();
@@ -135,6 +191,12 @@ async function run(device) {
   await player.snap('sent-3d');
   at = await player.shoot(player.button);
   check(near(at, LANE[0], LANE[1]) && !at.save, 'Shoot opens that lane, with no Save: ' + JSON.stringify(at));
+  g = await player.game();
+  await player.fire(g);
+  check(!(await g.getByRole('button', { name: 'Save lane' }).count()) && (await g.getByRole('button', { name: 'Slide' }).isVisible()), 'a player can shoot it and make a slide, and there’s no Save');
+  await player.snap('sent-shoot');
+  await g.getByRole('button', { name: 'Back' }).tap();
+  await player.page.locator('.play-game').waitFor({ state: 'detached' });
   await player.page.waitForTimeout(1500);
 
   // Walk: nothing more on the field, and Shoot in its Options.
@@ -151,6 +213,8 @@ async function run(device) {
   await chip.first().scrollIntoViewIfNeeded();
   await coach.snap('walk-options');
   at = await coach.shoot(chip.first());
+  await coach.game();
+  await coach.snap('walk-shoot');
   check(Number.isFinite(at.look), 'Walk: Shoot is in Options');
   check(JSON.stringify(await player.db(copy)) === before && JSON.stringify(await player.db('layout:' + FIELD)) === own, 'and neither the plan nor your own field changed');
 }

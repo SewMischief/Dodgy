@@ -52,7 +52,7 @@ export const NEEDS = '3.72';
 /** The first Dodgy that knows drawn routes, several shots, and steps nobody waits for. An older one would drop them quietly. */
 export const NEEDS_STEPS = '3.87';
 /** The first Dodgy that knows lobbed lanes. An older one would draw them flat, through what they go over. */
-export const NEEDS_LOB = '5.08';
+export const NEEDS_LOB = '5.13';
 /** The oldest Dodgy that opens all of this plan. */
 export function needsOf(data: unknown): string {
   if (!isObj(data)) return NEEDS;
