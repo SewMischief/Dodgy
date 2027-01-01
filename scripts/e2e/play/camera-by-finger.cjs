@@ -1,5 +1,5 @@
-// Setting Play's camera with your fingers (Goldy, Dec 29), with real touches on an iPhone and an iPad, upright and sideways:
-// one finger for height and swing, a pinch for distance and width, and nothing in the paused game hears any of it.
+// Setting Play's camera, with real touches on iPhones and iPads, upright and sideways: v4.72's four sliders (Goldy, Jan 1), and a finger on the field,
+// which still does height and swing, and a pinch for distance (width in first person). The sliders follow, and nothing in the paused game hears any of it.
 //   node scripts/e2e/play/camera-by-finger.cjs [--shots=/some/folder]
 const { launch } = require('./open.cjs');
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
@@ -33,7 +33,7 @@ async function device(browser, w, h) {
     await page.evaluate('draw(0,1);draw(0,1)');
     await page.screenshot({ path: `${shots}/${n}-${w}x${h}.png` });
   };
-  const cx = w / 2;
+  const cx = w > h ? w * 0.3 : w / 2; // clear of the sliders, which are beside you sideways
   const cy = h * 0.65;
   const pinch = (from, to) => move([[cx - from, cy], [cx + from, cy]], [[cx - to, cy], [cx + to, cy]]);
 
@@ -47,31 +47,27 @@ async function device(browser, w, h) {
     await page.tap('#pause');
     await page.tap('#nav [data-a=view]');
   }
-  check(await page.evaluate(`paused&&!$('card').hidden&&$('card').classList.contains('cam')&&!document.querySelector('#card input')`), `${name}: View opens it, paused, with no sliders`);
-  const fits = `(()=>{const c=$('card').firstElementChild,r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<H*.4&&c.scrollWidth<=c.clientWidth+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)})()`;
-  check(await page.evaluate(fits), `${name}: the bar fits in first person`);
-
-  // Hands on the field show how: each one clear of the bar, the crosshair, the others, and the edges. They go while a finger moves the camera
-  const hands = () => page.evaluate(`(()=>{const c=$('card'),o=e=>e.getBoundingClientRect(),all=[...c.querySelectorAll('.hands p,.hands .seg')],R=all.map(o),bar=o($('cardIn')),hit=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5,mid={left:W/2-22,right:W/2+22,top:H/2-22,bottom:H/2+22};
-    return{say:all.map(e=>e.innerText.replace(/\\s+/g,' ').trim()),clear:[...c.querySelectorAll('.hands svg')].every(e=>o(e).width>=70&&o(e).height>=70)&&R.every((r,i)=>r.left>=0&&r.right<=W&&r.bottom<=H&&all[i].scrollWidth<=all[i].clientWidth+1&&!hit(r,bar)&&!hit(r,mid)&&!R.some((q,j)=>j!==i&&hit(r,q))),
-     moving:c.classList.contains('moving'),big:c.querySelector('.moved').textContent,gone:['.btns','#bG','#vb'].every(q=>getComputedStyle(document.querySelector('#hud '+q)).visibility==='hidden')}})()`);
-  const back = () => page.until(`!$('card').classList.contains('moving')`);
-  let see = await hands();
-  check(see.say.join('|') === 'Pinch Wider view' && see.clear && !see.moving && see.gone, `${name}: first person shows one hand: ${see.say}${see.clear ? '' : ', in the way'}`);
-  await shot('hands-first');
+  check(await page.evaluate(`paused&&!$('card').hidden&&$('card').classList.contains('cam')&&document.querySelectorAll('#card input').length===1`), `${name}: View opens it, paused, with Width for first person`);
+  const fits = `(()=>{const c=$('cardIn'),r=c.getBoundingClientRect();return r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H&&(r.bottom<H/2-20||r.left>W/2+22)&&c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&[...c.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&[...c.querySelectorAll('.sl')].every(l=>l.querySelector('input').getBoundingClientRect().height>=39.5&&[...l.children].every(e=>e.scrollWidth<=e.clientWidth+1))})()`;
+  // what a slider says, and that its thumb is there too
+  const says = (k) => page.evaluate(`(r=>Math.abs(r.value-setAt('${k}'))<=r.step/2+.001?r.nextSibling.textContent:'thumb at '+r.value)(document.querySelector('#card [data-r=${k}]'))`);
+  // drag a slider's thumb from where it is to a spot along it, 0 to 1
+  const slide = async (k, to, end = true) => {
+    const [x, y, wide, at] = await page.evaluate(`(r=>{const b=r.getBoundingClientRect();return[b.left+12,b.top+b.height/2,b.width-24,+r.style.getPropertyValue('--at')]})(document.querySelector('#card [data-r=${k}]'))`);
+    await move([[x + wide * at, y]], [[x + wide * to, y]], end);
+  };
+  check(await page.evaluate(fits), `${name}: the sliders fit, clear of the crosshair, in first person`);
 
   // First person: only width
   let a = await v();
   await move([[cx, cy]], [[cx + 60, cy - 60]]);
   check(same(a, await v()), `${name}: first person, one finger does nothing`);
-  check(!(await hands()).moving, `${name}: and the hand stays`);
   await pinch(130, 90);
   let b = await v();
   check(b.vw > 5 && same(a, b, 'vw'), `${name}: first person, pinching sees wider: ${b.vw}`);
   const fov = await page.evaluate('setCam(0,1),cam.fov-fovs()');
   check(Math.abs(fov - b.vw) < 0.01, `${name}: and the camera shows it`);
-  see = await hands();
-  check(see.moving && see.big === `Width +${Math.round(b.vw)}`, `${name}: the hand goes and it says ${see.big}`);
+  check((await says('vw')) === `+${Math.round(b.vw)}`, `${name}: its slider follows: ${await says('vw')}`);
   await shot('first');
   await pinch(40, 160);
   check((await v()).vw === -20, `${name}: spreading all the way stops at the narrowest`);
@@ -80,33 +76,17 @@ async function device(browser, w, h) {
 
   // Third person
   await page.tap('#card [data-k=view3][data-v="1"]');
-  check(await page.evaluate(fits), `${name}: the bar fits in third person`);
-  see = await hands();
-  check(see.say.join('|') === 'Drag up Higher|Drag sideways Move over|Pinch Closer or farther|Move camera Wider view' && see.clear && !see.moving, `${name}: third person shows three, and what a pinch does: ${see.clear ? 'all clear' : 'in the way'}`);
-  await shot('hands');
+  check(await page.evaluate(fits), `${name}: the sliders fit, clear of the crosshair, in third person`);
   a = await v();
   const cam = () => page.evaluate('setCam(0,1),[cam.position.x,cam.position.y,cam.position.z]');
   const c0 = await cam();
   await move([[cx, cy]], [[cx + 5, cy - h * 0.15]]);
   b = await v();
   check(b.vh > a.vh + 2 && same(a, b, 'vh') && (await cam())[1] > c0[1] + 2, `${name}: finger up raises the camera, and nothing else: ${b.vh}`);
-  check((await page.evaluate(`document.querySelector('#card [data-o=vh]').textContent`)) === `${b.vh} ft`, `${name}: the bar says so`);
+  check((await says('vh')) === `${b.vh} ft`, `${name}: its slider follows: ${await says('vh')}`);
   check((await page.evaluate(`JSON.parse(localStorage.getItem('dodgy:fps:settings')).vh`)) === b.vh, `${name}: and it's saved`);
-  see = await hands();
-  check(see.moving && see.big === `Height ${b.vh} ft`, `${name}: the hands go and it says ${see.big}`);
-  let t = Date.now();
-  await back();
-  t = Date.now() - t;
-  await shot('back');
-  check(t > 1000 && t < 4000, `${name}: the hands come back about 2 seconds later`);
-  await move([[cx, cy]], [[cx + 3, cy + 3]], false);
-  see = await hands();
-  check(see.moving && !see.big, `${name}: a finger that hasn't moved it yet shows no old number`);
-  await page.waitForTimeout(2300);
-  check((await hands()).moving, `${name}: and a finger left down keeps the hands away`);
-  await send('touchEnd', []);
-  await move([[cx, cy]], [[cx + 5, cy + h * 0.1]]);
   await shot('height');
+  await move([[cx, cy]], [[cx + 5, cy + h * 0.1]]);
   check((await v()).vh < b.vh, `${name}: finger down lowers it`);
   // the camera follows the finger sideways, whichever hand the marker is in
   for (const hd of [1, -1]) {
@@ -126,26 +106,53 @@ async function device(browser, w, h) {
   b = await v();
   check(b.vd > a.vd + 3 && same(a, b, 'vd'), `${name}: pinching backs it up: ${b.vd}`);
   await shot('distance');
-  // High up it stops before your player leaves the picture, and says what to do about it. Backing up, or lower down, it's the number again
-  await page.evaluate('opt.vd=10;opt.vh=18;still3=0');
-  await pinch(40, 110);
-  see = await hands();
-  const why = await page.evaluate(`(()=>{const r=document.querySelector('.moved').getBoundingClientRect(),n=document.createRange();n.selectNodeContents(document.querySelector('.moved'));const t=n.getBoundingClientRect();return t.left>=0&&t.right<=W&&t.bottom<H/2-22&&r.top>=$('cardIn').getBoundingClientRect().bottom-.5})()`);
-  check(see.moving && see.big === 'Lower the camera to get closer' && why && (await page.evaluate('far3()>opt.vd+1')), `${name}: pinching in, high up: ${see.big}${why ? '' : ', in the way'}`);
-  await shot('why');
-  await pinch(130, 120);
-  b = await page.evaluate('far3()');
-  check((await hands()).big === (b >= 30 ? 'Distance 30 ft' : `Distance ${Math.round(b * 10) / 10} ft`), `${name}: backing up, high up: ${(await hands()).big}`);
-  await page.evaluate('opt.vd=8;opt.vh=4.5');
+  await page.evaluate('opt.vd=8');
   await pinch(40, 170);
   check((await v()).vd === 3, `${name}: spreading brings it in, to 3 ft at the closest`);
-  await back();
-  await page.tap('#card [data-pn="1"]');
-  check((await hands()).say[2] === 'Pinch Wider view', `${name}: Wider view changes what the Pinch hand says`);
+  check(!(await page.$('#card [data-pn]')), `${name}: no Pinch switch`);
+
+  // The sliders, one at a time, end to end
+  await page.evaluate(`Object.assign(opt,{vd:10,vh:1.5,vs:.2,vw:0});viewCard()`);
+  await shot('sliders');
+  for (const [k, lo, hi] of [['vh', -3, 25], ['vs', 0, 12], ['vw', -20, 40], ['vd', 3, 30]]) {
+    await page.evaluate(`Object.assign(opt,{vd:10,vh:1.5,vs:.2,vw:0});viewCard()`);
+    a = await v();
+    const eye = (await cam()).concat(await page.evaluate('cam.fov'));
+    await slide(k, 1);
+    b = await v();
+    const moved = (await cam()).concat(await page.evaluate('cam.fov')).some((q, n) => Math.abs(q - eye[n]) > 1);
+    check(b[k] === hi && same(a, b, k) && moved, `${name}: ${k} slides to ${b[k]}, moves the camera, and changes nothing else`);
+    const text = await says(k);
+    check(text === (k === 'vw' ? '+40' : `${hi} ft`), `${name}: and says ${text}`);
+    check((await page.evaluate(`JSON.parse(localStorage.getItem('dodgy:fps:settings')).${k}`)) === hi, `${name}: and it's saved`);
+    await slide(k, 0);
+    check((await v())[k] === lo, `${name}: and back to ${(await v())[k]}`);
+  }
+  // Slide, then drag, then pinch: each starts from where the last one left it
+  await page.evaluate(`Object.assign(opt,{vd:10,vh:1.5,vs:.2,vw:0});viewCard()`);
+  await slide('vh', 0.3);
   a = await v();
-  await pinch(130, 100);
+  await move([[cx, cy]], [[cx + 3, cy - h * 0.05]]);
   b = await v();
-  check(b.vw > 3 && same(a, b, 'vw'), `${name}: on Wider view, pinching sees wider: ${b.vw}`);
+  check(b.vh > a.vh && b.vh < a.vh + 4 && (await says('vh')) === `${b.vh} ft`, `${name}: a drag goes on from the slider: ${a.vh} to ${b.vh}`);
+  await pinch(130, 110);
+  await slide('vs', 0.3);
+  a = await v();
+  check(a.vh === b.vh && a.vd > 10 && a.vs > 3, `${name}: pinch and Swing leave Height alone: ${JSON.stringify(a)}`);
+  // High up it stops before your player leaves the picture. Distance says how far back it really is, and why it stops
+  const why = () => page.evaluate(`(e=>{if(e.hidden)return'';const r=e.getBoundingClientRect();return(r.left>=0&&r.right<=W&&r.top>=0&&r.bottom<=H?'':'off the screen: ')+e.textContent})(document.querySelector('#card .why'))`);
+  check((await why()) === '', `${name}: nothing to explain so far`);
+  for (const how of ['slider', 'pinch']) {
+    await page.evaluate(`Object.assign(opt,{vd:22,vh:16,vs:.2,vw:0});viewCard()`);
+    await (how === 'slider' ? slide('vd', 0) : pinch(30, 160));
+    const real = await page.evaluate('far3()');
+    check(real > 4 && (await says('vd')) === `${Math.round(real * 10) / 10} ft` && (await why()) === 'Lower the camera to get closer', `${name}: high up, closer by ${how} stops at ${await says('vd')}: ${await why()}`);
+  }
+  await shot('why');
+  await slide('vh', 0.1);
+  check((await why()) === '' && (await page.evaluate('far3()')) < 6, `${name}: lowering it does get closer: ${await says('vd')}`);
+  await slide('vd', 0.3);
+  check((await why()) === '', `${name}: and there's nothing to explain`);
 
   // One finger left down after a pinch doesn't nudge anything
   a = [[cx - 120, cy], [cx + 120, cy]];
@@ -165,7 +172,7 @@ async function device(browser, w, h) {
   await page.mouse.move(cx, cy);
   await page.mouse.wheel(0, 60);
   await page.waitForTimeout(100);
-  check((await v()).vw > b.vw, `${name}: a mouse wheel works like a pinch`);
+  check((await v()).vd > b.vd, `${name}: a mouse wheel works like a pinch`);
 
   await page.waitForTimeout(600); // a touch right after the wheel only stops its scroll
   check((await page.evaluate(still)) === before, `${name}: the point never moved`);
