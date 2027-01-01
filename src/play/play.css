@@ -45,6 +45,8 @@ details{border-top:2px solid var(--line)}
 #bF{right:calc(18*var(--u));bottom:calc(20*var(--u))}#bP{right:calc(132*var(--u));bottom:calc(12*var(--u))}#bL{right:calc(126*var(--u));bottom:calc(84*var(--u))}#bZ{right:calc(64*var(--u));bottom:calc(134*var(--u))}#bD{right:calc(204*var(--u));bottom:calc(12*var(--u))}
 #bP{padding:0 calc(10*var(--u))}
 #bG{--u:1px;left:18px;bottom:160px}
+/* a split iPad: the Run circle sits higher from 601 px on (stickHome), so this does too */
+@media(min-width:601px) and (max-width:699px) and (min-height:601px){#bG{bottom:224px}}
 #bR{position:absolute;left:138px;top:8px;height:28px;border-radius:9px;background:rgba(14,40,24,.82);color:#fff;border:0;display:flex;gap:5px;align-items:baseline;justify-content:center;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap}
 #bR b{font-size:15px;font-weight:800}#bR::after{content:'';position:absolute;inset:-8px -4px -12px}#bR.warn{background:#d3202a}
 body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u))}body.swap #bP{right:auto;left:calc(132*var(--u))}body.swap #bL{right:auto;left:calc(126*var(--u))}body.swap #bZ{right:auto;left:calc(64*var(--u))}body.swap #bD{right:auto;left:calc(204*var(--u))}body.swap #bG{left:auto;right:18px}
