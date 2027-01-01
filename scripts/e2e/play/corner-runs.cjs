@@ -6,10 +6,10 @@
 // SHORT=1 is the bunkers near the box instead, and SIZE=3 or 1 is fewer players: only to look at, nothing is checked.
 const SHORT = !!process.env.SHORT, SIZE = +(process.env.SIZE ?? 5), RUNS = +(process.env.RUNS ?? 6);
 // The numbers were set with the paint opps shot until Jan 1, so that's what this uses. OP=0 is Rental, what they start on now, and OP=1 to 3 are the
-// others: only to look at.
-const OP = +(process.env.OP ?? -1);
+// others: only to look at. Pro was set again on Rental, once they shot more (pressure.cjs).
+const PICK = process.env.OP;
 const WANT = [0.05, 0.16, 0.275, 0.39, 0.5];
-const F = (div) => `(()=>{const oldR=Math.random,oldH=human,oldHit=hit;let s=7;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const F = (div, OP = +(PICK ?? (div === 4 ? 0 : -1))) => `(()=>{const oldR=Math.random,oldH=human,oldHit=hit;let s=7;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 opt.mode='match';opt.size=${SIZE};opt.recap=false;opt.div=${div};opt.marker='electro';const was=PAINT[0];if(${OP}<0)PAINT[0]=AIPAINT;opt.otype=Math.max(0,${OP});const o={},bad=[],want=${WANT[div]};
 try{for(const gun of[true,false]){let runs=0,shotAt=0,hits=0,all=0;
  for(let k=0;k<6;k++){loadLayout(k);for(const b of B.filter(b=>b.type!=='start'&&(${SHORT}?b.x<30&&Math.abs(b.y-60)<32:b.x>12&&b.x<52&&(b.y<24||b.y>96))))for(let r=0;r<${RUNS};r++){
@@ -20,6 +20,6 @@ try{for(const gun of[true,false]){let runs=0,shotAt=0,hits=0,all=0;
   runs++;if(at){shotAt++;hits+=got}all+=got}}
  const n=gun?'running and gunning':'sprinting',v=all/runs,w=gun?want:want/2;o[n]={runs,shotAt,hit:+v.toFixed(3),want:w,'hit, of those shot at':+(hits/shotAt).toFixed(3)};
  // three standard errors for this many runs, and a little more for the last bit of tuning
- if(${!SHORT && SIZE === 5 && OP < 0}&&Math.abs(v-w)>3*Math.sqrt(w*(1-w)/runs)+.02)bad.push(n)}
+ if(${!SHORT && SIZE === 5 && PICK === undefined}&&Math.abs(v-w)>3*Math.sqrt(w*(1-w)/runs)+.02)bad.push(n)}
  if(bad.length)throw Error('off: '+bad+' '+JSON.stringify(o));return o}finally{human=oldH;hit=oldHit;Math.random=oldR;PAINT[0]=was;opt.otype=0;opt.recap=true;opt.size=5;toMenu()}})()`;
 module.exports = [0, 1, 2, 3, 4].filter((d) => +(process.env.LEVEL ?? d) === d).map((d) => ['_level ' + d, F(d)]);
