@@ -206,31 +206,18 @@ function popTo(p,far){if(p.st!==1||p.prone)return 0;const lo=tallAt(p,CE,1,0),hi
 // Leaning out on one side only, just far enough to clear the bunker. Where the way is blocked (the middle of a snake), come up
 // over the top on that side instead, but a tip of the device alone (flat) keeps you as low as you were (Goldy, Dec 29): only shooting brings you up. You can lean anywhere (Goldy, Dec 29): with no bunker
 // within LEANBY feet there's no edge to clear, so you lean out OPENLEAN feet, about a body's width.
-const LEANBY=5,OPENLEAN=1.8,OPENEDGE=.8;
-// Your thumb's lean starts set up: marker ready, as close to the edge as you can get and still be hidden (Goldy, Dec 30). On the bar (far is CLEAR)
-// you're just clear of the edge (edge: how far past it, for a shot), or OPENEDGE out in the open. Past it you lean farther. far is 1 inside the bar and 2 at the farthest.
-const CLEAR=1.35;
-// How far you can lean that way and stay behind the bunker. Both sides of you, at three heights, have to be hidden from straight ahead, and nobody at any bunker
-// on their half can have a shot they didn't have while you were tucked in. It never looks at where they really are. If the bunker can't hide all of you, it's the spot that shows the least.
-// It keeps the last answer while that's still hidden, moving it a step or two, so turning costs little.
-function setLeanAt(p,dir,B0,st){const key=[dir,st,p.sl,p.sunk.toFixed(1),p.x.toFixed(1),p.y.toFixed(1),Math.round(B0/DEG/4)].join();if(p.sk===key)return p.ss;const same=p.sk&&p.sg===dir*3+st&&Math.abs(p.ss)<=p.sl,last=same?p.ss:null;p.sk=key;p.sg=dir*3+st;p.ss=0;if(!bunkerBy(p,LEANBY))return 0;
- const nx=-Math.sin(B0)*dir,ny=Math.cos(B0)*dir,rays=[-10,0,10].map(d=>[Math.cos(B0+d*DEG),Math.sin(B0+d*DEG),0,true]),seen={};
- // places close together in the same direction count once
- for(const b of B)if(b.x>80){const dx=Math.min(148,b.x+b.r+1)-p.x,dy=b.y-p.y,d=hyp(dx,dy),k=Math.round(Math.atan2(dy,dx)/DEG/2);if(!seen[k]){seen[k]=1;rays.push([dx/d,dy/d,d,false])}}
- const list=[];for(const w of[-RAD,RAD])for(const k of[.9,.6,.3])for(const r of rays)list.push([w,tallAt(p,HT,st,0)*k,...r,null]);
- const open=(l,q)=>{const x=p.x+nx*(l+q[0]),y=p.y+ny*(l+q[0]),up=q[4]?(MZ[0]-q[1])/q[4]:0;for(let d=.3;d<8;d+=.35)if(solid(x+q[2]*d,y+q[3]*d,q[1]+up*d))return false;return true};
- // how much shows there, given up on once it's no better than most. What gave it away goes first next time.
- const shows=(l,most)=>{if(Math.abs(l)>.05&&solid(p.x+nx*l,p.y+ny*l,.3,1))return 1e9;let n=0;for(let i=0;i<list.length&&n<most;i++){const q=list[i];if(open(l,q)&&(q[5]||!(q[6]??=open(0,q)))){n++;if(i){list.splice(i,1);list.unshift(q)}}}return n},top=Math.floor(p.sl*10)/10-.1;
- // the last spot, or a step or two from it, unless that shows more than it did. The whole way is searched again at most four times a second.
- if(last!=null){let l=Math.min(top,last),n=shows(l,p.sn+1);if(n>p.sn)n=1e9;else while(l+.1<=top&&l<last+.25&&shows(l+.1,n+1)<=n)l+=.1;for(const d of n<1e9?[]:[-.1,.1,-.2,-.3]){const m=Math.min(top,last)+d;if(m>top||m<-.81)continue;const k=shows(m,n);if(k<n){n=k;l=m}if(n<=p.sn)break}
-  if(n<=p.sn||n<1e9&&T-p.sT0<.25){p.sn=n;return p.ss=l}}
- let least=1e9;for(let l=top;l>=-.81;l-=.1){const n=shows(l,least);if(n<least){least=n;p.ss=l}if(!n)break}p.sn=least;p.sT0=T;return p.ss}
+const LEANBY=5,OPENLEAN=1.8;
+/* Your thumb's lean follows your thumb (Goldy, Jan 1: "actually have it follow my finger so that I can determine what's too much or too little"). The touch only brings the marker up, with you
+   still tucked in, and each bit you slide out takes you out that much more, up to FAROUT feet. Shoot moves you only from tucked in, just far enough to clear the edge, as it does with no
+   thumb there. Once you've slid, it never does. far is 1 tucked in and 2 all the way out. */
+const CLEAR=1.35,FAROUT=3.2;
 // Slid across to the other side (Goldy, Dec 30), your marker stays in the hand it was in, so you lean far enough for it to clear the edge too, where you can reach.
-function setSide(p,a,dir,far=1,flat=false,edge=null){const r=p.low?p.rest:0,top=flat?r:p.prone?2:0,B0=a+p.tw,at=l=>[p.x-Math.sin(B0)*l*dir,p.y+Math.cos(B0)*l*dir],free=l=>!solid(...at(l),.3,1),over=!p.ai&&p.hd*dir<0,clear=(l,st,m)=>free(l)&&gunClear(...at(l),tallAt(p,CG,st,0),a)&&gunClear(...at(l),tallAt(p,CE,st,0),a)&&(!m||gunClear(...at(l-SIDE),tallAt(p,CG,st,0),a));
- if(p.dir!==dir||p.sr!==r||flat&&p.sst<r||!clear(p.sl,p.sst,p.sm)){let best=null;p.sm=false;for(let st=r;st>=top&&!best;st--)for(const m of over?[true,false]:[false]){for(let l=st===r&&edge==null?.6:st===r?.5:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st,m)){if(edge!=null){for(let i=0;i<3&&l>.5&&clear(l-.05,st,m);i++)l-=.05;best=[l,st]}else best=[clear(l+.2,st,m)?l+.2:l,st];p.sm=m;break}if(best)break}
-  if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}if(best[1]===r&&!bunkerBy(p,LEANBY))while(best[0]<(edge==null?OPENLEAN:OPENEDGE)-.1&&clear(best[0]+.2,r))best[0]+=.2;p.dir=dir;p.sr=r;[p.sl,p.sst]=best}
+function setSide(p,a,dir,far=1,flat=false,slide=false,fire=false){const r=p.low?p.rest:0,top=flat?r:p.prone?2:0,B0=a+p.tw,at=l=>[p.x-Math.sin(B0)*l*dir,p.y+Math.cos(B0)*l*dir],free=l=>!solid(...at(l),.3,1),over=!p.ai&&p.hd*dir<0,clear=(l,st,m)=>free(l)&&gunClear(...at(l),tallAt(p,CG,st,0),a)&&gunClear(...at(l),tallAt(p,CE,st,0),a)&&(!m||gunClear(...at(l-SIDE),tallAt(p,CG,st,0),a));
+ if(p.dir!==dir||p.sr!==r||flat&&p.sst<r||!clear(p.sl,p.sst,p.sm)){let best=null;p.sm=false;for(let st=r;st>=top&&!best;st--)for(const m of over?[true,false]:[false]){for(let l=st===r&&!slide?.6:st===r?.5:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st,m)){if(slide){for(let i=0;i<3&&l>.5&&clear(l-.05,st,m);i++)l-=.05;best=[l,st]}else best=[clear(l+.2,st,m)?l+.2:l,st];p.sm=m;break}if(best)break}
+  if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}if(best[1]===r&&!bunkerBy(p,LEANBY))while(!slide&&best[0]<OPENLEAN-.1&&clear(best[0]+.2,r))best[0]+=.2;p.dir=dir;p.sr=r;[p.sl,p.sst]=best}
+ p.pst=null;if(slide){const u=Math.max(0,far-1);p.sf=fire&&(p.sf||!u&&opt.snap&&!clear(0,r));let l=u*FAROUT;if(p.sf)l=Math.max(l,clear(p.sl+.2,p.sst,p.sm)?p.sl+.2:p.sl);p.pop=p.sst===r||u<.25&&!p.sf?-1:p.sst;while(l>0&&!free(l))l=Math.max(0,l-.05);p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir;return}
  // far runs from 0, tucked in, through 1, just clear of the edge, to 2, as far as you can lean
- p.pst=null;p.pop=p.sst===r||far<(edge==null?.5:1.15)?-1:p.sst;let l=p.sl*Math.min(1,far);if(edge!=null){const s=far<CLEAR?setLeanAt(p,dir,B0,r):0,out=p.sl+(edge&&clear(p.sl+edge,p.sst,p.sm)?edge:0);l=far<=1?s*far:lerp(s,out,Math.min(1,(far-1)/(CLEAR-1)));far=1+Math.max(0,(far-CLEAR)/(2-CLEAR))}if(far>1)for(const w=p.sl+(far-1)*Math.max(0,3.2-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir}
+ p.pop=p.sst===r||far<1.15?-1:p.sst;let l=p.sl*Math.min(1,far);if(far>1)for(const w=p.sl+(far-1)*Math.max(0,FAROUT-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir}
 function bunkerBy(p,far=1.5){let m=far,o=null;for(const b of B){if(hyp(p.x-b.x,p.y-b.y)>b.r+far+1.5)continue;const d=near(b.p,p.x,p.y)[0]-RAD;if(d<m){m=d;o=b}}return o}
 function restStance(b){return!b?1:b.h>=5.7?0:b.h>=3.4?1:2}
 // Shooting on the run is RUNGUN of the sprint the whole way, getting up to speed too (Goldy, Dec 29).
@@ -313,7 +300,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
  else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=clamp(d,-9*dt,9*dt)}
  const calm=hyp(p.vx,p.vy)<10&&p.dive<=0,side=!p.ai&&c.lean&&calm,pop=!p.ai&&c.pop!=null&&calm;if(!side)p.dir=0;if(!pop)p.popZ=null;sink(p,dt);p.liftTo=pop?popTo(p,c.pop):0;p.lift+=(p.liftTo-p.lift)*(1-Math.exp(-dt*15));if(Math.abs(p.lift-p.liftTo)<.002)p.lift=p.liftTo;
- if(pop){p.tx=p.ty=0;p.pst=null;p.pop=p.prone&&c.pop>=CLEAR?1:-1}else if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire,c.edge?c.fire?.2:0:null);else if(p.ai)snapLean(p,c,out&&(p.rl<=0||c.peek),mag,dt);else if(out&&(p.rl<=0||c.peek))setPeek(p,p.a);else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
+ if(pop){p.tx=p.ty=0;p.pst=null;p.pop=p.prone&&c.pop>=CLEAR?1:-1}else if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire,c.edge,c.fire);else if(p.ai)snapLean(p,c,out&&(p.rl<=0||c.peek),mag,dt);else if(out&&(p.rl<=0||c.peek))setPeek(p,p.a);else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
  if(!p.ai){const k=low01(p),z=tallAt(p,CE,p.st,p.liftTo)-LAID*laid(p);if(k<1)p.ez=p.e0+(z-p.e0)*k+hop(p);else p.ez+=(z-p.ez)*(1-Math.exp(-dt*15))}const lk=1-Math.exp(-dt*13);let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
  // leaning by holding beside the stick, or a computer player's snap, eases in and out instead of popping
  if(c.soft||p.soft||p.ai){const d=hyp(ax,ay);p.lv=Math.min(14,((p.soft||p.ai)&&hyp(p.tx-p.lx,p.ty-p.ly)>.15?p.lv:0)+110*dt);p.soft=!!c.soft||hyp(p.lx,p.ly)>.1;if(d>p.lv*dt){ax*=p.lv*dt/d;ay*=p.lv*dt/d}}
@@ -837,7 +824,7 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!
     run, slide, or dive. While it's off, letting go brings you back in. The side you lean out picks your hand, and it stays (Goldy, Dec 29).
     Moving ends a tip's lean right away, and however you hold the device by then is the new center. */
  {if(hyp(r,f)>.5||p.dive>0||p.slide>0)center();const kl=hyp(r,f)<=.5?keyLean():0,L=S.lt?S.lt.up?{up:true,k:S.lt.k}:{s:S.lt.s,k:S.lt.k,h:S.lt.h,edge:true}:kl?{s:kl,k:1}:tilt.on&&tilt.lean?{s:tilt.lean,k:1,tip:true}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L&&!L.up)S.hd=L.h||L.s;p.hd=S.hd;
-  S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l&&l.up)c.pop=l.k;else if(l){c.lean=l.s;c.far=l.k;c.tip=!!l.tip;c.edge=!!l.edge;c.soft=!!(S.lt||kl||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
+  S.post=!hold?null:!L?S.post:L.k>(L.edge?1.02:.1)?L:null;const l=L||S.post;if(l&&l.up)c.pop=l.k;else if(l){c.lean=l.s;c.far=l.k;c.tip=!!l.tip;c.edge=!!l.edge;c.soft=!!(S.lt||kl||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
  if(f<0)f*=.8;
  if(tilt.y||tilt.p){turn(tilt.y,tilt.p);tilt.y=tilt.p=0}
  aimHelp(p,1/60);const a=p.a=view.yaw,cs=Math.cos(a),sn=Math.sin(a);c.mx=cs*f-sn*r;c.my=sn*f+cs*r;c.aim=a;c.fire=firing();c.dry=padDry();return c}
@@ -889,25 +876,29 @@ function pdown(e){audio();const skip=phase==='replay'||phase==='recap';if(phase=
  const x=e.clientX,y=e.clientY,on=onStick(x,y);if(skip&&!on||$('hud').hidden||paused||e.pointerType==='mouse'&&canLock())return;e.preventDefault();
  const h=stickHome(),busy=S.m||S.lt,top=onTop(x,y),left=top||nearBar(x,y)||(x<W*(tall?.45:.42))===h[0]<W/2;
  if(on?!S.m||S.m.far<10:left&&!busy){if(!on&&top){S.lt={id:e.pointerId,up:true,k:1,on:0,edge:1e9};popMove(S.lt,x,y);return}
-  if(!on&&opt.sideLean){const s=x<h[0]?-1:1;S.hd=s;S.lt={id:e.pointerId,s,h:s,k:1,on:0,edge:1e9};leanTo(S.lt,x,y);return}
+  if(!on&&opt.sideLean){const s=x<h[0]?-1:1;S.hd=s;S.lt={id:e.pointerId,s,h:s,k:1};leanTo(S.lt,x,y);return}
   S.lt=null;S.m={id:e.pointerId,ox:x,oy:y,x,y,t:e.timeStamp,far:0,on:on&&!skip,tr:[[x,y,e.timeStamp]]}}else if(!on&&!(left&&hyp(x-h[0],y-h[1])<stickR*2.6))grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
-/* Hold outside the Run stick's circle, anywhere on the field, to lean out on that side, and let go to tuck back in. You start out just far
-   enough to see past the edge. Slide the thumb away from the stick to lean farther, or toward it to ease back in.
+/* Hold outside the Run stick's circle, anywhere on the field, to bring your marker up on that side, and let go to put it away. Slide the thumb away from the stick to come out, as far
+   as you slide, or toward it to ease back in. Where you touch down doesn't matter: only the slide from there counts, after the first STILL px, so a tap never moves you, and it's the same slide for the same lean.
    Keep holding and slide across the stick to lean out the other side with your marker still in the same hand, for a quick shot
-   that way (Goldy, Dec 30). h is that hand, and s the side you're out on. Let go, and your next lean picks the hand again. */
+   that way (Goldy, Dec 30). h is that hand, and s the side you're out on. Let go, and your next lean picks the hand again.
+   SWEEP is how far your thumb goes, in px, from tucked in to all the way out, .025 ft for each (AC's numbers), or as much of it as the screen has room for. */
+const STILL=5,SWEEP=128;
+// the iPhone's edges beside the picture count as room, because a finger can keep going there
+const beside=()=>PHONE?clamp(((W>H?Math.max:Math.min)(screen.width,screen.height)-W)/2,0,80):0;
 function leanMove(e){const o=S.lt;if(o.up)return popMove(o,e.clientX,e.clientY);const u=(e.clientX-stickHome()[0])*o.h;o.s=u<0?-o.h:o.h;leanTo(o,e.clientX,e.clientY)}
 // how far out a touch is, measured where the bar, r from the middle, bends past it, and above or below the bar, from the middle
-/* Goldy, Dec 30: just inside the bar you're set up, hidden. With your thumb still touching it but over the line, you're "exposed (and can shoot, but juuuuust barely)",
-   and past it you lean farther. LINE is how wide that touch is. A touch that starts past the bar is only just out too, and leans farther from there. */
 const LINE=12,nearBar=(x,y)=>{const b=barAt(x<stickHome()[0]?-1:1);return opt.sideLean&&barOut(x,y,b)<b+LINE+8};
-function leanTo(o,x,y){const b=barAt(o.s);slid(o,barOut(x,y,b),b,(o.s<0?stickHome()[0]:W-stickHome()[0])-4,o.s,o.s===o.h)}
+function leanTo(o,x,y){const q=barOut(x,y,barAt(o.s)),own=o.s===o.h,from=own?o.from??=q:stickR,room=(o.s<0?stickHome()[0]:W-stickHome()[0])+beside()-6-from;
+ const span=clamp(room,12,SWEEP+STILL),still=Math.min(STILL,span/3);o.k=1+clamp((q-from-still)/(span-still),0,1)}
 // The short line on top is the same touch, turned to go up. A thumb that lands between it and the lines beside it goes to the nearest one, and it does that until it lifts.
-function popMove(o,x,y){const[X,Y]=stickHome(),b=topBar();slid(o,y<Y?barOut(X+Y-y,Y+x-X,b):0,b,Y-4,1,true)}
+function popMove(o,x,y){const[X,Y]=stickHome(),b=topBar();slid(o,y<Y?barOut(X+Y-y,Y+x-X,b):0,b,Y-4)}
 const topBar=()=>Math.min(barAt(-1),barAt(1)),onTop=(x,y)=>{const[X,Y]=stickHome(),u=Y-y;return opt.sideLean&&u>0&&Math.abs(Math.atan2(x-X,u))<(HP-SIDEW+TOPW)/2&&hyp(x-X,u)<topBar()+stickR};
-function slid(o,q,b,room,way,own){const R=stickR,line=b+Math.min(LINE,(room-b)*.5);
- if(q>=b)o.on=way;else if(q<b-3)o.on=0;o.edge=own?Math.max(line,Math.min(o.edge,q)):line;
- o.k=o.on!==way?clamp((q-R*.5)/(R*.5),0,1):q<=o.edge?CLEAR:Math.min(2,CLEAR+(2-CLEAR)*(q-o.edge)/clamp(room-o.edge,6,R*.7))}
+// On the line you're just clear (LINE is how wide that touch is), and past it you go farther. A touch that starts past it is only just clear too
+function slid(o,q,b,room){const R=stickR,line=b+Math.min(LINE,(room-b)*.5);
+ if(q>=b)o.on=1;else if(q<b-3)o.on=0;o.edge=Math.max(line,Math.min(o.edge,q));
+ o.k=!o.on?clamp((q-R*.5)/(R*.5),0,1):q<=o.edge?CLEAR:Math.min(2,CLEAR+(2-CLEAR)*(q-o.edge)/clamp(room-o.edge,6,R*.7))}
 function barOut(x,y,r){const h=stickHome(),a=Math.abs(x-h[0]),b=Math.abs(y-h[1]),d=Math.min(b,r*.8),q=a+r-Math.sqrt(r*r-d*d);return b>d?Math.max(q,hyp(a,b)):q}
 function pmove(e){if(S.lt&&S.lt.id===e.pointerId){leanMove(e);return}const o=S.m;if(o&&o.id===e.pointerId){o.x=e.clientX;o.y=e.clientY;const d=hyp(o.x-o.ox,o.y-o.oy);o.far=Math.max(o.far,d);{const L=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of L.length?L:[e]){o.x=q.clientX;o.y=q.clientY;if(flick(o,q.timeStamp||e.timeStamp))break}o.x=e.clientX;o.y=e.clientY;if(o.rest&&e.timeStamp<(o.wait||0))o.rest=[o.x,o.y];}return}
  const l=S.looks.get(e.pointerId);if(l){if(S.fly<=0&&phase!=='look')look(e.clientX-l.x,e.clientY-l.y,e.timeStamp-l.t);l.x=e.clientX;l.y=e.clientY;l.t=e.timeStamp}}
@@ -1132,18 +1123,21 @@ function bestHold(p){let k=0,m=1e9;for(let i=0;i<3;i++){const q=shows(p,i);if(q<
 /* Holding a lean button (or Q or E) brings your marker up, and it's up until you let go (Goldy, Jan 1: "When i touch the slide buttons, the character should raise the marker to shoot it. Only
    drop the marker when we let go."). The touch alone does it, with no slide of the thumb. */
 const held=()=>phase==='live'&&!!(S.lt||keyLean());
-/* Held like that with a bunker right ahead, your player has the marker at the side you're going out on, level and already pointing where you're aiming, so it only slides forward as you go
-   (Goldy, Jan 1: "if you hold the line, it should make him point the gun downfield, so he can be ready to slide out and shoot"). It's drawn pulled back just enough to stay out of the
-   bunker, and you're drawn up to HELDUP.step back from where you stand. Your shots, hits, and what anyone sees don't change.
-   HULL is the outside of the marker, from the barrel's tip back to the tank, and ahead is the farthest out the tip can be, from at, with none of that in a bunker. */
-const HELDUP={side:[1,1.5],step:.8,down:.2};
+/* Held like that with a bunker right ahead, your player has the marker up at the shoulder, level, and already pointing where you're aiming, still behind cover (Goldy, Jan 1: "hold that gun up
+   like they are shooting, but still behind cover", and "it shouldn't separate the marker from the player"). To make room you're drawn up to HELDUP feet back from where you stand, and where
+   that isn't enough, the barrel goes into the bunker a little ("I'm okay with the barrel poking into the bunker a little bit in these cases"), never the rest of the marker. Only how you're
+   drawn: where you are, and your shots, don't change. HULL is the outside of the marker, from the barrel's tip back to the tank. */
+const HELDUP=1.4;
 const HULL=[[1.87,.06,.05],[1.6,.06,.05],[1.4,.06,.05],[1.2,.06,.05],[1,.1,.06],[.95,.41,.08],[.95,.02,.08],[.6,.59,.21],[.6,-.35,.21],[.3,.59,.22],[.3,-.35,.22],[0,.57,.21],[0,-.46,.21],[-.3,.42,.08],[-.3,-.6,.2],[-.6,-.23,.2],[-.6,-.64,.2],[-.9,-.23,.2],[-.9,-.64,.2],[-1.28,-.27,.18],[-1.28,-.61,.18]].flatMap(([x,y,z])=>[z,0,-z].map(q=>[x-1.87,y-.0625,q]));
-function ahead(at,d,hull,k){for(let t=TIP3;t>.2;t-=.1)if(!hull.some(h=>solid(at[0]+(d[0]*t+h[0])*k,at[1]+(d[1]*t+h[1])*k,at[2]+(d[2]*t+h[2])*k)))return t;return null}
+// that step back, for someone drawn at x and y, with e the line the barrel takes: with all of the marker clear, or else all but half of the barrel, or else all but the barrel
+function heldBack(p,x,y,e){const c=Math.cos(e.yaw),n=Math.sin(e.yaw),K=p.tall,o=under(0,0,e.ez/K,e.yaw,e.pitch),l=e.pitch+e.lift,d=[c*Math.cos(l),n*Math.cos(l),Math.sin(l)],
+ m=mH.makeRotationFromEuler(eu.set(0,-e.yaw,l,'YZX')).multiply(hM.makeRotationX(-INWARD*handOf(p))),hull=HULL.map(h=>{vA.set(...h).applyMatrix4(m);return[x+(o[0]+d[0]*TIP3+vA.x)*K,y+(o[1]+d[1]*TIP3+vA.z)*K,(o[2]+d[2]*TIP3+vA.y)*K]});
+ for(const from of[0,6,12])for(let b=0;b<=HELDUP+.01;b+=.1)if(!hull.some((h,i)=>i>=from&&solid(h[0]-c*b,h[1]-n*b,h[2])))return b;return HELDUP}
 // Lined up in your own view, the barrel is right by your eye, not at your shoulder: would it be inside a bunker there?
 function inBunker(p){const x=p.x+p.tx,y=p.y+p.ty,a=barrel(x,y,p.ez),O=under(x,y,p.ez,a.yaw,a.pitch),h=Math.cos(a.pitch)*TIP,c=Math.cos(a.yaw),n=Math.sin(a.yaw);return[0,.08,-.08].some(w=>through(O[0]-n*w,O[1]+c*w,O[2],O[0]-n*w+c*h,O[1]+c*w+n*h,O[2]+Math.sin(a.pitch+a.lift)*TIP))}
 // p.tk is how far in the marker is, 0 to 1, and p.hk is which way. Going out, it's led by where you're leaning to, so it's level by your first shot.
 function tuck(p,dt){const fire=T-p.lastFire<.3||!p.ai&&firing()&&p.rl<=0&&hyp(p.tx-p.lx,p.ty-p.ly)<.8&&p.hop>0;let to=0;
- if(!fire&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1)to=p.liftTo>0?+!gunClear(p.x,p.y,p.ez-OVER,p.a):tight(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6),p.tin&&!p.tx&&!p.ty&&p.pop<0?.22:0)||p===P[0]&&lined>0&&own()&&inBunker(p)?1:0; // once in, it takes a bit more room to come back out, so a small tremble can't bob it
+ if(!fire&&!(p===P[0]&&held()&&own())&&p.dive<=0&&p.slide<=0&&!p.lead&&!(p.glide>0)&&gunUp()>=1)to=p.liftTo>0?+!gunClear(p.x,p.y,p.ez-OVER,p.a):tight(p,p.x+p.tx,p.y+p.ty,p.ai?0:clamp(view.pitch,-.6,.6),p.tin&&!p.tx&&!p.ty&&p.pop<0?.22:0)||p===P[0]&&lined>0&&own()&&inBunker(p)?1:0; // once in, it takes a bit more room to come back out, so a small tremble can't bob it
  p.rdy=p===P[0]&&held()&&p.st<2&&p.rl<=0;p.tin=to;const was=p.tk||0;p.tk=was+(to-was)*(1-Math.exp(-dt*(to<was?fire?110:26:12)));if(p.tk<.004)p.tk=0;
  if(p.st===2)p.hk=3;else if(p.rl>0)p.hk=2;else if(to){const h=p.hat;if(!h||h.st!==p.st||h.hd!==handOf(p)||hyp(h.x-p.x,h.y-p.y)>1.5||Math.abs(adiff(h.a,p.a))>.7){p.hk=bestHold(p);p.hat={x:p.x,y:p.y,a:p.a,st:p.st,hd:handOf(p)}}}
  if(p.st===2||p.rl>0||!p.tk&&!to)p.hat=null}
@@ -1163,7 +1157,10 @@ const freeHand=(w,s,ground,j,run,k)=>putHand(w,s,!run?ground:!ground?run:between
    A dive: push off, chest first, falling the whole way with both arms stretched out ahead, then the legs kick up as you land and skid.
    A slide: down on one hip, leaned back, with the top leg straight out and the other bent under it. As it slows, you pop up over that front foot into a crouch.
    A slide cancel is the same pop-up, sooner: the front foot plants, the other leg drives you over it into a crouch, or on up to a run, and the marker stays up (rising). */
-function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p.dive>0&&!p.out,sl=p.slide>0&&!p.out;f.g.visible=true;f.g.position.set(x,0,y);f.g.scale.setScalar(p.tall);f.x=x;f.y=y;
+function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p.dive>0&&!p.out,sl=p.slide>0&&!p.out,ready=o.line&&p.rdy&&p.tk>.01&&!p.out&&!air&&!sl;f.g.visible=true;
+ // f.rd is how far the marker is up, ready behind a bunker, and f.rb is how far back you're drawn for it
+ {const k=f.mode===undefined?1:1-Math.exp(-dt*18);f.rd=lerp(f.rd||0,+!!ready,k);f.rb=lerp(f.rb||0,ready?heldBack(p,x,y,o.line):0,k);if(f.rd<.01&&!ready)f.rd=f.rb=0}
+ const rw=o.line?o.line.yaw:face,rx=-Math.cos(rw)*f.rb,ry=-Math.sin(rw)*f.rb;f.g.position.set(x+rx,0,y+ry);f.g.scale.setScalar(p.tall);f.x=x;f.y=y;
  {const d=hyp(x-cam.position.x,y-cam.position.z)/lerp(1,ZOOM,zoomK);w.far(d>50?2:d>20?1:0)}w.out(p.out);
  const sp=hyp(p.vx,p.vy),way=sp>1?Math.atan2(p.vy,p.vx):face,u=air?airU(p):1;
  // where the body was when the move began
@@ -1176,7 +1173,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  if(air){const e=ease(u);f.h=lerp(f.o.h,.5,fall(u))+hop(p);f.t=lerp(f.o.t,1.36,Math.sin(Math.min(1,u*1.3)*HP))+.12*Math.sin(u*Math.PI);f.b=lerp(f.o.b,-1.3,e);f.p=e}
  else if(sl){if(turn&&w0){f.o.h+=.84*w0;f.o.t+=w0*(.42+.68*Math.cos(md));f.o.b+=.5*w0}const e=ease((p.sT-p.slide)/SLIDE.drop);f.h=lerp(f.o.h,1.32,e)-.84*out;f.t=lerp(f.o.t,.42,e)-out*(.42+.68*Math.cos(md));f.b=lerp(f.o.b,0,e)-.5*out;f.p*=1-e}
  else{const h=[3.02-.1*run,1.32+(p.lead?.62:.4)*Math.min(1,sp*.25),.5][st],K=(1-Math.exp(-dt*(h>f.h+.1?9:13)))*Math.min(1,.2+f.mt*8);f.h+=(h-f.h)*K;f.t+=([.13+.2*run,.42+.13*Math.min(1,sp*.25),1.36][st]-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;f.p+=((pr?1:0)-f.p)*K}
- const tk=p.out?0:(p.tk||0)*(1-(p.sky??skyward(p))),wasT=f.t,wasB=f.b,wasH=f.h,low1=st===1&&!air&&!sl,sunk=low1?p.sunk/p.tall:0,rose=low1?p.lift:0;if(pr)f.b-=.8*tk;else f.t*=1-.75*tk*(1-Math.min(1,sunk*4));
+ const tk=p.out?0:(p.tk||0)*(1-(p.sky??skyward(p)))*(1-f.rd),wasT=f.t,wasB=f.b,wasH=f.h,low1=st===1&&!air&&!sl,sunk=low1?p.sunk/p.tall:0,rose=low1?p.lift:0;if(pr)f.b-=.8*tk;else f.t*=1-.75*tk*(1-Math.min(1,sunk*4));
  // Farther down behind a low bunker: you sit back on your heels, and your back tips over, with your hips behind you so your head stays where it was
  if(sunk){const c0=Math.cos(f.t),s0=Math.sin(f.t),h=Math.min(.45,sunk*.5);f.h-=h;f.t=Math.acos(clamp(c0-(sunk-h)/2,.3,1));f.b-=2*(Math.sin(f.t)-s0)+.6*tk}
  if(rose){f.h=lerp(f.h,3.02,rose);f.t=lerp(f.t,.13*(1-.75*tk),rose);f.b=lerp(f.b,wasB,rose)} // no room ahead: your back comes up straight too, or you scoot back if you're lying down, or your head would go in
@@ -1203,20 +1200,15 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  if(in1>0){const C=w.mesh.skeleton.bones[JT.chest].matrix.elements,[l,m]=[0,1].map(s=>{const j=w.carry(JT.chest,SHO[s]),q=s?1:-1;return j.map((v,i)=>v+C[i]/hyp(C[0],C[1],C[2])*POCKET[0]+C[4+i]*POCKET[1]-C[8+i]*POCKET[2]*q)}),b=TANK.clone().applyMatrix4(mG).toArray(),t=mix(l,m,(f.hd+1)/2);for(let i=0;i<3;i++)g[i]=lerp(g[i],t[i]-b[i],in1)}
  mG.setPosition(...g);
  // Your own marker sits on the line your paint really takes, with its tip TIP3 out, and your head and arms go with it. The first shot brings it straight there from wherever it was
- const own=o.line&&!p.out&&!rel&&!air&&!sl,hot=own&&T-p.lastFire<.5,onLine=k=>{if(k<=0)return;const e=o.line,c=Math.cos(e.pitch+e.lift),v=Math.sin(e.pitch+e.lift),yw=adiff(e.yaw,a),d=[c*Math.cos(yw),v,c*Math.sin(yw)],u=under(0,0,e.ez/p.tall,yw,e.pitch);
+ const own=o.line&&!p.out&&!rel&&!air&&!sl,hot=own&&T-p.lastFire<.5,onLine=k=>{if(k<=0)return;const e=o.line,c=Math.cos(e.pitch+e.lift),v=Math.sin(e.pitch+e.lift),yw=adiff(e.yaw,a),d=[c*Math.cos(yw),v,c*Math.sin(yw)],u=under(0,0,e.ez/p.tall,yw,e.pitch),h=hot?1/p.tall:0;u[0]-=(rx*Math.cos(a)+ry*Math.sin(a))*h;u[1]-=(ry*Math.cos(a)-rx*Math.sin(a))*h; // shooting, it's on its line wherever you're drawn
   mH.extractRotation(mG);const r=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch+e.lift,'YZX')).multiply(mH.makeRotationX(lerp(-INWARD,CROSS.roll,p.cr||0)*f.hd));vA.set(1.87,.0625,0).applyMatrix4(r);
   r.setPosition(u[0]+d[0]*TIP3-vA.x,u[2]+d[1]*TIP3-vA.y,u[1]+d[2]*TIP3-vA.z);mG.copy(between(mG,r,k))};if(own)onLine(hot?1:in1);
- {const k=in1*(1-(p.cr||0))*(1-(p.tk||0))*(1-pw);if(k>0){vA.set(...CHEEK).applyMatrix4(mG).sub(vB.set(...NOSE).applyMatrix4(hM));const e=hM.elements;vA.multiplyScalar(k*Math.min(1,lerp(CRANE,.65,fp)/(vA.length()||1)));for(let i=0;i<3;i++)e[12+i]+=vA.getComponent(i);w.place(JT.head,hM)}}
+ {const k=in1*(1-(p.cr||0))*(1-tk)*(1-pw);if(k>0){vA.set(...CHEEK).applyMatrix4(mG).sub(vB.set(...NOSE).applyMatrix4(hM));const e=hM.elements;vA.multiplyScalar(k*Math.min(1,lerp(CRANE,.65,fp)/(vA.length()||1)));for(let i=0;i<3;i++)e[12+i]+=vA.getComponent(i);w.place(JT.head,hM)}}
  // the pumping arms, from the same recorded run: where each hand and elbow is, and the marker pointing along that forearm
  let arm=null;if(pw>.001){const at=(v,s)=>[nk[0]+v[0]*(v[0]>0?1.25:1.05)+.12,nk[1]+v[1]+.12,nk[2]+v[2]+(s===R1?.12*(s?1:-1):0)];arm=[0,1].map(s=>[at(R.elbow[s],s),at(R.hand[s],s)]);
   const[e,h]=arm[R1],q=new THREE.Quaternion().setFromEuler(eu.set(0,.1*f.hd,clamp(Math.atan2(h[1]-e[1],Math.max(.12,h[0]-e[0]))*.8+.12,-1.05,.4),'XYZ')),l=new THREE.Vector3(...hold(w,!!R1,'grip',mH.identity())).applyQuaternion(q);
   mG.copy(between(mG,new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(new THREE.Vector3(...h).sub(l)),pw))}
  {const H=HOLDM[p.hk||0][handOf(p)>0?0:1];if(!tk||!f.hm)f.hm=H.clone();else f.hm=between(f.hm,H,1-Math.exp(-dt*13));if(tk)mG.copy(between(mG,mH.copy(f.hm).setPosition(nk[0]+f.hm.elements[12],Math.max(.25,nk[1]+f.hm.elements[13]),nk[2]+f.hm.elements[14]),tk));f.t=wasT}
- {let to=0;const e=o.line;if(own&&p.rdy&&tk>.01){const z=nk[1]-HELDUP.down;const yw=adiff(e.yaw,a),c=Math.cos(e.pitch),d=[c*Math.cos(yw),Math.sin(e.pitch),c*Math.sin(yw)],W=(f,u,s)=>[Math.cos(a)*f-Math.sin(a)*s,Math.sin(a)*f+Math.cos(a)*s,u],m=new THREE.Matrix4().makeRotationFromEuler(eu.set(0,-yw,e.pitch,'YZX')).multiply(mH.makeRotationX(-INWARD*f.hd)),hull=HULL.map(h=>{vA.set(...h).applyMatrix4(m);return W(vA.x,vA.y,vA.z)}),D=W(...d);
-   let q=0,F=null;const at=w=>[x-Math.sin(e.yaw)*w*p.tall,y+Math.cos(e.yaw)*w*p.tall,z*p.tall];for(const only of[hull,hull.slice(0,10)]){for(const k of HELDUP.side){const w=k*(f.hd<0?-1:1),n=ahead(at(w),D,only,p.tall);if(n!=null&&(F==null||n>F+.1)){F=n;q=w}if(F>=TIP3-HELDUP.step)break}if(F!=null)break} // wedged in too tight for all of it, at least the barrel is out
-   if(F!=null){to=1;const b=Math.min(HELDUP.step,TIP3-F),n=F+b;
-   vA.set(1.87,.0625,0).applyMatrix4(m);m.setPosition(-Math.sin(yw)*q+d[0]*n-vA.x,z+d[1]*n-vA.y,Math.cos(yw)*q+d[2]*n-vA.z);f.rm=f.rm?between(f.rm,m,1-Math.exp(-dt*18)):m;f.rb=b}}
-  const was=f.rd||0;f.rd=fresh?to:was+(to-was)*(1-Math.exp(-dt*18));if(f.rd<.01){f.rd=0;f.rm=null}if(f.rm){const k=f.rd*tk*(hot?0:1);mG.copy(between(mG,f.rm,k));f.g.position.x-=Math.cos(e?e.yaw:a)*f.rb*k;f.g.position.z-=Math.sin(e?e.yaw:a)*f.rb*k}}
  if(hot)onLine(1);w.place(JT.gun,mG);
  for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
   const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;
@@ -1430,14 +1422,16 @@ let lensC=null;function lens(){const key=W+'x'+H+COL[1];if(lensC&&lensC.key===ke
  for(const q of D){const[X,Y,r]=at(q);x.beginPath();for(let i=0;i<=40;i++){const a=i/40*TAU,z=r*(1+.09*Math.sin(a*3+X)+.06*Math.sin(a*7+Y));x.lineTo(X+Math.cos(a)*z,Y+Math.sin(a)*z)}x.fill();if(q[2]>16){x.lineWidth=r*.24;for(const[o,l]of[[-.35,1.5],[.25,2.1]]){x.beginPath();x.moveTo(X+o*r,Y+r*.5);x.lineTo(X+o*r,Y+r*l);x.stroke();x.beginPath();x.arc(X+o*r,Y+r*l,r*.17,0,TAU);x.fill()}}}
  x.fillStyle='rgba(255,255,255,.5)';for(const q of D){const[X,Y,r]=at(q);x.beginPath();x.ellipse(X-r*.32,Y-r*.42,r*.3,r*.13,-.5,0,TAU);x.fill()}});lensC.key=key;return lensC}
 // where the Run stick rests, with room on both sides for the lean bars, and the two spots beside it that lean you out
-const stickSide=()=>stickR+(Math.min(W,H)>600?56:!tall?62:W<350?22:36);
+// far enough in from the screen's edge for your thumb to slide out past the lean line on that side too (Goldy picked "Move it in", Jan 1).
+// An upright phone with Crouch or Post Up showing has less to spare
+const stickSide=()=>stickR+(Math.min(W,H)>600?100:!tall?62:W<350?22:btnsGone().filter(id=>id==='bL'||id==='bP').length>1?80:clamp(W-335,36,80));
 function stickHome(){if(runAt)return runAt;const l=stickSide();return[opt.swap?W-l:l,H-stickR-(Math.min(W,H)>600?60:18)]}
 function onStick(x,y){const h=stickHome();return hyp(x-h[0],y-h[1])<stickR*1.15}
 function stick(c){const o=S.m&&(S.m.on||S.m.far>=10)?S.m:null,R=stickR,h=stickHome(),X=o?o.ox:h[0],Y=o?o.oy:h[1];let kx=0,ky=0;if(o){kx=o.x-o.ox;ky=o.y-o.oy;const d=hyp(kx,ky);if(d>R){kx*=R/d;ky*=R/d}}
  c.lineWidth=3;c.globalAlpha=o?.85:.55;c.fillStyle='rgba(14,40,24,.35)';c.strokeStyle='#fff';c.beginPath();c.arc(X,Y,R,0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(X+kx,Y+ky,R*.42,0,TAU);c.fill();if(!o){c.fillStyle=INK;c.textAlign='center';c.font='600 13px '+FF;c.globalAlpha=1;c.fillText('Run',X,Y+4.5)}
  if(opt.sideLean&&(phase==='live'||phase==='count')&&!P[0].out)leanBars(c)}
-/* One thin bar on each side of the stick (Goldy, Dec 30): it's the bunker's edge. Touch down inside it and you're set up to shoot, still hidden.
-   Slide past it to come out. It lights on the side you're on. On the start box, the lit one is your marker hand. It sits closer where the screen ends first. */
+/* One thin bar on each side of the stick (Goldy, Dec 30): touch it and your marker comes up, with you still hidden.
+   Slide out from there to come out. It lights on the side you're on. On the start box, the lit one is your marker hand. It sits closer where the screen ends first. */
 const BAR=1.65,SIDEW=.66,TOPW=.38; // and half of how much of the circle each line covers
 function barAt(s){const x=stickHome()[0];return Math.min(stickR*(!tall||W>600?BAR:W<350?1.26:1.42),Math.max(stickR*1.33,(s<0?x:W-x)-stickR*.45))}
 function leanBars(c){const[X,Y]=stickHome(),U=phase==='live'&&(S.lt||S.post);c.lineCap='round';
@@ -1742,7 +1736,7 @@ function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.w
  for(let i=0;i<17;i++)if(!now[i]&&(pad.fn[i]||pad.wait[i])){pad.leans=pad.leans.filter(q=>q!==i);pad.fn[i]=pad.wait[i]='';if(pad.tap[i]&&t-pad.at[i]<PADTAP)tap(pad.tap[i]);pad.tap[i]=''}
  const last=pad.leans[pad.leans.length-1],lk=last==null?pad.stay.lean:pad.fn[last],lean=lk?side(lk):0;if(pad.lean&&!lean)pad.hold=tapped?0:pad.lean;else if(lean)pad.hold=0;pad.lean=lean;
  const x=ax(0),y=ax(1),m=hyp(x,y),u=clamp((m-.15)/.77,0,1);
- if(pad.lean){if(S.m&&S.m.id==='pad')S.m=null;const s=pad.lean,a=Math.abs(x)<.15?0:clamp((Math.abs(x)-.15)/.77,0,1)*Math.sign(x)*s;S.lt={id:'pad',s,h:s,k:1+a,on:a>0?s:0,edge:1e9}}
+ if(pad.lean){if(S.m&&S.m.id==='pad')S.m=null;const s=pad.lean,a=Math.abs(x)<.15?0:clamp((Math.abs(x)-.15)/.77,0,1)*Math.sign(x)*s;S.lt={id:'pad',s,h:s,k:1+a}}
  else{if(S.lt&&S.lt.id==='pad')S.lt=null;
   // let go of a bumper with the stick still out that way, and you tuck in. You don't run out of cover until the stick comes back or goes another way
   if(pad.hold&&(m<.3||x*pad.hold<m*.5))pad.hold=0;
