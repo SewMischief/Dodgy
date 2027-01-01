@@ -1,15 +1,15 @@
 // What the game's players learned (Goldy, Dec 29): "ai should follow those breakouts", and (Dec 30) "the shooting lanes should
 // match our breakouts". The app hands over the layout's breakouts, and this turns each one into what a player does, step by
 // step, and which way they usually face from each spot. They're drawn for your side, and both teams use them, each from its own end.
-import { moveOf, onTheirOwn, lastBeat, stepAt, STAND_FOR, type Played } from '../track/breakoutPlay.ts';
-import { FAN, part, type Pt, type Shot } from '../track/runs.ts';
+import { moveOf, onTheirOwn, lastBeat, stepAt, standFor, type Played } from '../track/breakoutPlay.ts';
+import { FAN, marksIn, part, type Mark, type Pt, type Shot } from '../track/runs.ts';
 
 /** Which way they shoot: the middle of a fan, and how wide it is, in degrees. 0 is a lane, right at the spot. */
 export interface Aim { to: Pt; fan: number }
 /** Something they do after the break, from a spot: run to another one, or look and shoot that way. No `from` is the start box. */
 export interface Line extends Partial<Aim> { k: 'run' | 'shoot'; from?: Pt; to: Pt }
 /** One thing to do. Whoever waits for the others starts a moment only when nobody has any of the one before left. */
-export type Do = { beat: number } & ({ k: 'run'; path: Pt[]; shots: Array<Aim & { a: number; b: number }> } | ({ k: 'shoot'; t: number } & Aim));
+export type Do = { beat: number } & ({ k: 'run'; path: Pt[]; shots: Array<Aim & { a: number; b: number }>; /** Where they slide, dive, crawl, and run again, along this part of the run. Unset = they run it all. */ marks?: Mark[] } | ({ k: 'shoot'; t: number } & Aim));
 export interface Lesson { id: string; name: string; /** One of those that take turns. The others run only when they're picked. */ on: boolean; waits: boolean; slots: Do[][] }
 /** All of it for one layout. */
 export interface Taught { lessons: Lesson[]; lines: Line[] }
@@ -28,19 +28,19 @@ export function teach(breakouts: Array<{ b: Played; name: string; on: boolean }>
       let at: Pt | undefined;
       for (let beat = 1; beat <= lastBeat(b, slot); beat++) {
         if (!stepAt(b, slot, beat)) continue;
-        const { path, shots } = moveOf(b, slot, beat);
+        const { path, shots, marks } = moveOf(b, slot, beat);
         const stills = shots.filter((s) => s.still).sort((p, q) => p.a - q.a);
         let from = 0;
         const run = (to: number) => {
           if (!path.length || to - from < 0.005) return;
           const [a, k] = [from, to - from];
           const moving = shots.filter((s) => !s.still && s.b >= a && s.a <= to).map((s) => ({ ...aim(s), a: Math.max(0, (s.a - a) / k), b: Math.min(1, (s.b - a) / k) }));
-          todo.push({ k: 'run', beat, path: part(path, from, to).slice(1).map(inside), shots: moving });
+          todo.push({ k: 'run', beat, path: part(path, from, to).slice(1).map(inside), shots: moving, ...marksIn(marks, from, to) });
           from = to;
         };
         for (const s of stills) {
           run(s.a);
-          todo.push({ k: 'shoot', beat, t: STAND_FOR, ...aim(s) });
+          todo.push({ k: 'shoot', beat, t: standFor(s), ...aim(s) });
         }
         run(1);
         const last = path.at(-1);
