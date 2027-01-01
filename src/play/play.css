@@ -44,7 +44,9 @@ details{border-top:2px solid var(--line)}
 #hud #bF.on,#hud #bG.on{background:#fff;transform:scale(.95)}
 #bF{right:calc(18*var(--u));bottom:calc(20*var(--u))}#bP{right:calc(132*var(--u));bottom:calc(12*var(--u))}#bL{right:calc(126*var(--u));bottom:calc(84*var(--u))}#bZ{right:calc(64*var(--u));bottom:calc(134*var(--u))}#bD{right:calc(204*var(--u));bottom:calc(12*var(--u))}
 #bP{padding:0 calc(10*var(--u))}
-#bG{--u:1px;left:18px;bottom:148px}
+#bG{--u:1px;left:18px;bottom:160px}
+/* a split iPad: the Run circle sits higher from 601 px on (stickHome), so this does too */
+@media(min-width:601px) and (max-width:699px) and (min-height:601px){#bG{bottom:224px}}
 #bR{position:absolute;left:138px;top:8px;height:28px;border-radius:9px;background:rgba(14,40,24,.82);color:#fff;border:0;display:flex;gap:5px;align-items:baseline;justify-content:center;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap}
 #bR b{font-size:15px;font-weight:800}#bR::after{content:'';position:absolute;inset:-8px -4px -12px}#bR.warn{background:#d3202a}
 body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u))}body.swap #bP{right:auto;left:calc(132*var(--u))}body.swap #bL{right:auto;left:calc(126*var(--u))}body.swap #bZ{right:auto;left:calc(64*var(--u))}body.swap #bD{right:auto;left:calc(204*var(--u))}body.swap #bG{left:auto;right:18px}
@@ -59,7 +61,7 @@ body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u)
 .sm{min-height:44px;padding:0 13px;border-radius:11px;background:#e9eee7;font-size:14px;font-weight:600}#pl .plain{margin:0}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;text-align:left;padding:6px 12px;border-radius:11px;background:#eef2ec;font-size:15px}.prow b{font-weight:600}.prow span{font-size:13px}
 .who{display:flex;gap:6px;align-items:center}.who b{flex:1;font-size:15px;border-left:9px solid var(--c);padding-left:8px;font-weight:800}.who button{min-height:42px;padding:0 11px;border-radius:10px;background:#e9eee7;font-size:13.5px;font-weight:600}.who button[aria-pressed=true]{background:var(--green);color:#fff}
-#pl button:disabled{opacity:.4}#pl .nt{margin:0;min-height:38px}#pl .nt.sh{min-height:0}#pl .step span{font-size:15px}#pl .step button{font-size:24px;font-weight:800;line-height:1}#pl .go{min-height:52px}@media(max-height:460px) and (orientation:landscape){#pl .pgo .go{min-height:46px}}#pl .seg.four{flex-wrap:nowrap;gap:4px}#pl .seg.four button{flex:1 1 auto;padding:0 5px;font-size:13px;white-space:nowrap}#pl .del{color:#a81820}
+#pl button:disabled{opacity:.4}#pl .nt{margin:0;min-height:38px}#pl .nt.sh{min-height:0}#pl .step span{font-size:15px}#pl .step button{font-size:24px;font-weight:800;line-height:1}#pl .go{min-height:52px}@media(max-height:460px) and (orientation:landscape){#pl .pgo .go{min-height:46px}}#pl .seg.four{flex-wrap:nowrap;gap:4px}#pl .seg.four button{flex:1 1 auto;padding:0 5px;font-size:13px;white-space:nowrap}#pl .ht{display:flex;align-items:center;gap:10px}#pl .ht h3{margin:0}#pl .ht .seg{flex:1}#pl .del{color:#a81820}
 #pn{font:600 18px var(--font);width:100%;padding:11px;border:2.5px solid var(--ink);border-radius:11px;-webkit-user-select:text;user-select:text}
 .tm{margin-top:12px}.tm .u b{border-left:7px solid var(--us);padding-left:7px}.tm .t b{border-left:7px solid var(--them);padding-left:7px}
 @media(orientation:portrait){#plan{flex-direction:column}#pc{flex:1 1 0;width:100%;height:auto;min-height:0}#pl{flex:0 0 auto;max-height:46%;padding-bottom:16px}#pl .pgo{position:sticky;bottom:-16px;background:var(--panel);padding:6px 0 16px;margin-bottom:-16px}#plan.list #pl{flex-basis:50%;max-height:50%}}
@@ -288,20 +290,34 @@ body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #sc
   body:not(.noview) #bR { left: 190px; }
 }
 @media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) { #bR { top: 98px; left: 11px; } }
-/* ---- setting the camera with your fingers: a bar along the top, and the rest is the paused game ---- */
-#card.cam { grid-template-columns: 100%; place-items: start center; touch-action: none; }
-#card.cam > div { width: max-content; max-width: 100%; padding: 8px 10px; touch-action: none; animation: none; }
+/* ---- setting the camera with your fingers: sliders along the bottom, clear of the crosshair, or the top in first person, where your marker is at the bottom, and the rest is the paused game ---- */
+#card.cam { grid-template-columns: 100%; place-items: end center; touch-action: none; }
+#card.cam > div { position: relative; width: min(430px, 100%); max-height: none; padding: 8px 12px 4px; overflow: visible; touch-action: none; animation: none; }
 #card.cam:not([hidden]) ~ #nav { display: none; }
 #hud:has(~ #card.cam:not([hidden])) { opacity: .3; }
 #hud:has(~ #card.cam:not([hidden])) :is(#bR, #msg) { visibility: hidden; }
-@media (max-width: 500px) { .cv .pn { order: 1; } }
-.cv { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.cv { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
 .cv .row, .cv .done { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
-.cv .row > b { margin: 0; color: var(--muted); font-size: 14px; font-weight: 500; }
 .cv .seg button { flex: none; padding: 0 11px; }
 .cv .done .rs { background: var(--panel-2); color: inherit; }
-#card .now { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; margin: 6px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-.now b { display: inline-block; min-width: 46px; color: var(--text); font-weight: 700; }
+.why { position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; color: #fff; text-align: center; font-size: 22px; font-weight: 800; line-height: 1.2; text-wrap: balance; text-shadow: 0 2px #0e2818, 0 -2px #0e2818, 2px 0 #0e2818, -2px 0 #0e2818, 1.5px 1.5px #0e2818, -1.5px 1.5px #0e2818, 1.5px -1.5px #0e2818, -1.5px -1.5px #0e2818; pointer-events: none; }
+/* ---- sliders. --at (0 to 1) fills the line up to the thumb ---- */
+.sl { display: grid; grid-template-columns: 72px 1fr 62px; align-items: center; gap: 10px; min-height: 44px; font-size: 14.5px; }
+.sl b { font-weight: 600; }
+.sl output { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.sl input { width: 100%; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; touch-action: none; cursor: pointer; }
+.sl input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--accent) calc(12px + (100% - 24px) * var(--at, 0)), color-mix(in srgb, var(--text) 18%, var(--panel)) 0); }
+.sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9.5px; border-radius: 50%; border: 3px solid var(--panel); background: var(--accent); box-shadow: 0 1px 4px #0006; }
+.sl input::-moz-range-track { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 18%, var(--panel)); }
+.sl input::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--accent); }
+.sl input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--panel); background: var(--accent); box-shadow: 0 1px 4px #0006; }
+/* clear of an iPhone's home bar, where a swipe sideways switches apps */
+@media (min-height: 700px), (orientation: landscape) and (min-height: 370px) { #card.cam { padding-bottom: 24px; } }
+@media (orientation: portrait) and (max-height: 620px) { #card.cam > div { padding: 6px 12px 0; } .sl { min-height: 33px; } .sl input { height: 33px; } }
+/* sideways there's no room under your player, so they go beside */
+@media (orientation: landscape) { #card.cam { place-items: end; } }
+#card.cam.own { align-items: start; }
+@media (orientation: landscape) and (max-height: 460px) { #card.cam > div { width: 310px; padding: 8px 10px 2px; } .cv .row, .cv .done { gap: 6px; } .cv .seg button { padding: 0 9px; } .cv .done button { padding: 0 11px; } .sl { min-height: 40px; grid-template-columns: 62px 1fr 58px; gap: 8px; } .sl input { height: 40px; } .why { font-size: 18px; } }
 /* ---- the Controls card: drag the buttons on the game's own screen ---- */
 #hud.edit::before { content: ''; position: absolute; inset: 0; background: #0e281873; }
 #hud.edit #msg { visibility: hidden; }

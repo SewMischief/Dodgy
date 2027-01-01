@@ -71,7 +71,7 @@ export function take(s: Stride, speed: number, way: number, gone: number, dt: nu
   for (let i = 0; i < sum.length; i++) { s.off[i] = first ? 0 : flip ? s.was[i]! - sum[i]! : s.off[i]! * fade; sum[i]! += s.off[i]!; s.was[i] = sum[i]!; }
   s.at += Math.min(gone, 3) / far; s.at -= Math.floor(s.at);
   const v = (j: number): V3 => [sum[j * 3]!, sum[j * 3 + 1]!, sum[j * 3 + 2]!], n = v(NECK);
-  n[2] *= .45; const l = 2 / Math.hypot(...n), hip = v(HIP); // you lean ahead, and only a little to the side, so your body stays over the spot where paint hits you
+  n[2] *= .45; const l = 2 / Math.hypot(...n), hip = v(HIP); // you lean ahead, and only a little to the side, so your body stays over the spot where you stand
   return { hip, neck: [hip[0] + n[0] * l, hip[1] + n[1] * l, hip[2] + n[2] * l], up: v(2), ahead: v(3), chest: v(4), foot: [v(5), v(9)], toe: [v(6), v(10)], sole: [v(7), v(11)], knee: [v(8), v(12)], elbow: [v(ARMS), v(ARMS + 2)], hand: [v(ARMS + 1), v(ARMS + 3)] };
 }
 /** Starts a stride with that foot just planted ahead of you. */

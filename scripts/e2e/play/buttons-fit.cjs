@@ -61,6 +61,15 @@ const check = (ok, m) => {
             }
       await page.context().close();
     }
+  // the second Shoot button, and the curved line above Run, on every width a split iPad gives too
+  for (const [w, h] of [...sizes.flatMap(([a, b]) => [[a, b], [b, a]]), [507, 1024], [601, 962], [678, 1024], [694, 1100]]) {
+    const page = await browser.page({ viewport: { width: w, height: h }, hasTouch: true });
+    await page.open();
+    const gap = await page.evaluate(`(()=>{opt.left=true;opt.recap=false;startMatch();while(phase!=='live')tick(1/60);menu();hudTick(1);draw(1/60,1);const r=$('bG').getBoundingClientRect(),[x,y]=stickHome(),t=topBar();let m=1e9;
+      for(let a=-.38;a<=.381;a+=.02)m=Math.min(m,Math.hypot(x+Math.sin(a)*t-r.x-r.width/2,y-Math.cos(a)*t-r.y-r.height/2)-r.width/2);return r.width?m-3.5:-99})()`);
+    check(gap > 4, `${w} x ${h}: the second Shoot button is ${Math.round(gap)} px from the line above Run`);
+    await page.context().close();
+  }
   console.log(failures ? `${failures} problems` : `PASS: every button fits on ${sizes.length * 2} screen sizes`);
   await browser.close();
   process.exitCode = failures ? 1 : 0;
