@@ -64,6 +64,8 @@ interface Props {
   zonesEditable?: boolean;
   /** A tap only says what a note is about: every bunker, line, and zone can be tapped, and nothing moves or draws. */
   picking?: boolean;
+  /** Just looking: a line can be tapped to shoot it, but nothing moves. */
+  looking?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
   /** Bunker labels to show in place of our codes: the public names, blue where one was picked. */
@@ -94,7 +96,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
   const holdBunker = useCallback((id: string) => propsRef.current.onHoldBunker?.(id), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
-  const { layout, library, settings, selected, picking } = props;
+  const { layout, library, settings, selected, picking, looking } = props;
   const mode = picking ? 'edit' : props.mode;
   const lanes0 = laneLook(settings, layout.site);
   // Same wind, same object, so the marks (memo) don't all redraw on every render.
@@ -432,7 +434,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     turn={turn}
                     selected={false}
                     editable={mode === 'edit'}
-                    pinned={picking}
+                    pinned={picking || looking}
                     onSelect={selectMark}
                     onMove={moveMark}
                   />
@@ -470,7 +472,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     turn={turn}
                     selected
                     editable={mode === 'edit'}
-                    pinned={picking}
+                    pinned={picking || looking}
                     onSelect={selectMark}
                     onMove={moveMark}
                   />
@@ -1407,13 +1409,13 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
   // (Goldy liked the arch, just a bit less than it was).
   let lob: number[] | null = null;
   // Real shot data (src/physics/lanes.ts): speed at the end, the 0 to 2 mph spread, and where it drops under 100 fps.
-  const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m, gun); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], paint); })() : null;
+  const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m, gun); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], paint, m.lob); })() : null;
   const slow = flight ? slowAt(flight, bounce) : null;
   const lane2d = flight ? laneShape2d(p, flight.spread.side, slow) : null;
   // Match weather on: where the paint really goes in that wind, from the same aim (blue, Weather card's wind color).
   const windy = flight && wind ? (() => {
     const h = markHeights(m, gun);
-    const path = windLane(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], laneAz(p[0], p[1], p[2], p[3]), wind, paint);
+    const path = windLane(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], laneAz(p[0], p[1], p[2], p[3]), wind, paint, m.lob);
     if (!path) return null;
     const dx = p[2] - p[0], dy = p[3] - p[1], len = Math.hypot(dx, dy) || 1;
     const rx = -dy / len, ry = dx / len; // shooter's right on the 2D field

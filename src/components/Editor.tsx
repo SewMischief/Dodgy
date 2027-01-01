@@ -63,7 +63,9 @@ const NoteFiles = import.meta.env.MODE === 'field' ? null : lazy(() => import('.
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
 const ourBreakouts = import.meta.env.MODE === 'field' ? null : (id: string) => import('../track/ours').then((t) => t.loadOurs(id));
 // Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
-import PlayGame from '../play/PlayGame';
+import PlayGame, { type ShootLane } from '../play/PlayGame';
+import { shotMark, startOn, type LaneShot, type LaneStart } from '../lanes/lanes';
+import { loadOpps } from '../lib/oppStore';
 import type { GoTo } from '../play/setup';
 import OwnColors from './OwnColors';
 import type { FieldEdit, FieldEditApi } from './View3D';
@@ -156,6 +158,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   }, [pub, layout]);
   /** Play is open over the field (src/play). */
   const [game, setGame] = useState(!!play);
+  /** Shooting a lane instead of playing (src/lanes). */
+  const [shooting, setShooting] = useState<ShootLane>();
   /** Where you stood in 3D when Play opened, to come back to. */
   const [back, setBack] = useState<Spot>();
   const here3d = useRef<null | (() => Spot)>(null);
@@ -679,9 +683,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const fieldMode: SandboxMode = !inWalk ? 'make' : review ? 'walk' : 'plan';
   // Play (Goldy, Dec 25): the first-person game, on the field as it looks right now, from Build, Walk, or Plan alike.
   // The field's own 3D is put away while it's open: an iPhone may not hold two 3D views at once.
-  const askPlay = () => {
+  const openGame = (lane?: ShootLane) => {
+    setShooting(lane);
     setBack(here3d.current?.());
     setGame(true);
+  };
+  const askPlay = () => openGame();
+  /** Play's shooting, as one player. Only your own plan can keep a shot: it goes in as an ordinary lane, picked, with one Undo. */
+  const canDraw = !review && !sandbox.copyFirst;
+  const keepShot = (s: LaneShot) => {
+    const m = shotMark(s, newId());
+    if (!m) return;
+    commit((l) => ({ ...l, marks: [...marksOf(l), m] }));
+    if (!layerShown(settings, 'lane')) onSettings({ layers: { ...settings.layers, lane: true } });
+    setSelected({ kind: 'mark', id: m.id });
+  };
+  const shootFrom = (start: LaneStart) => openGame({ start, onShot: start.save ? keepShot : undefined });
+  const shootLine = (m: Mark) => {
+    const start = startOn(m, loadOpps(layoutId), canDraw);
+    return start ? () => shootFrom(start) : undefined;
   };
   const nav = useContext(DodgyNavContext);
   /** The game's round buttons go where the menu's would. */
@@ -1105,7 +1125,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <FieldModes mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
-              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} onName={selMark.layer === 'breakout' && !selMark.locked ? () => setPrompt({ kind: 'markName', id: selMark.id }) : undefined} onNote={SOLO ? undefined : () => openNote(about('shot', selMark.id))} />}
+              {review && selMark && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onShoot={shootLine(selMark)} onClose={() => setSelected(null)} />}
+              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat onShoot={shootLine(selMark)} layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} onName={selMark.layer === 'breakout' && !selMark.locked ? () => setPrompt({ kind: 'markName', id: selMark.id }) : undefined} onNote={SOLO ? undefined : () => openNote(about('shot', selMark.id))} />}
             </>
           )}
 
@@ -1127,6 +1148,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             dots={showDots && !SOLO ? noteDots(layout, library) : undefined}
             zonesEditable={!review && !naming}
             picking={noting}
+            looking={review}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
             onHoldBunker={!SOLO && mode === 'edit' && !naming && !noting ? (id) => { setSelected(null); setCardId(id); } : undefined}
@@ -1138,8 +1160,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               // Holding a bunker opens its card (Goldy: hold, not tap, lowers mistakes); ✕ or a tap elsewhere closes it.
               setCardId(null);
               // A picked line stays picked through taps on the field, until Set or + New (Goldy, Dec 20).
-              if (!sel && selMark) return;
-              setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel);
+              if (!sel && selMark && !review) return;
+              // Just looking: a lane or a breakout can be picked to shoot it, and nothing else.
+              if (review) return setSelected(sel?.kind === 'mark' && marksOf(layout).some((m) => m.id === sel.id && m.layer !== 'bounce') ? sel : null);
+              setSelected(sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker') ? null : sel);
             }}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
@@ -1431,7 +1455,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {game && <PlayGame layout={layout} library={library} settings={settings} onClose={leaveGame} />}
+      {game && <PlayGame layout={layout} library={library} settings={settings} onClose={leaveGame} lane={shooting} />}
       {(view3d || fieldMake) && !game && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D
@@ -1459,6 +1483,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             back={back}
             review={review}
             build={!inWalk}
+            onShoot={inWalk ? { from: shootFrom, line: shootLine, save: canDraw } : undefined}
             onAddMark={review || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
             onUpdateMark={review || !inWalk ? undefined : changeMark}
             onFlatAdd={review || !inWalk ? undefined : { zone: () => { setView3d(null); startZone(); }, label: () => { setView3d(null); startNaming(); } }}
