@@ -69,7 +69,7 @@ export function cleanAbout(v: unknown): NoteAbout | undefined {
 export const toShare = <L extends Pick<Layout, 'marks' | 'notes' | 'event'>>(l: L) => ({ ...l, marks: sentMarks(l.marks), notes: (l.notes ?? []).filter((n) => n.team), event: l.event && { ...l.event, notes: undefined } });
 
 /** What's drawn in a step of a breakout. Anything new in a step is named here first: true goes along when it's sent. */
-const DRAWN: Record<keyof BreakoutStep, boolean> = { beat: true, x: true, y: true, path: true, shots: true, tx: true, ty: true, shooting: true, fire: true, burst: true };
+const DRAWN: Record<keyof BreakoutStep, boolean> = { beat: true, x: true, y: true, path: true, shots: true, marks: true, tx: true, ty: true, shooting: true, fire: true, burst: true };
 /** A breakout as it may leave this device: as it's drawn, without the layout it's on, whose it is, or any words kept in it. */
 export const breakoutToShare = ({ id, name, slots, own }: Breakout) => ({
   id,

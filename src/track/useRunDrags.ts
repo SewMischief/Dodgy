@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { type PlacedOutline, bunkerAt, runSpot } from './select';
-import { type Dot, type Move, type Press, type Pt, type Tail, type Way, HOLD, SWIPE, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, tailOf } from './runs';
+import { type Dot, type Move, type Press, type Pt, type Tail, type Way, HOLD, SWIPE, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, spotAt, tailOf } from './runs';
 
 // Fingers on the field and on Shoot, turned into runs and shots for the picked player (Goldy's playtests, Dec 27):
 // - Drag a player: they run where you draw. Again: they run on. Back along the line: shorter.
 // - Start on the picked player's line: draw that part again. From the ring where the run began: all of it.
 // - Shoot fires from where they are: a tap is one point, held on a run is a stretch. Its dots can be dragged.
+// - Breakouts: tap the picked player's line, or the player at the end of it, to say what they do from there (the screen's buttons).
 // - Tap a shot, then its X, to remove it. Only the picked player's shots answer.
 // - Hold a player still, then let go, to open a step that's already set. Moving after all is a run.
 // - Tap a bunker to send the picked player there. Two fingers zoom, and are never a run.
@@ -39,6 +40,8 @@ export interface RunHost {
   taken: () => Pt[];
   /** Scout: Shoot saves only which way. What a swipe on it (pixels) means for this runner. */
   way?: (i: number, dx: number, dy: number) => Way;
+  /** Breakouts: a tap on the picked player's line picks that spot. */
+  spots?: boolean;
   bunkers: PlacedOutline[];
   /** Saves a change as one Undo, and says what it was. */
   save: (i: number, m: Move, said: string, dropAim?: boolean) => void;
@@ -51,6 +54,8 @@ export interface RunHost {
 
 /** The aim line's number, among the shots. */
 const AIM = -1;
+/** A spot on the run, and no shot. */
+const SPOT = -2;
 interface Drag {
   id: number;
   i: number;
@@ -83,13 +88,13 @@ export function useRunDrags(host: RunHost) {
   const [, setTick] = useState(0);
   const redrawScreen = () => setTick((n) => n + 1);
   const drag = useRef<Drag | null>(null);
-  const tap = useRef<null | { picked: number; p: Pt; x: number; y: number; id: number }>(null);
+  const tap = useRef<null | { picked: number; p: Pt; x: number; y: number; id: number; /** The end of the run was picked already. */ end: boolean }>(null);
   const holding = useRef(0);
   useEffect(() => () => window.clearTimeout(holding.current), []);
   const fingers = useRef(new Map<number, [number, number]>());
   const zooming = useRef(false);
   const shoot = useRef<null | { down: number; used: boolean; x: number; y: number; dx: number; dy: number; tapped: number }>(null);
-  const [sel, setSel] = useState<null | { i: number; n: number; at: Pt }>(null);
+  const [sel, setSel] = useState<null | { i: number; n: number; at: Pt; /** Where on the run, when that's what was tapped. */ f?: number }>(null);
 
   /** A finger on Shoot has moved enough to be a swipe. */
   const swiping = () => !!shoot.current && Math.hypot(shoot.current.dx, shoot.current.dy) >= SWIPE;
@@ -133,7 +138,7 @@ export function useRunDrags(host: RunHost) {
   };
   /** The X beside a tapped shot, wherever it's clearest and on the glass. */
   const cross = (): Pt | null => {
-    if (!sel) return null;
+    if (!sel || sel.n === SPOT) return null;
     const { scale, runners, inView } = h.current;
     const busy = [...dots().map((d) => d.at), ...runners.map((r) => r.at)];
     let best: Pt = sel.at;
@@ -162,7 +167,12 @@ export function useRunDrags(host: RunHost) {
     // Over a bunker, the closer of the shot's line and the bunker's middle was meant.
     const b = bunkerAt(p[0], p[1], bunkers, Math.max(1, 8 / scale));
     const reach = b ? Math.min(12, gap([b.x, b.y], p) * scale) : 12;
+    const on = h.current.spots ? spotAt(m, p, scale) : undefined;
     const found = shotAt(m, start(i), p, way ? m.shots.map((s, n) => ({ n, k: 'to', at: [s.tx, s.ty] })) : dots(), scale, reach);
+    if (found?.f !== undefined && h.current.spots) return { ...found, f: on && m.shots[found.n].a !== m.shots[found.n].b ? on.f : found.f };
+    if (found) delete found.f;
+    // Where a shot leaves the run, the closer one was meant, and the run when it's a tie.
+    if (on && on.off < reach + 2 && (!found || (gap(found.at, p) * scale >= on.off - 0.5 && gap([m.shots[found.n].tx, m.shots[found.n].ty], p) * scale > 22))) return { n: SPOT, at: spot(m.path, on.f), f: on.f };
     const looks = aim?.(i);
     if (found || !looks) return found;
     const l: Pt[] = [runners[i].at, looks];
@@ -182,7 +192,7 @@ export function useRunDrags(host: RunHost) {
   };
 
   /** A tap: on a shot, on a bunker, or on open field. A player's own circle always wins. */
-  const tapped = (p: Pt, was: number) => {
+  const tapped = (p: Pt, was: number, end: boolean) => {
     const { runners, scale, pick, bunkers, locked } = h.current;
     const d = drag.current;
     const away = Math.min(...runners.map((r) => gap(r.at, p))) * scale;
@@ -191,6 +201,14 @@ export function useRunDrags(host: RunHost) {
       const i = d?.kind === 'dot' ? d.i : was;
       const found = locked(i) ? undefined : shotUnder(p, i);
       if (found) return setSel({ i, ...found });
+    }
+    if (can && h.current.spots && !locked(was)) {
+      const { path } = h.current.move(was);
+      const others = Math.min(...runners.map((r, i) => (i === was ? Infinity : gap(r.at, p))));
+      const near = (f: number) => path.length > 0 && gap(spot(path, f), p) * scale <= 16 && gap(spot(path, f), p) < others;
+      // Their own circle is the end of the run, and the ring is the start, even where someone stands beside it.
+      const f = near(1) ? 1 : near(0) ? 0 : undefined;
+      if (f !== undefined) return f === 1 && end ? undefined : setSel({ i: was, n: SPOT, at: spot(path, f), f });
     }
     const b = can && away > 16 ? bunkerAt(p[0], p[1], bunkers, Math.max(1, 8 / scale)) : undefined;
     if (b) send(was, b);
@@ -229,7 +247,7 @@ export function useRunDrags(host: RunHost) {
     const x = cross();
     if (x && gap(x, p) * scale < 22) return removeShot();
     setSel(null);
-    tap.current = { picked, p, x: e.clientX, y: e.clientY, id: e.pointerId };
+    tap.current = { picked, p, x: e.clientX, y: e.clientY, id: e.pointerId, end: sel?.f === 1 };
     const held = shoot.current;
     const begin = (d: Pick<Drag, 'i' | 'kind'> & Partial<Drag>) => {
       drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, far: false, was: move(d.i), pts: [p], press: [], ...d };
@@ -315,7 +333,7 @@ export function useRunDrags(host: RunHost) {
       tap.current = null;
       if (lifted && !drag.current?.far && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= 9) {
         if (drag.current?.held) h.current.hold(drag.current.i);
-        else tapped(t.p, t.picked);
+        else tapped(t.p, t.picked, t.end);
       }
     }
     const d = drag.current;
@@ -358,7 +376,7 @@ export function useRunDrags(host: RunHost) {
     const f = m.path.length ? 1 : 0;
     const here = m.shots.findIndex((s) => s.still && s.a === f);
     const last = m.shots.reduce((k, s, i) => (s.still && s.a < f ? k : k < 0 || s.a >= m.shots[k].a ? i : k), -1);
-    const n = sel?.i === picked && sel.n !== AIM ? sel.n : here >= 0 || way === 'S' ? here : last;
+    const n = sel?.i === picked && sel.n >= 0 ? sel.n : here >= 0 || way === 'S' ? here : last;
     if (m.shots[n]) return { ...m, shots: m.shots.map((s, k) => (k === n ? { ...s, way } : s)) };
     const { shots } = shootHere(m, start(picked));
     return { ...m, shots: [...m.shots, { ...shots[shots.length - 1], way }] };
@@ -409,8 +427,10 @@ export function useRunDrags(host: RunHost) {
     /** A player held long enough to open their set step, once the finger lifts. Or -1. */
     held: d?.held ? d.i : -1,
     /** A tapped shot, and where its X goes. */
-    sel: sel && { ...sel, cross: cross()! },
+    sel: sel && { ...sel, cross: cross() },
     unselect: () => setSel(null),
+    /** Keeps this spot on the picked player's run picked, after a change to it. */
+    pickSpot: (f: number) => setSel({ i: h.current.picked, n: SPOT, at: spot(h.current.move(h.current.picked).path, f), f }),
     /** A finger is on the field or on Shoot, so buttons that change the step wait. */
     busy: !!d || zooming.current,
     dots,

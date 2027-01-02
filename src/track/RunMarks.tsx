@@ -1,7 +1,7 @@
 import { Arrow, Group, Line, Wedge } from 'react-konva';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
-import type { Pt } from './runs';
-import { part, spot } from './runs';
+import type { Mark, Pt } from './runs';
+import { DIVE, lengthOf, part, spot } from './runs';
 
 // How runs, and shooting on them, look in one place. A whole shot is ShotLine in components/ShotLine.tsx, as in Plan.
 
@@ -21,6 +21,46 @@ export function RunLine({ path, picked, dash, color = RUN }: { path: Pt[]; picke
     <>
       {picked && <Line points={points} stroke={PICKED} strokeWidth={2} lineCap="round" lineJoin="round" opacity={0.5} />}
       <Line points={points} stroke={color} strokeWidth={0.8} lineCap="round" lineJoin="round" dash={dash ? DASH : undefined} />
+    </>
+  );
+}
+
+/** Feet of a run drawn as a slide. */
+const SLIDE = 12;
+/** A run with a slide, dive, or crawl in it (Goldy's pick, Jan 1): arrows for a dive, dots for a crawl, and two lines for a slide. They read without the color. */
+export function MarkedRun({ path, marks, picked }: { path: Pt[]; marks: Mark[]; picked?: boolean }) {
+  const long = lengthOf(path) || 1;
+  const turns = marks.filter((m) => m.k !== 'slide');
+  const slide = marks.some((m) => m.k === 'slide') ? Math.max(turns.at(-1)?.at ?? 0, 1 - SLIDE / long) : 1;
+  const line = (a: number, b: number) => b > a && <Line key={a} points={part(path, a, b).flat()} stroke={RUN} strokeWidth={0.8} lineCap="round" lineJoin="round" />;
+  /** The line, moved over to one side. */
+  const rail = (side: number) => {
+    const P = part(path, slide, 1);
+    return P.flatMap(([x, y], i) => {
+      const [p, q] = [P[Math.max(0, i - 1)], P[Math.min(P.length - 1, i + 1)]];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      return [x - ((q[1] - p[1]) / d) * side, y + ((q[0] - p[0]) / d) * side];
+    });
+  };
+  return (
+    <>
+      {picked && <Line points={path.flat()} stroke={PICKED} strokeWidth={2} lineCap="round" lineJoin="round" opacity={0.5} />}
+      {line(0, turns[0]?.at ?? slide)}
+      {turns.map(({ k, at }, i) => {
+        const end = turns[i + 1]?.at ?? slide;
+        if (k === 'run') return line(at, end);
+        const flat = k === 'dive' ? Math.min(end, at + DIVE / long) : at;
+        return (
+          <Group key={at}>
+            {k === 'dive' && [0.15, 0.45, 0.75].map((f) => {
+              const [p, q] = [spot(path, at + (flat - at) * f), spot(path, at + (flat - at) * (f + 0.2))];
+              return <Line key={f} x={p[0]} y={p[1]} rotation={(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI} points={[-1.3, -1.9, 0.5, 0, -1.3, 1.9]} stroke={RUN} strokeWidth={0.95} lineCap="round" lineJoin="round" />;
+            })}
+            {end > flat && <Line points={part(path, flat, end).flat()} stroke={RUN} strokeWidth={1.15} lineCap="round" dash={[0.01, 1.9]} />}
+          </Group>
+        );
+      })}
+      {slide < 1 && [1, -1].map((k) => <Line key={k} points={rail(k * 0.95)} stroke={RUN} strokeWidth={0.7} lineCap="round" lineJoin="round" />)}
     </>
   );
 }

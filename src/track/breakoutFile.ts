@@ -1,7 +1,7 @@
 // Our saved breakouts in what's sent: a team plan or a layout file. Whatever comes in is checked first.
 import { newId } from '../lib/store';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
-import { FAN } from './runs';
+import { FAN, MARKS, type Mark, tidy } from './runs';
 import type { Breakout, BreakoutStep } from './types';
 
 export type SentBreakout = Omit<Breakout, 'layoutId' | 'updatedAt'>;
@@ -15,14 +15,16 @@ const part = (v: unknown): v is number => num(v) && v >= 0 && v <= 1;
 export function cleanStep(t: unknown): BreakoutStep[] {
   if (!isObj(t) || !num(t.beat) || !num(t.x) || !num(t.y)) return [];
   const shots = Array.isArray(t.shots)
-    ? t.shots.slice(0, 50).flatMap((s) => (isObj(s) && part(s.a) && part(s.b) && num(s.tx) && num(s.ty) ? [{ a: s.a, b: s.b, tx: s.tx, ty: s.ty, ...(s.still === true && { still: true }), ...(num(s.fan) && s.fan >= FAN.least && s.fan <= FAN.most && { fan: s.fan }) }] : []))
+    ? t.shots.slice(0, 50).flatMap((s) => (isObj(s) && part(s.a) && part(s.b) && num(s.tx) && num(s.ty) ? [{ a: s.a, b: s.b, tx: s.tx, ty: s.ty, ...(s.still === true && { still: true, ...(num(s.secs) && s.secs >= 0.1 && s.secs <= 10 && { secs: s.secs }) }), ...(num(s.fan) && s.fan >= FAN.least && s.fan <= FAN.most && { fan: s.fan }) }] : []))
     : [];
+  const marks = Array.isArray(t.marks) ? t.marks.slice(0, 50).flatMap((m): Mark[] => (isObj(m) && MARKS.includes(m.k as Mark['k']) && part(m.at) ? [{ k: m.k as Mark['k'], at: m.at }] : [])) : [];
   return [{
     beat: t.beat,
     x: t.x,
     y: t.y,
     ...(Array.isArray(t.path) && t.path.length > 3 && t.path.length % 2 === 0 && t.path.length <= 2000 && t.path.every(num) && { path: t.path as number[] }),
     ...(shots.length > 0 && { shots }),
+    ...tidy(marks),
     ...(num(t.tx) && num(t.ty) && { tx: t.tx, ty: t.ty }),
     ...(typeof t.shooting === 'boolean' && { shooting: t.shooting }),
     ...(typeof t.fire === 'boolean' && { fire: t.fire }),
