@@ -1,7 +1,8 @@
 // Play (Dec 25) from inside the app: the first-person game on the field you're on (src/play). On the built apps, after both builds:
 //   node scripts/e2e/playgame.mjs [--field] [--device="iPhone 15"] [--shots=/some/folder]
 // Opens from the field's Play button, takes the theme and the field as they are, puts the field's own 3D away meanwhile, plays by
-// touch, closes back to the same spot, and leaves every saved field exactly as it was. --field checks Field Day instead of Dodgy.
+// touch, closes back to the same spot, and leaves every saved field exactly as it was. --field checks Field Day instead of Dodgy,
+// where Play on Home goes straight to the game.
 // What happens inside the game has its own checks in scripts/e2e/play.
 import { chromium, devices, dist, fieldDist, gameIn, serveDist } from './serve.mjs';
 
@@ -129,6 +130,42 @@ async function run(device) {
   await ctx.close();
 }
 
+/** Play on Field Day's Home goes straight to the game: the field's own screen loads after it, and the game's buttons go to that screen. */
+async function fromHome(device) {
+  const ok = (v, m) => {
+    console.log(`${v ? 'PASS' : 'FAIL'}: ${device}: ${m}`);
+    if (!v) failures++;
+  };
+  const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => addEventListener('message', (e) => e.data?.play === 'open' && (window.openAt = performance.now())));
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(25000);
+  page.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
+  await page.goto(server.url);
+  await page.waitForSelector('.field-start');
+  const before = await saved(page);
+  const play = () => page.locator('.start-mode', { hasText: 'Play' }).tap();
+  await play();
+  await gameIn(page);
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some((r) => /\/Editor-/.test(r.name)));
+  const first = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.startTime < window.openAt).map((r) => r.name.split('/').pop()));
+  ok(!first.some((f) => /^(Editor|View3D)-/.test(f)), 'Play on Home opens the game with nothing of the field’s own screen loaded first');
+  for (const [to, name] of [['make', 'Build'], ['walk', 'Walk'], ['plan', 'Plan'], ['home', '']]) {
+    if (to !== 'make') await play();
+    await (await gameIn(page)).locator(`[data-go=${to}]`).tap();
+    await page.waitForSelector('.play-game', { state: 'detached' });
+    if (to !== 'home') {
+      await page.click('.sandbox .dm-btn:visible');
+      await page.waitForSelector(`.dm-bubble[aria-pressed="true"]:has-text("${name}")`);
+      await page.locator('.dm-bubble', { hasText: 'Home' }).click();
+    }
+    await page.waitForSelector('.field-start');
+    ok(true, `from there, its ${to} button goes to ${name || 'Home'}`);
+  }
+  ok((await saved(page)) === before, 'and every saved field is exactly as it was');
+  await ctx.close();
+}
+
 /** The game's files can't load (no internet and nothing stored, or a bad moment): the app's own Close still gets you out. */
 async function stuck(device, files, what) {
   const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1, serviceWorkers: 'block' });
@@ -158,6 +195,7 @@ async function stuck(device, files, what) {
 
 for (const [files, what] of [['**/assets/play-*.js', 'the game’s page can’t start'], ['**/assets/game-*.js', 'the game can’t load']])
   await stuck(arg('device', 'iPhone 15'), files, what).catch((e) => { failures++; console.log(`FAIL: ${what}: ${e.message.split('\n')[0]}`); });
+if (fieldDay) await fromHome(arg('device', 'iPhone 15 landscape')).catch((e) => { failures++; console.log(`FAIL: Play on Home: ${e.message.split('\n').slice(0, 3).join(' ')}`); });
 for (const d of arg('device') ? [arg('device')] : ['iPhone 15', 'iPad Pro 11 landscape']) await run(d).catch((e) => { failures++; console.log(`FAIL: ${d}: ${e.message.split('\n').slice(0, 3).join(' ')}`); });
 await browser.close();
 server.close();

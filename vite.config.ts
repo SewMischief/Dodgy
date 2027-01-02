@@ -67,6 +67,28 @@ function releaseFile(): Plugin {
   };
 }
 
+/** Play's page asks for the whole game at once. Without this, each file was asked for only after the one before it had come in and run. */
+function gameAtOnce(): Plugin {
+  return {
+    name: 'dodgy-game-at-once',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle, path }) {
+        if (!bundle || !path.endsWith('play.html')) return;
+        const files = new Set<string>();
+        const add = (name: string) => {
+          const c = bundle[name];
+          if (c?.type !== 'chunk' || files.has(name)) return;
+          files.add(name);
+          c.imports.forEach(add);
+        };
+        for (const c of Object.values(bundle)) if (c.type === 'chunk' && /\/src\/play\/(game\.js|model\.ts)$/.test(c.facadeModuleId ?? '')) add(c.fileName);
+        return [...files].filter((f) => !html.includes(f)).map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './' + f }, injectTo: 'head' as const }));
+      },
+    },
+  };
+}
+
 const field = defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
@@ -88,6 +110,7 @@ const field = defineConfig({
     react(),
     fieldFiles(),
     releaseFile(),
+    gameAtOnce(),
     nothingPrivate(),
     VitePWA({
       registerType: 'prompt',
@@ -141,6 +164,7 @@ const dodgy = defineConfig({
   plugins: [
     react(),
     releaseFile(),
+    gameAtOnce(),
     VitePWA({
       // A new version waits until the app says it may update (src/lib/update.ts): never mid-event.
       registerType: 'prompt',
