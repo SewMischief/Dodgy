@@ -1,5 +1,5 @@
 // Dives and slides from a standstill (Goldy, Dec 30). A flick and off slides you that way, a flick up and off dives, and a push held out is still a run.
-const F=s=>`(()=>{const R=stickR,X=R+40,Y=H-R-40;let now=1e4,mx,my;const o={},bad=[],ok=(n,v,why)=>{o[n]=why??v;if(!v)bad.push(n)};
+const F=s=>`(()=>{const R=stickR,X=stickHome()[0]-22,Y=H-R-40;let now=1e4,mx,my;const o={},bad=[],ok=(n,v,why)=>{o[n]=why??v;if(!v)bad.push(n)};
 const ev=(t,x,y)=>({pointerId:7,clientX:x,clientY:y,timeStamp:now,type:t,preventDefault(){}}),down=()=>{mx=X;my=Y;pdown(ev('pointerdown',X,Y))},up=()=>pup(ev('pointerup',mx,my)),wait=n=>{for(let i=0;i<n;i++){now+=1000/60;lt=now;tick(1/60)}},
 to=(x,y,ms)=>{const n=Math.max(1,Math.round(ms/16.67)),a=mx,b=my;for(let i=1;i<=n;i++){now+=1000/60;lt=now-8;mx=a+(X+x*R-a)*i/n;my=b+(Y+y*R-b)*i/n;pmove(ev('pointermove',mx,my));tick(1/60)}};
 const go=(low,yaw=0)=>{clearInput();opt.size=1;opt.mode='practice';startMatch();while(phase!=='live')tick(1/60);B.length=0;occ.fill(0);Object.assign(P[0],{x:75,y:60,vx:0,vy:0,low:!!low,st:low?1:0,rest:low?1:0,prone:false,box:false,stay:!low,safe:1e9,lead:null,dive:0,slide:0,glide:0});P[1].x=148;P[1].y=118;P[1].safe=1e9;view.yaw=yaw;wait(20)};
