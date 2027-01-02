@@ -16,10 +16,10 @@ test('Field Day guide pages and first-time steps have no Dodgy-only words', () =
 });
 
 // Dec 29: the first step was "Tap Start your first field", a button nobody has: Field Day comes with an example.
-test('Field Day’s first-time steps start with a button that’s there, and + is in its guide', () => {
+test('Field Day’s first-time steps start with a button that’s there, and New is in its guide', () => {
   assert.doesNotMatch(setupFor('sandbox', true)[0], /first field/);
-  assert.match(setupFor('sandbox', true)[0], /tap \+, then Blank field/i);
-  assert.ok(guideFor('sandbox-shelf', true).spots.some((s) => s.find === '.pg-add'));
+  assert.match(setupFor('sandbox', true)[0], /tap New .*then Blank field/i);
+  assert.ok(guideFor('sandbox-shelf', true).spots.some((s) => /New.* blank field/.test(s.text)));
 });
 
 test('a page Field Day has no guide for gets the one for your fields, never Dodgy’s', () => {

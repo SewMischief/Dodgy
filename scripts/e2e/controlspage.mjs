@@ -30,7 +30,7 @@ const walk = async () => {
     });
     await page.reload();
   }
-  await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+  await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
   await page.locator('.fm-dim').click();
   await page.waitForSelector('.nipple-zone .front', { state: 'attached' });
   await page.waitForTimeout(1500);
@@ -144,8 +144,8 @@ await page.evaluate(() => localStorage.setItem('dodgy.minimapOn.v2', '1'));
 await page.waitForTimeout(800);
 await page.reload();
 // Dodgy comes back to the walk or to Home, and Field Day to the layout from above.
-await page.locator('.stick, .fm-dim, .fh-hero').first().waitFor();
-if (await page.locator('.fh-hero').count()) await walk();
+await page.locator('.stick, .fm-dim, .fh-hero, .field-start').first().waitFor();
+if (await page.locator(':is(.fh-hero, .field-start)').count()) await walk();
 else if (!(await page.locator('.stick').count())) await page.locator('.fm-dim').click();
 await page.locator('.stick').waitFor();
 await page.waitForTimeout(1500);

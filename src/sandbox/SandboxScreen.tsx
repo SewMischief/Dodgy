@@ -28,6 +28,8 @@ import { failWords } from '../lib/notSaved';
 import { used } from '../lib/usage';
 import { isTeamCopy } from '../lib/teamCopy';
 import { copyBreakouts } from '../track/store';
+import FieldHome from '../field/FieldHome';
+import { closeDodgyMenu } from '../components/DodgyMenu';
 
 /** Dodgy's team default. Field Day is for anyone, so only a person's own pick counts there. */
 const TEAM = SOLO ? null : TEAM_DEFAULT;
@@ -39,13 +41,14 @@ const Editor = lazy(() => import('../components/Editor'));
 
 /** Field Day's built-in example layouts (src/field/examples.ts): they start over instead of being deleted. */
 export interface Examples {
-  /** The heading over them. */
-  title: string;
-  /** In the order they're shown. The first is the big one until another field has been opened. */
+  /** In the order they're shown. The first is the big one until another field has been opened or picked. */
   ids: string[];
   has: (id: string) => boolean;
   reset: (id: string) => Promise<void>;
 }
+
+/** The layout picked on Field Day's Home, or opened last, since the app opened. */
+let picked: string | undefined;
 
 /**
  * Fields (Goldy, Dec 15: "make the field layout its own thing"): every layout in one home, free or an event's, on the
@@ -61,6 +64,7 @@ export default function SandboxScreen({
   examples,
   up,
   onPlans,
+  onHome,
 }: {
   library: BunkerType[];
   settings: Settings;
@@ -72,6 +76,8 @@ export default function SandboxScreen({
   up?: FieldList['up'];
   /** Opens Team plans for a layout. Not in Field Day. */
   onPlans?: (from: { id: string; name: string }) => void;
+  /** Field Day: whether its Home is showing, not a field. */
+  onHome?: (home: boolean) => void;
 }) {
   const [lists, setLists] = useState<Awaited<ReturnType<typeof listFields>> | null>(null);
   const [open, setOpen] = useState<{ id: string; mode: SandboxMode; spot?: Spot; play?: boolean } | null>(() =>
@@ -91,6 +97,8 @@ export default function SandboxScreen({
     if (lists && open && ![...lists.free, ...lists.inEvents, ...lists.team].some((f) => f.id === open.id)) setOpen(null);
   }, [lists, open]);
 
+  const home = !open;
+  useEffect(() => onHome?.(home), [home]);
   const mode = open?.mode;
   useEffect(() => {
     if (!SOLO) used(mode === 'make' ? 'Build' : mode === 'walk' ? 'Walk' : mode === 'plan' ? 'Plan' : 'Fields');
@@ -98,6 +106,7 @@ export default function SandboxScreen({
 
   const go: OpenField = (id, mode, spot, play) => {
     // Load the list first, so a brand-new field is in it before it opens.
+    picked = id;
     void listFields().then((f) => {
       // An event's field never reopens in Build: it's locked, so Fields would open on the unlock question.
       rememberField(id, mode === 'make' && f.inEvents.some((x) => x.id === id) ? 'walk' : mode);
@@ -248,6 +257,11 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
     setMenuFor(null);
     fn();
   };
+  /** Shows what changed: Field Day's options open in its menu, which would cover it. */
+  const done = () => {
+    closeDodgyMenu();
+    refresh();
+  };
   const duplicate = async (f: LayoutSummary) => {
     const l = await loadLayout(f.id);
     if (!l) return;
@@ -255,7 +269,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
     const id = newId();
     await saveLayout({ ...l, id, name: l.name + ' (copy)', createdAt: now, updatedAt: now, savedAt: undefined });
     await copyBreakouts(f.id, id);
-    refresh();
+    done();
   };
   const finishImport = async (text: string) => {
     try {
@@ -271,12 +285,16 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
   // The default layout leads, an event's field included.
   const defId = useDefaultLayoutId();
   const def = defaultIn([...fields, ...eventFields], defId, TEAM);
-  const hero = def ?? pickHero(fields, examples?.ids[0]);
+  const [here, setHere] = useState(examples && picked);
+  const hero = fields.find((f) => f.id === here) ?? def ?? pickHero(fields, examples?.ids[0]);
   const heroInEvent = !!hero && !fields.some((f) => f.id === hero.id);
-  const openHero = (mode: SandboxMode) => hero && onOpen(hero.id, mode);
+  const openHero = (mode: SandboxMode, play?: boolean) => hero && onOpen(hero.id, mode, undefined, play);
   const rest = fields.filter((f) => f.id !== hero?.id);
-  const others = rest.filter((f) => !isExample(f.id));
-  const built = examples?.ids.flatMap((id) => rest.filter((f) => f.id === id)) ?? [];
+  /** Field Day's: the ones somebody made, last changed first, then the ones it comes with. */
+  const all = examples && [
+    ...fields.filter((f) => !isExample(f.id)).sort((a, b) => b.updatedAt - a.updatedAt),
+    ...examples.ids.flatMap((id) => fields.filter((f) => f.id === id)),
+  ];
   // A closed tournament's layouts are for fun now, so they're out in the open; the rest stay folded.
   const past = eventFields.filter((f) => f.status === 'closed');
   const current = eventFields.filter((f) => f.status !== 'closed');
@@ -285,7 +303,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
     fn();
   };
 
-  const row = (title: string | undefined, list: LayoutSummary[]) => list.length > 0 && (<>
+  const row = (title: string, list: LayoutSummary[]) => list.length > 0 && (<>
     <h2 className="fh-head">{title}</h2>
     <div className="fh-row">
       {list.map((f) => (
@@ -306,7 +324,17 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
   </>);
 
   return (
-    <div className="home sb-shelf fh">
+    <div className={all && hero ? 'field-home' : 'home sb-shelf fh'}>
+      {all && hero ? (
+        <FieldHome
+          layouts={all}
+          now={hero}
+          onPick={(id) => setHere((picked = id))}
+          onOpen={openHero}
+          onNew={() => setStarting(true)}
+          onMore={setMenuFor}
+        />
+      ) : (<>
       <PageHead page="sandbox-shelf" title={SOLO ? 'Field Day' : 'Fields'} add={{ label: 'New field', onClick: () => setStarting(true) }} />
 
       {hero ? (
@@ -315,7 +343,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
             <HeroPicture id={hero.id} />
             <span className="fh-hero-text">
               <b>{hero.name}</b>
-              <small>{hero === def ? <><Ic n="starOn" /> Default layout</> : `${hero.count} bunkers · ${(isExample(hero.id) && hero.event) || savedWhen({ savedAt: hero.updatedAt })}`}</small>
+              <small>{hero === def ? <><Ic n="starOn" /> Default layout</> : `${hero.count} bunkers · ${savedWhen({ savedAt: hero.updatedAt })}`}</small>
             </span>
           </button>
           <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}><Ic n="dots" /></button>
@@ -332,8 +360,8 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
         </button>
       )}
 
-      {row(examples?.title, built)}
-      {row('Your fields', others)}
+      {row('Your fields', rest)}
+      </>)}
 
       {menuFor && (() => {
         const inEvent = eventFields.some((x) => x.id === menuFor);
@@ -342,7 +370,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
         return (
           <Sheet title={f.name} onClose={() => setMenuFor(null)}>
             <div className="menu-list">
-              <button className="btn" onClick={pick(() => f.id === def?.id ? stopDefault(f.id, TEAM) : setDefaultLayout(f.id))}>{defaultWords(f.id === def?.id)}</button>
+              <button className="btn" onClick={pick(() => { f.id === def?.id ? stopDefault(f.id, TEAM) : setDefaultLayout(f.id); closeDodgyMenu(); })}>{defaultWords(f.id === def?.id)}</button>
               {!inEvent && <button className="btn" onClick={pick(() => setRenaming(f))}>Rename</button>}
               <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>Share file</button>
               {/* An event's own field is renamed, moved, and deleted from its event. */}
@@ -441,7 +469,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
           onOk={(v) => {
             void loadLayout(renaming.id).then(async (l) => {
               if (l && v.trim()) await saveLayout({ ...l, name: v.trim(), updatedAt: Date.now() });
-              refresh();
+              done();
             });
             setRenaming(null);
           }}
@@ -456,7 +484,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
           onOk={async () => {
             await onRemove(toDelete.id);
             setToDelete(null);
-            refresh();
+            done();
           }}
           onClose={() => setToDelete(null)}
         />
