@@ -125,7 +125,7 @@ for (const [app, dir] of APPS) {
   await page.locator('.dm-btn.red:visible').first().waitFor();
   const opens = (what) => page.locator(what).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
   if (app === 'Dodgy') await page.locator('.start-mode-field').click();
-  else if (await opens('.fh-modes')) await page.locator('.fh-modes .btn', { hasText: 'Walk' }).click();
+  else if (await opens('.start-modes')) await page.locator('.start-mode', { hasText: 'Walk' }).click();
   const field = await opens('.fm-dim');
   check(field, `${app}: on a first visit, the parts not opened yet still open after a new version is published`);
   if (!field) continue;

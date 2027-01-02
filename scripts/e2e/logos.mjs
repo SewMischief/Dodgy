@@ -44,8 +44,8 @@ if (!fieldDay) {
   await page.evaluate(() => sessionStorage.setItem('dodgy:open', '1'));
   await page.reload();
 }
-await page.waitForSelector('.fh-hero');
-await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+await page.waitForSelector(':is(.fh-hero, .field-start)');
+await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
 await page.click('.fm-dim');
 await page.waitForSelector('.view3d canvas');
 await page.waitForTimeout(1500);
@@ -145,8 +145,8 @@ await snap('walk');
 
 await page.reload();
 // Field Day opens right on the field you left.
-await page.waitForSelector('.fh-hero, .sandbox .dm-btn');
-if (await page.locator('.fh-hero').isVisible()) await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+await page.waitForSelector('.fh-hero, .field-start, .sandbox .dm-btn');
+if (await page.locator(':is(.fh-hero, .field-start)').isVisible()) await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
 if (await page.locator('.fm-dim').isVisible()) await page.click('.fm-dim');
 await page.waitForTimeout(2500);
 ok((await picks()).on.length >= 11, 'the logos are still there after a reload');

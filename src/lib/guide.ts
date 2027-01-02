@@ -474,11 +474,13 @@ const forFieldDay = (g: PageGuide, title: string, leave: string[] = [], own: Rec
 const FIELD_DAY_SHELF: PageGuide = {
   section: 'sandbox',
   title: 'Your fields',
-  about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
+  about: 'Pick a layout, then Build, Walk, Plan, or Play on it. Everything stays on this device.',
   spots: [
-    { find: '.fh-hero', name: 'Your main field', text: 'Your default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; the three dots have Make it the default, rename, share, duplicate, and delete.' },
-    { find: '.pg-add', name: 'New field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
-    { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it.' },
+    { find: '.start-field', name: 'The layout', text: 'The one you picked. Until you pick, it’s your default layout, or the field you used last. Tap it to walk it.' },
+    { find: '.field-strip', name: 'Your layouts', text: 'Yours first, then the 2026 NXL ones. Tap one to put it up top. New, at the end, has a blank field, lanes only with no bunkers, and one someone sent you.' },
+    { find: '.field-switch', name: 'Switch layout', text: 'Every layout: yours first, then the 2026 NXL ones. New field, at the top, has a blank field, lanes only with no bunkers, and one someone sent you. The three dots rename, share, duplicate, or delete one.' },
+    { find: '.start-modes', name: 'The five buttons', text: 'Build, Walk, Plan, and Play open the layout up top. Settings has the theme, the controls, this guide, and more.' },
+    { find: '.dm-btn', name: 'The logo', text: 'Rename, share, duplicate, or delete the layout up top, or make it the default.' },
   ],
 };
 
@@ -497,7 +499,7 @@ export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
 };
 
 export const FIELD_DAY_SETUP: string[] = [
-  'On Home, tap +, then Blank field.',
+  'On Home, tap New (on a phone, Switch layout, then New field), then Blank field.',
   'Build: tap or drag bunkers onto the field, then stake each one down.',
   'Walk: look around, and walk the field at player height.',
   'Plan: draw a lane, a bounce, or a breakout.',

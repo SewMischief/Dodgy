@@ -74,15 +74,15 @@ async function run(app, dir, device) {
   };
 
   await page.goto(server.url);
-  if (dir) await page.waitForSelector('.fh-hero'); // its example field is made on the first visit
+  if (dir) await page.waitForSelector('.field-start'); // its example field is made on the first visit
   await page.evaluate((field) => {
     if (!field) localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: { id: 'worldcup-2026', mode: 'plan' } }));
     sessionStorage.setItem('dodgy:open', '1');
   }, !!dir);
   await page.reload();
   // Field Day opens on its shelf, or on the last field.
-  if (dir) await page.locator('.fh-hero, .sandbox .dm-btn').first().waitFor();
-  if (await page.locator('.fh-hero').count()) await page.locator('.btn.primary', { hasText: 'Walk' }).first().click();
+  if (dir) await page.locator('.fh-hero, .field-start, .sandbox .dm-btn').first().waitFor();
+  if (await page.locator(':is(.fh-hero, .field-start)').count()) await page.locator('.start-mode', { hasText: 'Walk' }).first().click();
   const walk = async () => {
     await page.getByRole('button', { name: 'Switch to 3D' }).click();
     await page.waitForSelector('.view3d .hstick');

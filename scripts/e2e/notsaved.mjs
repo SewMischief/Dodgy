@@ -4,7 +4,7 @@
 // A save that doesn't go in says so, over whatever is open, and no other error does. A quick note and a team page's note
 // wait, say "Saved" only once they're in, and are there after closing Dodgy. Refresh waits for them, and for a field.
 import { readFile } from 'node:fs/promises';
-import { chromium, devices, fieldDist, noRoom, openMode, openPage, openSettings, pickWorldCup, serveDist } from './serve.mjs';
+import { chromium, devices, fieldDist, noRoom, openMode, openNewField, openPage, openSettings, pickWorldCup, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 const NOT_SAVED = 'Not saved. This device may be out of room';
@@ -196,9 +196,9 @@ async function full(device) {
 async function field(device) {
   const { page, says, refreshWaits } = await open(device, fieldDay);
   await noRoom(page, true);
-  await page.getByRole('button', { name: 'New field' }).tap();
+  await openNewField(page);
   await says('Field Day: a new field', () => page.getByRole('button', { name: /Blank field/ }).tap());
-  await page.locator('.fh-modes .btn', { hasText: 'Plan' }).tap();
+  await page.locator('.start-mode', { hasText: 'Plan' }).tap();
   await page.locator('.editor > .toast').waitFor();
   if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').tap();
   await refreshWaits('a field');
@@ -210,7 +210,7 @@ async function kit(device) {
   const { page, says } = await open(device, fieldDay);
   // Logos open in 3D, which is slow here on a busy machine.
   page.setDefaultTimeout(40000);
-  await page.locator('.fh-modes .btn', { hasText: 'Plan' }).tap();
+  await page.locator('.start-mode', { hasText: 'Plan' }).tap();
   await page.locator('.editor').waitFor();
   await page.waitForTimeout(1500);
   if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').tap();

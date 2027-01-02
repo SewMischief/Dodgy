@@ -57,7 +57,7 @@ async function run(app, dir, device) {
 
   await page.goto(server.url);
   if (field) {
-    await page.locator('.fh-modes .btn', { hasText: 'Plan' }).click();
+    await page.locator('.start-mode', { hasText: 'Plan' }).click();
     await page.waitForSelector('.fm-dim');
     if (await page.locator('.view3d').count()) await page.click('.fm-dim');
   } else {
