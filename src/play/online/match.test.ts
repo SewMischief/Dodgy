@@ -325,3 +325,11 @@ test('a ball’s luck off a bunker is the same on both phones, and differs from 
   assert.notEqual(l[0], c());
   assert.ok(l.every((n) => n >= 0 && n < 1) && Math.abs(sum(l) / 50 - 0.5) < 0.15);
 });
+
+test('so a ball that bounces off a bunker here does it on the other phone too', () => {
+  const a = live(), b = live(), { shot: s, ball } = a.m.shoot(bullet, 22);
+  b.m.got([update({ k: b.m.k, shots: [{ ...s, k: b.m.k }] })], b.m.k);
+  b.m.tick();
+  const there = b.m.arrivals()[0].ball;
+  assert.deepEqual([there.rand(), there.rand()], [ball.rand(), ball.rand()]);
+});

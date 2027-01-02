@@ -1,7 +1,7 @@
 // First-person speedball: the whole game, in one scope. It started as its own page, so the parts share their names on purpose.
 // It runs in its own small page (play.html), which PlayGame.tsx shows over the field. kit.ts gives it fields, bunkers, and colors,
 // as copies: nothing here can reach a saved field.
-// In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays; shooting a lane.
+// In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays; shooting a lane; two phones.
 import * as THREE from 'three';
 import { isBack } from './back';
 import { opening, splitOf, thirdThere } from './opening';
@@ -17,7 +17,7 @@ import { inverted, setInverted, sign } from '../lib/invert';
 import { findRoom, fromPlace, inRoom, loadButtons, mirrored, noChanges, roomFor, saveButtons, toPlace } from './buttons';
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
-import { kind, LANE, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, onShot, onSlide, onTaught, onTeach, PHONE, poseOf, TAUGHT, VINYL } from './kit';
+import { kind, LANE, LAYOUTS, LOGOS, LOOK, NET, NUMBER, onLeave, onOpen, onShot, onSlide, onTaught, onTeach, PHONE, poseOf, TAUGHT, VINYL } from './kit';
 import { bodyOf, touches } from './body';
 import { load, loadOwn } from './model';
 import { numbersOf, readShot, sayShot } from '../lanes/read';
@@ -360,7 +360,7 @@ function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.o
 // Yours starts on the barrel's line, from where you were at the start of this tick, because that's where the picture has you, and stepBalls moves it on from there.
 // Paint leaves along the barrel and carries the shooter's own running speed, like the real thing. Nothing steers it after that.
 function launch(p,a,b,z,y=py(p),x=px(p)){const pt=p.side?PAINT[opt.otype]:p.ai?AIPAINT:PAINT[opt.ptype],s=(LANE?0:1)*p.m.spread*DEG*.45*(1+hyp(p.vx,p.vy)*.03)*pt.sp,v=vel(p)*(1+(LANE?0:gauss()*.008));a+=gauss()*s;b+=gauss()*s;const h=Math.cos(b),cx=Math.cos(a)*h,cy=Math.sin(a)*h,cz=Math.sin(b),f=p.ai?1.1:0; // yours starts right under your eye, so a barrel that's through something can't shoot past it
- balls.push({x:x+cx*f,y:y+cy*f,z:z+cz*f,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,oz:z,b:0,off:p.ai?[-Math.sin(a)*bore(p),Math.cos(a)*bore(p)]:null,tr:[x+cx*f,y+cy*f,z+cz*f]});if(LANE)laneFired(balls[balls.length-1]);sfx('shot',x,y,p.i)}
+ balls.push({x:x+cx*f,y:y+cy*f,z:z+cz*f,vx:cx*v+p.vx,vy:cy*v+p.vy,vz:cz*v,s:p.side,o:p.i,by:p.bid,lk:logShot(p,x,y,a),bn:pt.bn,ox:x,oy:y,oz:z,b:0,off:p.ai?[-Math.sin(a)*bore(p),Math.cos(a)*bore(p)]:null,tr:[x+cx*f,y+cy*f,z+cz*f]});if(LANE)laneFired(balls[balls.length-1]);if(NET)netShot(p,balls[balls.length-1]);sfx('shot',x,y,p.i)}
 // Paint breaks when it hits hard. Under about 100 ft per second, a long way out, a lot of it bounces.
 // Fast paint covers most of a foot between checks, so the whole path in between is checked against bunkers, every couple of inches
 function through(x0,y0,z0,x,y,z,skip){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15);for(let i=1;i<=n;i++){const k=i/n,X=x0+(x-x0)*k,Y=y0+(y-y0)*k,Z=z0+(z-z0)*k,b=solid(X,Y,Z);if(b&&!(skip&&skip.includes(b)))return{b,x:X,y:Y,z:Z}}return null}
@@ -368,17 +368,17 @@ function through(x0,y0,z0,x,y,z,skip){const n=Math.ceil(hyp(x-x0,y-y0,z-z0)/.15)
    "Shot opp, didn't register as a hit", a shoe sticking out from behind a bunker, and then the card "Yes, only what you see"). It goes by the pose on screen, or a new one when they
    haven't been drawn for a tenth of a second, which is how it goes for you in your own view. (ax, ay, az) to b is the bit the ball just flew. */
 function touched(e,ax,ay,az,b){const x=px(e),y=py(e);if(!Player||hyp(b.x-x,b.y-y)>BODYFAR)return false;let f=figs[e.bid];
- if(!f||!(T>=f.T&&T-f.T<.1)){const on=!!f&&f.g.visible;f=pose(e,x,y,e.a,f&&T>f.T?Math.min(1,T-f.T):.1,{pi:e.ai?0:view.pitch});f.T=T;f.g.visible=on}
+ if(!f||!(T>=f.T&&T-f.T<.1)){const on=!!f&&f.g.visible;f=pose(e,x,y,e.a,f&&T>f.T?Math.min(1,T-f.T):.1,{pi:e.net?e.pi:e.ai?0:view.pitch});f.T=T;f.g.visible=on}
  if(f.skin!==f.T){f.body=bodyOf(f.who.mesh,f.body);f.skin=f.T}
  const k=1/f.g.scale.x,X=x+f.g.position.x-f.x,Y=y+f.g.position.z-f.y,c=Math.cos(f.g.rotation.y)*k,s=-Math.sin(f.g.rotation.y)*k,at=(u,v,z)=>[(u-X)*c+(v-Y)*s,z*k,(v-Y)*c-(u-X)*s];return touches(f.body,at(ax,ay,az),at(b.x,b.y,b.z))}
 const BODYFAR=6; // nothing on anyone reaches farther than this from their middle
 const bounces=b=>{const v=hyp(b.vx,b.vy,b.vz);return(v>190?.02:v>130?.05:v>100?.12:.4)*b.bn};
-function stepBalls(dt){const n=6,h=dt/n;for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.tr=[b.x,b.y,b.z];whizz(b);let dead=false;for(let j=0;j<n&&!dead;j++){const v=hyp(b.vx,b.vy,b.vz),k=1-KD*v*h;b.vx*=k;b.vy*=k;b.vz=b.vz*k-G*h;const ax=b.x,ay=b.y,az=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
+function stepBalls(dt){const h=dt/6;for(let i=balls.length-1;i>=0;i--){const b=balls[i],N=b.net,n=N?NET.match.steps(N):6,luck=N?N.rand:Math.random;b.tr=[b.x,b.y,b.z];whizz(b);let dead=n<0;for(let j=0;j<n&&!dead;j++){const v=hyp(b.vx,b.vy,b.vz),k=1-KD*v*h;b.vx*=k;b.vy*=k;b.vz=b.vz*k-G*h;const ax=b.x,ay=b.y,az=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
   const W=through(ax,ay,az,b.x,b.y,b.z);if(W){b.x=W.x;b.y=W.y;b.z=W.z}if(b.fly)laneStep(b,h);
-  for(const e of P){if(e.side===b.s||e.out||b.b>1)continue;if(touched(e,ax,ay,az,b)){if(e.safe>0){dead=true;break}
+  for(const e of P){if(e.side===b.s||e.out||b.b>1||b.on)continue;if(touched(N&&!e.i?netMe:e,ax,ay,az,b)){if(N){dead=netTouch(e,b);break}if(e.safe>0){dead=true;break}
     if(!LANE&&Math.random()<bounces(b)){b.vx*=-.25;b.vy*=.3;b.b=2;fx.push({k:'txt',x:px(e),y:py(e),t:.9,s:'Bounce!'});sfx('bounce',e.x);break}
     dead=true;if(LANE){laneLand(b,'hit',e);sfx('hit',e.x)}else hit(e,b);break}}
-  if(dead)break;const w=W&&W.b;if(w){if(!LANE&&b.b===0&&Math.random()<.05*b.bn){b.b=2;b.vx*=-.3+rnd(.1);b.vy*=-.3+rnd(.1);b.x+=b.vx*h*2;b.y+=b.vy*h*2}else{dead=true;if(LANE)laneLand(b,'bunker');bsplat(w,b);P[b.o].stats.bunk++;sfx('splat',b.x,b.y)}}
+  if(dead)break;const w=W&&W.b;if(w){if(!LANE&&b.b===0&&luck()<.05*b.bn){b.b=2;b.vx*=-.3+.1*luck();b.vy*=-.3+.1*luck();b.x+=b.vx*h*2;b.y+=b.vy*h*2}else{dead=true;if(LANE)laneLand(b,'bunker');bsplat(w,b);P[b.o].stats.bunk++;sfx('splat',b.x,b.y)}}
   else if(b.z<=0){dead=true;if(LANE)laneLand(b,'ground');if(b.b<2)gsplat(b)}
   else if(b.x<-12||b.x>162||b.y<-12||b.y>132){dead=true;if(LANE)laneLand(b,'out')}}
   if(dead)balls.splice(i,1)}}
@@ -934,11 +934,11 @@ const back=at=>`<div class="back"><button ${at}>Back</button></div>`;
 function ask(t,body){$('plan').hidden?card(back('data-a="stay"')+`<h2>${t}</h2>`+body,phase==='done'?'drop game end':'drop game'):card(`<div class="ptop"><h2>${t}</h2><button data-a="stay" aria-label="Close">${ic('close')}</button></div>`+body,'pop')}
 function toMenu(){plog=eye=null;if(play){opt.size=wasSize;fitSize();save();play=null;watch=false}else if(mode==='match'&&!opt.race&&phase!=='done')keep();drill=brk=false;dress();menu();$('hud').classList.remove('rep');mode='demo';phase='demo';paused=false;$('card').hidden=true;$('hud').hidden=true;$('menu').hidden=false;spawn(true)}
 function say(t,s,d=.9){msgEnd=T+d;const m=$('msg');m.textContent=t||'';if(s){const e=document.createElement('small');e.textContent=s;m.append(e)}}
-function setPause(v){if(LANE){clearInput();return}if(v===paused)return;if(phase==='demo'||phase==='done')return;paused=v;clearInput();if(v)pauseCard();else{$('card').hidden=true;for(const a of downs)S.keys[a]=true}}
+function setPause(v){if(LANE){clearInput();return}if(NET)return netPause(v);if(v===paused)return;if(phase==='demo'||phase==='done')return;paused=v;clearInput();if(v)pauseCard();else{$('card').hidden=true;for(const a of downs)S.keys[a]=true}}
 // Pause and its Settings drop down from the logo, like the app's own menu. The logo closes them.
 const scoreLine=()=>[$('sy'),$('so'),$('sc')].filter(e=>!e.parentNode.hidden).map(e=>e.textContent).join(' · ');
 const levelRow=()=>brk&&!opt.bopp?'':seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]))+'<p class="nt">A new pick starts '+(brk?'on your next run':mode==='practice'?'as each player comes back in':play?'when you start it over':'on the next point')+'.</p>';
-function pauseCard(){card('<div class="ptop"><h2>Paused</h2><span>'+scoreLine()+'</span></div><button class="go" data-a="resume">Keep playing</button>'+levelRow()+(play?line('again','Start it over','data-a="rerun"')+line('place',placed()?'Move the players':play.teach?'Change the breakouts':'Change the play',play.teach?'data-a="teach"':'data-a="edit"'):mode==='practice'&&!drill?line('place','Place the players','data-a="place"'):brk?line('again','Start over','data-a="again"'):mode==='match'?(onTeach?line('runs','Breakouts: '+runName(),'data-a="teach"'):'')+(!opt.race&&pts?line('finish','Finish the match','data-a="finish"'):''):'')+mapTogs()+(mode==='match'&&!play?waySegs()+learnSeg():'')+(brk&&!opt.bopp?'':oppSeg())+line('keys','Controller','data-a="pad"'),'drop game')} // the opps' paint and the controller are last, so on an iPhone held sideways only they're below the edge
+function pauseCard(){if(NET)return netCard();card('<div class="ptop"><h2>Paused</h2><span>'+scoreLine()+'</span></div><button class="go" data-a="resume">Keep playing</button>'+levelRow()+(play?line('again','Start it over','data-a="rerun"')+line('place',placed()?'Move the players':play.teach?'Change the breakouts':'Change the play',play.teach?'data-a="teach"':'data-a="edit"'):mode==='practice'&&!drill?line('place','Place the players','data-a="place"'):brk?line('again','Start over','data-a="again"'):mode==='match'?(onTeach?line('runs','Breakouts: '+runName(),'data-a="teach"'):'')+(!opt.race&&pts?line('finish','Finish the match','data-a="finish"'):''):'')+mapTogs()+(mode==='match'&&!play?waySegs()+learnSeg():'')+(brk&&!opt.bopp?'':oppSeg())+line('keys','Controller','data-a="pad"'),'drop game')} // the opps' paint and the controller are last, so on an iPhone held sideways only they're below the edge
 function setCard(){card(back('data-a="viewok"')+'<h2>Settings</h2>'+gunSegs()+setSegs()+togBtn(['tilt','Turn to aim, tip to lean'])+'<p id="tn2" hidden>'+$('tn').textContent+'</p>'+setTogs()+'<p>'+$('by').innerHTML+'</p>','drop game','settings');$('cardIn').scrollTop=0}
 /* Every layout, from a tap on its name in Plays: the one you were on, your other fields, then the built-in ones. */
 function layoutCard(){card(`<div class="ptop"><h2>Layouts</h2><button data-l="" aria-label="Close">${ic('close')}</button></div><div class="gsv">${LAYOUTS.map((l,i)=>`<button class="prow" data-l="${i}" aria-pressed="${i===opt.layout}"><b>${esc(l.name)}</b></button>`).join('')}</div>`,'pop');const c=$('cardIn'),on=c.querySelector('[aria-pressed=true]');c.scrollTop=on?on.getBoundingClientRect().top-c.getBoundingClientRect().top-c.clientHeight/2:0}
@@ -960,7 +960,7 @@ let pointT=0,combo=0,comboT=-9;
 const GUNUP=.5,gunUp=()=>phase==='demo'||play&&play.kind!=='break'?1:phase==='look'||phase==='count'?0:phase==='live'?Math.min(1,pointT/GUNUP):1,
  // your own view: the marker comes up at the start of the countdown, so you see which hand it's in (Goldy, Dec 29). Shooting still waits for gunUp
  viewUp=()=>phase==='count'?Math.max(gunUp(),Math.min(1,phT/GUNUP)):phase==='live'?1:gunUp();
-function tick(dt){toEye();
+function tick(dt){toEye();if(netOn){netTick(dt);return}
  if(recapAt&&phase!=='recap'){startRecap();return}
  findHomes();prepare();phT+=dt;for(let i=calls.length-1;i>=0;i--)if((calls[i].t-=dt)<=0)calls.splice(i,1);for(let i=fx.length-1;i>=0;i--)if((fx[i].t-=dt)<=0)fx.splice(i,1);
  if((phase==='look'||phase==='count')&&!P[0].ai)P[0].hd=S.hd; // on the start box, holding beside the stick only switches your hand. Still holding at Go leans you out
@@ -1620,7 +1620,7 @@ function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',
  for(const f of figs)if(f)f.g.visible=false;let meF=null;
  const L=!Player?[]:st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0,slide:0,glide:0,lead:null},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,tallAt(p,HT)*.8-cam.position.y)<(mine?2.2:p.side?2.6:own()&&offBox(P[0])<1?4.3:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
-  const mine3=mine&&!p.out,A3=mine3&&shown(barrel(x,y,p.ez),T-p.lastFire<.5,dt),F=pose(p,x,y,mine3?view.yaw:p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?A3.pitch:0,line:mine3?{yaw:A3.yaw,pitch:A3.pitch,lift:A3.lift,ez:p.ez}:null});if(mine3)meF=F;if(rc)F.g.scale.multiplyScalar(recap.big);F.T=rp?-9:T}
+  const mine3=mine&&!p.out,A3=mine3&&shown(barrel(x,y,p.ez),T-p.lastFire<.5,dt),F=pose(p,x,y,mine3?view.yaw:p.a,p.net?0:rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st||p.net?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):mine3?A3.pitch:0,line:mine3?{yaw:A3.yaw,pitch:A3.pitch,lift:A3.lift,ez:p.ez}:null});if(mine3)meF=F;if(rc)F.g.scale.multiplyScalar(recap.big);F.T=rp?-9:T}
  // paint in the air, stretched along its path so you can follow it
  let n=0;for(const b of st?st.b:balls){if(n>=260)break;const t=drawn(b,...b.tr),w=drawn(b,b.x,b.y,b.z),dx=w[0]-t[0],dy=w[1]-t[1],dz=w[2]-t[2],l=hyp(dx,dy,dz)||1,k=rc?st.k:rp?1:al,far=rc?clamp(hyp(b.x-cam.position.x,b.y-cam.position.z,cam.position.y)/22,1.5,5):clamp(hyp(b.x-cam.position.x,b.y-cam.position.z)/32,1,3),W=rc?.06:b.o||me.ai?.056:.04; // yours is about real size, and everyone else's is 40% bigger, so you can watch it come in (Goldy, Dec 30). Both get bigger far away. Only the look: hits don't use it
   const room=hyp(t[0]+dx*k-b.ox,t[1]+dy*k-b.oy,t[2]+dz*k-b.oz)-(b.o||me.ai||rp||third()&&tpK>.3?TIP3:TIP*lerp(1,ZOOM,zoomK));if(room<=0)continue; // not seen until it's out of the barrel (Goldy, Dec 31). Zoom doesn't make your marker any bigger, so it's farther out then
@@ -1678,7 +1678,7 @@ function drawMe(g){const mesh=g.who.mesh,bg=scene.background;scene.background=nu
  clear(mesh,opt.mk3,opt.pl3,()=>gl.render(scene,cam));cam.layers.set(0);mesh.layers.disable(1);scene.background=bg}
 
 // everyone else's paint is drawn leaving their barrel, joining its real path by 30 ft. Yours is on its real path all the way
-const drawn=(b,x,y,z)=>{const f=b.off?Math.max(0,1-hyp(x-b.ox,y-b.oy)/30):0;return f?[x+b.off[0]*f,y+b.off[1]*f,z]:[x,y,z]};
+const drawn=(b,x,y,z)=>{const f=b.off?Math.max(0,1-hyp(x-b.ox,y-b.oy)/30):0;return f?[x+b.off[0]*f,y+b.off[1]*f,z+(b.off[2]||0)*f]:[x,y,z]};
 
 /* ---------- on top of the picture ---------- */
 const badge=(c,t,x,y,col,ink='#0b1a11')=>{c.font='800 14px '+FF;c.textAlign='center';const w=c.measureText(t).width+16;c.fillStyle=INK;c.beginPath();c.roundRect(x-w/2-2,y-14,w+4,28,9);c.fill();c.fillStyle=col;c.beginPath();c.roundRect(x-w/2,y-12,w,24,7);c.fill();c.fillStyle=ink;c.fillText(t,x,y+5)};
@@ -1787,7 +1787,7 @@ function map2(dt){$('mini').classList.toggle('off',!opt.map);if(!opt.map)return;
  const dot=(x,y,col,q=4)=>{c.fillStyle='#0b1a11';c.beginPath();c.arc(x,y,q+1.4,0,TAU);c.fill();c.fillStyle=col;c.beginPath();c.arc(x,y,q,0,TAU);c.fill()};for(const p of P){if(p.out)continue;if(!p.i||(p.side?opt.mapOpp:opt.mapUs))dot(p.x,p.y,p.i?COL[p.side]:'#fff',p.i?3.6:4.6)}}
 let hk='';
 function hudTick(f){spotRow();const p=P[0],t=brk?clock:Math.max(0,drill?Math.ceil(60-clock):mode==='practice'||!play&&!opt.race?clock:Math.ceil(clock)),k=[mode==='practice'?[p.stats.elims,'']:score,brk?t*10|0:t|0,alive(0),alive(1),p.hop,p.pods,p.rl>0,p.low,firing(),S.peek,S.zoom].join();if(k===hk&&!f)return;hk=k;
- const a=score;$('sy').textContent=brk?BK.best?'Best '+BK.best.secs.toFixed(2)+' s':'No time yet':mode==='practice'?'Hits '+p.stats.elims:(opt.size>1?'Us ':'You ')+a[0];$('so').parentNode.hidden=mode==='practice';$('so').textContent='Opp '+a[1];$('sc').textContent=brk?t.toFixed(1)+' s':mode==='match'&&!play&&extra?'Last':(t/60|0)+':'+String(t%60|0).padStart(2,'0');
+ const a=score;$('sy').textContent=brk?BK.best?'Best '+BK.best.secs.toFixed(2)+' s':'No time yet':mode==='practice'?'Hits '+p.stats.elims:(opt.size>1?'Us ':'You ')+a[0];$('so').parentNode.hidden=mode==='practice';$('so').textContent='Opp '+a[1];$('sc').textContent=NET?'To '+NET.to:brk?t.toFixed(1)+' s':mode==='match'&&!play&&extra?'Last':(t/60|0)+':'+String(t%60|0).padStart(2,'0');
  for(const d of[0,1]){const n=alive(d);$('al'+d).innerHTML=opt.size>1&&mode==='match'?Array.from({length:opt.size},(_,i)=>`<i class="${i<n?'':'x'}"></i>`).join(''):''}
  $('hop').textContent=p.rl>0?'...':p.hop;$('pods').textContent=p.rl>0?'Loading':p.pods+(p.pods===1?' pod':' pods');$('bR').classList.toggle('warn',p.hop<p.m.hop*.2&&p.rl<=0);
  $('bL').classList.toggle('on',p.low);$('bL').textContent=p.low&&!p.prone?'Stand':'Crouch';$('bP').classList.toggle('on',S.peek);$('bZ').classList.toggle('on',S.zoom);for(const i of['bF','bG'])$(i).classList.toggle('on',firing())}
@@ -1905,7 +1905,7 @@ for(const t of['pointerup','pointercancel'])$('card').addEventListener(t,e=>{/* 
 $('card').addEventListener('wheel',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam'))return;e.preventDefault();pinchTo(setAt(pinchKey()),Math.exp(-clamp(e.deltaY,-60,60)*(e.ctrlKey?.01:.003)));save()},{passive:false});
 $('card').addEventListener('input',e=>{const k=e.target.dataset.r;if(k)setView(k,+e.target.value)});
 $('card').addEventListener('change',e=>{if(e.target.dataset.r)save()});
-$('vb').onclick=()=>{if(!paused)setPause(true);if(paused)viewCard()};
+$('vb').onclick=()=>{if(!paused)setPause(true);if(paused||NET)viewCard()};
 function viewShow(){$('hud').classList.toggle('tp',!!opt.view3);if($('card').classList.contains('sheet')&&!$('card').hidden)viewCard();if(!$('menu').hidden)$('views').innerHTML=viewCtl();still3=0}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.a==='viewreset'){for(const q of SETS)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.a==='buttons')openCtl();else if(b.dataset.a==='keys'){waiting='';keysCard(!$('menu').hidden);$('cardIn').scrollTop=0}else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
 function tiltNote(){opt.tilt=false;save();menu();$('tn').hidden=false;$('tn').scrollIntoView({block:'nearest'})}
@@ -1917,7 +1917,7 @@ const quit=()=>play&&dirty()?askKeep('menu'):toMenu();
 let from=null;
 $('nav').querySelector('.game').innerHTML=[['menu','quit','Quit'],['settings','settings','Settings'],['view','view','View']].map(([a,k,n])=>`<button class="bub" data-a="${a}">${ic(k)}<small>${n}</small></button>`).join('');
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a){then='';if(a==='menu')quit();else if(a==='settings')b.classList.contains('on')?pauseCard():setCard()}
- else if(b.id!=='leave')leave(b.dataset.go);else if(!$('card').hidden&&$('card').classList.contains('game'))paused?setPause(false):quit();
+ else if(b.id!=='leave')leave(b.dataset.go);else if(!$('card').hidden&&$('card').classList.contains('game'))paused||NET?setPause(false):quit();
  else if(!$('plan').hidden){if(dirty())return askKeep('menu');if(placed())keepSpots();const f=placed()?openPlace:openPlans;closePlans();from=()=>{wasSize=opt.size;f()}}
  else if(from)from();else if(!$('nav').querySelector('.app').hidden)leave()});
 // A fold that opens low in the menu comes up into view.
@@ -1934,7 +1934,7 @@ $('pause').onclick=()=>setPause(true);
 $('spots').addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button');if(b){e.preventDefault();pickSpot(+b.dataset.spot)}});$('spots').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickSpot(+b.dataset.spot)});
 for(const[i,f]of[['bD',()=>S.dive=true],['bR',()=>S.rel=true],['bP',()=>S.peek=!S.peek],['bZ',()=>S.zoom=!S.zoom],['bL',crouch],['bF',e=>S.fire.add(e.pointerId)],['bG',e=>S.fire.add(e.pointerId)]])$(i).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();f(e);if(i!=='bG'&&i!=='bR')grab(e)});
 ov.addEventListener('pointerdown',pdown);addEventListener('pointermove',pmove);addEventListener('pointerup',pup);addEventListener('pointercancel',pup);
-for(const t of['touchstart','touchmove'])for(const e of[ov,$('hud')])e.addEventListener(t,e=>{if(!e.target.closest('#pause,#vb'))e.preventDefault()},{passive:false});
+for(const t of['touchstart','touchmove'])for(const e of[ov,$('hud')])e.addEventListener(t,e=>{if(!e.target.closest('#pause,#vb,#net'))e.preventDefault()},{passive:false});
 addEventListener('gesturestart',e=>e.preventDefault());addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- mouse and keyboard ---------- */
 /* On a computer (Goldy, Dec 30: "Typical fps controls, with controls menu to switch"). The mouse aims, and either button shoots, or the right
@@ -2014,7 +2014,7 @@ function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.w
  if(!g)return;
  // the triggers count past .3, and again only once they've come back under .2, so a finger resting on one can't flutter
  const was=pad.was,now=Array.from({length:17},(_,i)=>{const b=g.buttons[i],v=b?b.value||(b.pressed?1:0):0;return i===6||i===7?v>(was[i]?.2:.3):!!b&&(b.pressed||v>.25)}),hits=now.map((v,i)=>v&&!was[i]);pad.was=now;
- if(hits[9]&&!$('hud').hidden&&$('plan').hidden&&!ctl){if(gl)audio();setPause(!paused);return}
+ if(hits[9]&&!$('hud').hidden&&$('plan').hidden&&!ctl){if(gl)audio();setPause(NET?$('card').hidden:!paused);return}
  if(!playing()){padDrop();return}
  pad.used=pad.used||now.some(v=>v);const p=P[0];
  if(phase==='replay'||phase==='recap'){if(hits[0]){if(phase==='replay')after();else if(recap.t>.5)endRecap();return}}
@@ -2059,7 +2059,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   // changing righty leaves lefty as it was
   if(side==='r'&&opt.pw&&!opt.pm.l[d.pk])opt.pm.l[d.pk]=padDoes(d.pk,true);opt.pm[side][d.pk]=d.pv;save();padCard(pad.menu,pad.top)}else if(d.t==='pw')padCard(pad.menu,$('cardIn').scrollTop)});
 $('card').addEventListener('input',e=>{if(e.target.id!=='ps')return;opt.ps=+e.target.value;e.target.nextSibling.textContent=opt.ps.toFixed(1);save()});
-addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);hush()}});
+addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(NET)clearInput();else setPause(true);hush()}});
 
 /* ---------- run ---------- */
 let still3=0,lt=0,acc=0,slow=0,stepD=0,due=0;
@@ -2073,7 +2073,7 @@ let pace=0,quick=0;
 function frame(t){if(!gl)return;requestAnimationFrame(frame);if(locked()&&!playing())document.exitPointerLock();padStep(t);
  // Not this picture's turn yet? A late one doesn't push back the ones after it.
  const late=t-due;if(late<-.16*BEAT)return;due=late<BEAT?due+BEAT+late*.2:t+BEAT;
- const dt=Math.min(.07,(t-lt)/1e3);lt=t;if(hand&&!paused&&$('plan').hidden){acc+=dt;let n=0;while(acc>=1/60&&n++<4){tick(1/60);acc-=1/60}if(acc>.1)acc=0;if(phase!=='demo'&&phase!=='done')hudTick();const p=P[0],q=Math.floor(p.step*.62/Math.PI);if(q!==stepD){stepD=q;if(phase==='live'&&p.dive<=0&&p.slide<=0&&p.st===0)sfx('step')}}
+ const dt=Math.min(.07,(t-lt)/1e3);lt=t;if(hand&&!paused&&$('plan').hidden){if(netOn)acc=netRun(t);else{acc+=dt;let n=0;while(acc>=1/60&&n++<4){tick(1/60);acc-=1/60}if(acc>.1)acc=0}if(phase!=='demo'&&phase!=='done')hudTick();const p=P[0],q=Math.floor(p.step*.62/Math.PI);if(q!==stepD){stepD=q;if(phase==='live'&&p.dive<=0&&p.slide<=0&&p.st===0)sfx('step')}}
  if(paused||!$('plan').hidden||!Player||!pace){if(still3++>2){quick=still3>5?Math.min(quick,dt):dt;if(still3>8)pace=Math.max(BEAT/1e3,quick);return}}else still3=0;
  slow+=((dt>pace*1.3?1:0)-slow)*.02;if(slow>.6&&ptScale>1&&phase!=='demo'){tooMuch[ptScale]=(tooMuch[ptScale]||0)+1;soften(Math.max(1,ptScale-.25))}
  if(soon.length)soon.shift()();
@@ -2088,7 +2088,7 @@ async function people(){await load();const p=await import('./players'),R=p.rest,
  once(()=>{if(opt.lit){litMake();litM.visible=true;if(opt.wall)wallMake();gl.render(scene,cam);litM.visible=false;if(wall3)wall3.group.visible=false}});
  await loadOwn();buildHand();once(()=>{bothWays(hand.who,()=>{hand.pod.visible=true});hand.see=[.5,1];hand.tube.visible=true;drawOwn()})}
 function boot(){const cover=$('load'),fail=t=>{cover.textContent=t;document.body.append(cover);onOpen(false)};try{init3()}catch(e){return fail('This browser can’t draw 3D here.')}
- loadLayout(0);if(!LANE)fitSize(true);menu();spawn(true);resize();draw(0,1);if(!LANE)cover.remove();requestAnimationFrame(frame);onOpen(true);people().then(()=>{if(LANE)laneStart()}).catch(()=>fail('The game didn’t load.'))}
+ loadLayout(0);if(!LANE)fitSize(true);menu();spawn(true);resize();draw(0,1);if(!LANE&&!NET)cover.remove();requestAnimationFrame(frame);onOpen(true);people().then(()=>{if(LANE)laneStart();if(NET)netStart()}).catch(()=>fail('The game didn’t load.'))}
 // Closing the game hands the phone its graphics memory back right away, before the 3D field opens again.
 function leave(to){save();stopTilt();hush();if(gl){const g=gl;gl=null;g.dispose();g.forceContextLoss()}onLeave(to)}
 const font=document.fonts?Promise.race([Promise.all(['800 100px '+FF,'600 14px '+FF].map(q=>document.fonts.load(q))),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}):Promise.resolve();
@@ -2372,3 +2372,68 @@ async function laneSlide(){const s=SHOTS[0];if(!s||lanePic)return;const{laneSlid
  const pic=make({title:LANE.name,field:layoutName,view:view3,close,shot:s,ours:[],opps:P.filter(p=>p.side).map(p=>[px(p),py(p)]),bunkers:B.filter(b=>b.type!=='start').map(b=>({outline:b.p,color:b.col[0],heightAt:(x,y)=>hyp(x-b.x,y-b.y)<b.r&&pip(b.p,x,y)?hAt(b,x,y):0}))});
  pic.toBlob(b=>{if(!b)return;lanePic=b;LANEUI.pic.src=URL.createObjectURL(b);LANEUI.keep.disabled=false;LANEUI.keep.textContent='Add to slides';LANEUI.sheet.hidden=false;paused=true;clearInput()},'image/jpeg',.88)}
 function laneClose(){URL.revokeObjectURL(LANEUI.pic.src);lanePic=null;LANEUI.sheet.hidden=true;paused=false;acc=0;still3=0}
+
+/* ---------- Two phones (the test page, src/play/online): you and a friend, a can each, and nobody else. ----------
+   online/match.ts says which tick it is, where your friend is, how old each ball is, and who's out, and the relay keeps the count and the score. This runs the game by it. You're P[0], and
+   your friend is P[1], at the other end, as everyone sees themselves on the near side. Nothing here runs without NET. */
+let netOn=false,netBot=false,netMe=null,netSaid='',netTold=-1e9,netPics=0,netAt=0,netSent=0,netRang=-1e9;
+function netStart(){Object.assign(opt,{size:1,mode:'match',tilt:false,tall:72});menu();drill=brk=watch=paused=false;mode='match';dress();document.body.classList.add('net');$('menu').hidden=$('card').hidden=$('plan').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');
+ const b=document.createElement('button');b.id='net';$('score').after(b);b.onclick=()=>{netRing();if(performance.now()-netRang>300)setPause(true);setTimeout(netLine,200)};
+ // a finger on the field never makes a click, so here lifting it starts the sound
+ addEventListener('touchend',netRing,true);for(const t of['pointerdown','keydown'])addEventListener(t,netTouched,true);
+ netSpawn();netOn=true;resize();netLine();$('load')?.remove();NET.ready()}
+const netQuiet=()=>opt.sound&&(!ac||ac.state!=='running'),netRing=()=>{if(netQuiet()){netRang=performance.now();hush();audio()}}; // the tap that starts the sound does nothing else
+/* Everyone back to their can, for each point. Until your friend is in, it's you alone, with all the paint you want. A bot can play this phone too, so one person can try two. */
+function netSpawn(){const M=NET.match,was=P[0]?.stats,one=at=>[{at,out:false,steps:[]}],[x,y]=NET.spot;M.fresh=false;watch=netBot;play={name:'',kind:'sit',layout:layoutKey,clock:0,goal:'out',you:[0,0],runs:0,wins:0,team:[one([x,y]),one([150-x,120-y])]};spawnPlay();watch=false;
+ const[me,o]=P;if(netOn&&was)me.stats=was;me.tall=1;o.ai=null;o.net=true;o.pi=0;o.t0=topOf(o);netMe={...mk(0,null),bid:9,net:true,t0:o.t0};if(me.ai){me.does='hold';me.home=[me.x,me.y];goHome(me)}
+ if(M.stage==='alone'){o.out=o.gone=true;me.m.inf=true}fx.length=0;phase='live';phT=pointT=0;cnt=4;hudTick(true)}
+// What to say instead of playing, or null
+function netWords(){const L=NET.link,n=L.news;if(L.why==='full')return['Two phones are already in','It tries again by itself.'];if(L.why==='again')return['Open on another page','Tap here to play on this one.'];if(L.why==='old')return['There’s a newer test','Close this page, then open the link again.'];
+ if(L.why==='limit')return['That’s all for today','It starts over at '+new Date(Math.ceil(Date.now()/864e5)*864e5).toLocaleTimeString([],{hour:'numeric'})+'.'];
+ if(!n||!L.linked&&!L.road())return['Connecting',''];if(NET.match.stage!=='alone')return null;if(n.idle)return['Still there?','Tap to keep playing.'];return n.here[1-L.seat]?n.up[1-L.seat]?['The other phone’s signal dropped','It goes on when it’s back.']:['The other phone isn’t ready','It’s loading, or it’s off the screen.']:['Waiting for the other phone','Open the same link on it. You can move and shoot until then.']}
+function netNow(was){const M=NET.match,n=NET.link.news,w=netWords(),k=w?w.join():'';if(n)score=[n.score[NET.link.seat],n.score[1-NET.link.seat]];
+ if(k!==netSaid){netSaid=k;w?say(...w,1e9):say('')}
+ if(M.stage===was||was!=='live'||w)return;const win=M.result==='won';
+ if(M.stage==='done'){sfx('horn');say((win?'You win ':'You lose ')+score.join(' to '),'The next match starts by itself.',4.5)}else if(M.stage==='over'){sfx('horn');M.result==='again'?say('Both out','Play that point again.',2):say(win?'Got them!':'You’re out','',2)}}
+// Someone really is there, so the relay doesn't stop the match
+function netTouched(){const L=NET.link,t=performance.now();if(L.why==='again')return L.take();if(!L.news||!L.news.idle&&t-netTold<3e4)return;netTold=t;L.say({t:'touch'})}
+function netTick(dt){const M=NET.match,was=M.stage;M.tick();if(M.fresh)netSpawn();netNow(was);const[me,o]=P;T+=dt;matchT+=dt;for(let i=fx.length-1;i>=0;i--)if((fx[i].t-=dt)<=0)fx.splice(i,1);
+ if(M.stage==='count'){phase='count';phT=COUNT-M.left/60;const c=countAt(phT);if(c!==cnt){cnt=c;if(c<4){say(''+c);sfx('beep')}}}
+ else{if(phase==='count'&&M.stage==='live'){phT=pointT=0;say('Go!');sfx('buzzer')}phase='live';phT+=dt;pointT+=dt;if($('msg').firstChild&&T>msgEnd)say('')}
+ for(const p of P){p.x0=px(p);p.y0=py(p)}ride(0);
+ if(phase==='count'){me.a=view.yaw;if(!me.ai)me.hd=S.hd}
+ else{if(++tk%2)me.eyes[1]=canSee(me,o);const c=me.ai?think(me,dt):human(me);step(me,c,dt);if(!me.out)tuck(me,dt);if(me.ai)netBotEyes(me,dt);else if(S.m||S.lt||firing())netTouched()}
+ netFriend(o,dt);if(!me.out){netMe.lastFire=me.lastFire;netWear(netMe,netMove())}for(const{shot:s,ball}of M.arrivals()){const a=Math.atan2(s.vy,s.vx);balls.push(netBall({s:1,o:1,b:0,ox:s.x,oy:s.y,oz:s.z,off:[-Math.sin(a)*bore(o),Math.cos(a)*bore(o),gunZ(o)-s.z]},s,ball));o.lastFire=T;sfx('shot',s.x,s.y,1)}
+ stepBalls(dt);
+ for(const{call:c,mine}of M.words()){const e=P[+mine],i=balls.findIndex(b=>b.net&&b.net.id===c.id&&b.net.mine===mine),b=balls[i];if(c.out){if(b)balls.splice(i,1);netOut(e,b)}else if(b&&b.b<2){b.x=c.x;b.y=c.y;b.z=c.z;netBounce(e,b)}}
+ if(M.out[1])netOut(o);if(me.eyes[1]&&!o.out){o.visT=.45;o.last={x:px(o),y:py(o),t:T}}else o.visT-=dt}
+/* Your friend, as they were a short wait ago: where they stood, and how. The same is done here for you, as netMe, who's never drawn: paint counts on you just as you look on their screen.
+   Both move a tick at a time, so they're the same on both phones, however many pictures each one draws. */
+function netWear(p,m){if(m.dive>0&&!(p.dive>0)||m.slide>0&&!(p.slide>0))p.t0=topOf(p);Object.assign(p,m,{out:false,hd:m.left?-1:1,low:m.st>0,prone:m.st===2,rest:m.st,tx:m.lx,ty:m.ly});if(!Player)return;const f=pose(p,px(p),py(p),p.a,1/60,{pi:p.pi});f.T=T;f.g.visible=p!==netMe}
+function netFriend(o,dt){const m=NET.match.them;if(o.gone)return;if(o.out){if(T-o.outT>.7)walkOff(o,dt);return}if(!m)return;netWear(o,m);if(hyp(px(o)-o.x0,py(o)-o.y0)>4){o.x0=px(o);o.y0=py(o)}}
+// and you, for them
+function netMove(){const p=P[0];return{x:p.x,y:p.y,a:p.a,pi:p.ai?T-p.lastFire<1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):0:barrel(px(p),py(p),p.ez).pitch,lx:p.lx,ly:p.ly,vx:p.out?0:p.vx,vy:p.out?0:p.vy,lift:p.lift,sunk:p.sunk,step:p.step,tk:p.tk||0,tw:p.tw,cr:p.cr,sw:p.sw,
+ dive:p.dive,slide:p.slide,glide:p.glide||0,sT:p.sT||0,rise:p.rise||0,l0:p.l0||0,air:p.air||0,arc:p.arc||0,rl:p.rl,st:p.st,out:p.out,left:handOf(p)<0,gun:!!p.gun,full:!!p.full,hk:p.hk||0}}
+/* Paint. Both phones fly the same ball from the same start, with the same luck, so it does the same thing on both. */
+const netBall=(b,s,n)=>Object.assign(b,{x:s.x,y:s.y,z:s.z,vx:s.vx,vy:s.vy,vz:s.vz,tr:[s.x,s.y,s.z],bn:PAINT[s.paint].bn,net:n,soft:n.rand()});
+function netShot(p,b){const o=P[1],{shot,ball}=NET.match.shoot({x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,paint:p.ai?1:opt.ptype},flight(hyp(px(o)-b.x,py(o)-b.y),hyp(b.vx,b.vy))*60);netBall(b,shot,ball)}
+// A ball touched someone here. Is it gone? Where the other phone decides, it flies on until the word is in
+function netTouch(e,b){if(NET.match.stage!=='live')return true;const r=NET.match.touch(b.net,b,b.soft<bounces(b));if(r==='out')netOut(e,b);else if(r==='bounce')netBounce(e,b);else b.on=true;return r==='out'}
+function netBounce(e,b){b.vx*=-.25;b.vy*=.3;b.b=2;fx.push({k:'txt',x:px(e),y:py(e),t:.9,s:'Bounce!'});sfx('bounce',e.x)}
+function netOut(e,b){if(e.out)return;const w=P[1-e.i];e.out=true;e.outT=T;e.outAt=matchT;w.stats.elims++;if(b)w.stats.long=Math.max(w.stats.long,hyp(b.x-b.ox,b.y-b.oy));sfx('hit',e.x);fx.push({k:'txt',x:px(e),y:py(e),z:tallAt(e,HT)+1.4,t:1.1,me:!!e.i,s:e.i?'Got one!':'Out!'});
+ if(e.i){S.mark=1;cheer(1.5)}else{S.lens=1;S.peek=S.zoom=false;S.hold=null;say('You’re out','',2)}}
+// With a bot on, you look out of its eyes
+function netBotEyes(p,dt){const k=1-Math.exp(-dt*12);view.yaw+=adiff(p.a,view.yaw)*k;view.pitch+=((T-p.lastFire<1?clamp(Math.atan2(p.aimZ-gunZ(p),p.aimD),-.4,.4):0)-view.pitch)*k;p.ez+=(tallAt(p,CE)-p.ez)*k}
+/* One picture: the ticks it's time for, then where you are goes out at once. It gives back how far into the next tick it is, in seconds. */
+function netRun(t){const M=NET.match,{ticks,part}=M.run(t);for(let i=0;i<ticks;i++)tick(1/60);M.send(netMove());netPics++;if(t-netAt>1e3){NET.pics=Math.round(netPics*1e3/(t-netAt));netPics=0;netAt=t;netLine();if(M.together&&t-netSent>1e4){netSent=t;netReport()}}return part/60}
+/* The numbers, in one line under the score and in the card, which also has what's being tried out. */
+const netLate=()=>Math.round(NET.match.friend.wait/.06),netRoad=()=>({direct:'Direct',relay:'Relay'})[NET.link.road()]||'None';
+function netLine(){const M=NET.match;$('net').textContent=netQuiet()?'Tap here for sound':!NET.link.linked?'Connecting':M.together?netLate()+' ms late · '+M.friend.freezes+(M.friend.freezes===1?' freeze':' freezes')+' · '+netRoad()+' · '+NET.pics+' pictures a second':'Two-phone test';netList()}
+function netList(){const l=$('nn'),M=NET.match,{right,wrong}=M.looks;if(l)l.innerHTML=[['Friend is late',netLate()+' ms'],['Freezes',M.friend.freezes],['Link',netRoad()],['Pictures a second',NET.pics],['Hits that looked wrong',wrong+' of '+(right+wrong)]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}
+function netCard(){const set=NET.link.news?.set||{},two=(k,t,o)=>`<div class="row"><b>${t}</b><div class="seg">${o.map(([v,s])=>`<button data-net="${k}" data-v="${v}" aria-pressed="${set[k]===v}">${s}</button>`).join('')}</div></div>`;
+ card(`<div class="ptop"><h2>Phone test</h2><span>You ${score[0]} · Opp ${score[1]}</span></div><button class="go" data-a="resume">Keep playing</button><button class="tog" data-net="bot" aria-pressed="${netBot}">A bot plays this phone</button>`+two('decide','Who decides a hit',[['target','Who it lands on'],['shooter','Who shot it']])+two('look','Your own paint',[['slow','Flies slower'],['late','Leaves late']])+'<p class="nt">These two change both phones.</p><dl id="nn"></dl>','drop game');netList()}
+function netPause(v){clearInput();if(v){if($('card').hidden)netCard()}else{$('card').hidden=true;for(const a of downs)S.keys[a]=true}}
+$('card').addEventListener('click',e=>{const b=e.target.closest('[data-net]');if(!b)return;const k=b.dataset.net;if(k==='bot'){netBot=!netBot;const out=P[0].out;netSpawn();P[0].out=out;b.setAttribute('aria-pressed',netBot);return}
+ NET.link.say({t:'set',[k]:b.dataset.v});for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q===b)});
+// Only numbers about how it ran: nothing about who, or where
+function netReport(){const M=NET.match,{decide,look}=NET.link.news.set;NET.link.say({t:'numbers',v:{late:netLate(),freezes:M.friend.freezes,road:NET.link.road(),pics:NET.pics,right:M.looks.right,wrong:M.looks.wrong,trip:Math.round(NET.link.clock.trip),phone:PHONE,bot:netBot,decide,look,point:M.point}})}

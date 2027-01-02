@@ -10,6 +10,7 @@ import { type BunkerType, type Orientation, type PlacedBunker } from '../lib/typ
 import type { LaneShot, LaneStart } from '../lanes/lanes';
 import { playFields } from './builtIn';
 import { bunkerLabel } from './drill';
+import type { Net } from './online/net';
 import type { AfterTeach, OpenBreakouts, OurRun, PlayField, PlaySetup } from './setup';
 import type { Taught } from './lessons';
 
@@ -54,6 +55,8 @@ export let JERSEY: 'A' | 'B' = 'A';
 export let LANE: LaneStart | undefined;
 export let onShot: (s: LaneShot) => void = () => {};
 export let onSlide: (pic: Blob) => void = () => {};
+/** Set on the two-phone test page (online/main.ts), and nowhere else: the match with the other phone (the last part of game.js). */
+export let NET: Net | undefined;
 /** The logo was tapped, or one of the round buttons beside it: where to go. */
 export let onLeave: (to?: string) => void = () => {};
 /** The game is up: true, or it can't draw here: false. */
@@ -187,7 +190,7 @@ function toGame(f: PlayField): GameField {
   return { key: f.id, name: f.name, bunkers, startBoxes: f.startBoxes, kit: f.kit && Object.keys(KITS).indexOf(f.kit) };
 }
 
-export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach, lane?: { shot: typeof onShot; slide: typeof onSlide }) {
+export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach, lane?: { shot: typeof onShot; slide: typeof onSlide }, net?: Net) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
@@ -203,6 +206,7 @@ export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boo
   onTeach = teach;
   LANE = lane && s.lane;
   if (lane) [onShot, onSlide] = [lane.shot, lane.slide];
+  NET = net;
   onLeave = leave;
   onOpen = open;
 }

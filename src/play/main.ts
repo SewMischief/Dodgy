@@ -2,9 +2,9 @@
 import '../fonts.css';
 import './play.css';
 import { separateLocalStorage } from '../field/storage';
-import { DEFAULT_LIBRARY } from '../lib/library';
 import { fontId, uiFont } from '../lib/font';
 import { SOLO } from '../lib/solo';
+import { alone } from './alone';
 import { setUp, taught } from './kit';
 import { IN_APP, type FromGame, type GoTo, type PlaySetup, type ToGame } from './setup';
 
@@ -14,19 +14,6 @@ if (SOLO) separateLocalStorage();
 const inApp = location.hash === IN_APP && window.parent !== window;
 const say = (m: FromGame) => window.parent.postMessage(m, location.origin);
 const tell = (play: 'ready' | 'open' | 'failed' | 'close', to?: GoTo) => say({ play, to });
-
-/** On its own (no app around it): the built-in fields in Lodge by day. */
-const alone: PlaySetup = {
-  fields: [],
-  library: DEFAULT_LIBRARY,
-  // The same rule as index.html.
-  phone: Math.min(screen.width, screen.height) < 600,
-  look: 'lodgeday',
-  colors: {
-    '--bg': '#f3ede1', '--panel': '#fbf7ef', '--panel-2': '#efe7d8', '--line': '#e2d8c6', '--text': '#2e261d', '--muted': '#6f6150',
-    '--accent': '#3f5a49', '--primary-bg': '#3f5a49', '--primary-text': '#fff', '--danger': '#b3261e', '--input-bg': '#fffdf8', '--lday-on': '#e2e9dc',
-  },
-};
 
 const fromApp = () =>
   new Promise<PlaySetup>((done) => {

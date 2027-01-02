@@ -23,6 +23,8 @@ export interface Ball {
   far: number;
   /** How many ticks it has flown, and in how many steps of the game, 6 to a tick. */
   age: number; done: number;
+  /** Its luck, off a bunker or off you, the same on both phones. */
+  rand: () => number;
 }
 /** alone: nobody to play yet. over: someone won the point, and the next one hasn't begun. done: someone won the match. */
 export type Stage = 'alone' | 'over' | 'count' | 'live' | 'done';
@@ -34,7 +36,7 @@ const LATE = 45; // a ball this late never shows
 const TELL = 30; // how often it says who's out, until the room has it
 const SOON = 15, JUST = 3; // a hit you saw counts as fine when the word comes this soon after it, or only just before
 
-/** A ball's luck off a bunker, the same on both phones. */
+/** Random numbers that go by the ball, so both phones get the same ones. */
 export function dice({ id, k }: { id: number; k: number }): () => number {
   let a = Math.imul(id + 1, 0x9e3779b1) ^ k;
   return () => {
@@ -173,12 +175,12 @@ export class Match {
   shoot(s: Omit<Shot, 'id' | 'k'>, far: number): { shot: Shot; ball: Ball } {
     const shot = asSent({ ...s, id: (this.balls = (this.balls + 1) % 65536), k: this.k });
     if (this.together) this.shots.push(shot);
-    return { shot, ball: { id: shot.id, k: shot.k, mine: true, far, age: 0, done: 0 } };
+    return { shot, ball: { id: shot.id, k: shot.k, mine: true, far, age: 0, done: 0, rand: dice(shot) } };
   }
 
   /** The friend's paint that's new, turned to your end. */
   arrivals(): Array<{ shot: Shot; ball: Ball }> {
-    return this.inbox.splice(0).filter((s) => this.k - s.k <= LATE).map((shot) => ({ shot, ball: { id: shot.id, k: shot.k, mine: false, far: 0, age: 0, done: 0 } }));
+    return this.inbox.splice(0).filter((s) => this.k - s.k <= LATE).map((shot) => ({ shot, ball: { id: shot.id, k: shot.k, mine: false, far: 0, age: 0, done: 0, rand: dice(shot) } }));
   }
 
   /** How many steps this ball flies in this tick, or -1 to put it away. */
