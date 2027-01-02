@@ -77,8 +77,8 @@ const SPRINTAIM=7;
    peek, hide: with no paint coming at them they stay out on you, past both edges of your bunker, and duck when it does. keep: for this many seconds after they
    last knew you were there. sprint: their SPRINTAIM on you, looser now that they come off the box without running into each other. scripts/e2e/play/pressure.cjs holds the numbers. */
 /* few players (Goldy, Jan 1: "They should probably shoot more in a 1v1 or 3v3."). In 3 on 3 and 1 on 1 more of them stop to fill a lane (lanes3, lane1), and the rest
-   shoot on every run off the break. With this many left (few), at any size, they stay out longer and tuck in for less time (peekF, hideF, and low after paint came close).
-   On their last pod, with nobody showing, they shoot this share of the time (save), so two players don't both run dry. */
+   shoot on every run off the break. With this many left (few), they stay out longer and tuck in for less time (peekF, hideF, and low after paint came close).
+   On their last pod, with nobody showing, they shoot this share of the time (save), so two players don't both run dry. 5 on 5 plays just as it did. */
 const PRESS={lanes:.5,laneT:[4.2,2.6],go:.55,arc:40*DEG,spread:.6,peek:[3.4,1.4],hide:[1,.4],keep:15,few:6,lanes3:.85,lane1:.65,peekF:[4.8,2.2],hideF:[.5,.2],save:.7,low:[1.3,.6],sprint:9};
 /* pour: the simpler levels shoot a lot, and not only at what they see (Goldy, Jan 1). They stay out this many times as long, and with nobody to
    shoot at they fill a gap, a bunker's edge, or the last place they knew of: fill(). runRate is their old pace, kept for a runner off the break,
@@ -558,7 +558,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    if(A.path.length===1&&d<16&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>13&&Math.random()<.6)c.dive=true;else c.slide=Math.atan2(p.vy,p.vx)}
    else if(A.back&&p.burnt>=BURNT&&p.dive<=0&&!(p.glide>0)){const n=A.node,D=hyp(n.x-p.x,n.y-p.y),far=clamp(hyp(p.vx,p.vy)+DIVE.push,24,32)*DIVE.air+DIVE.skid;if(D<far&&D>far-4&&clearTo(p,n.x,n.y)){c.dive=true;c.go=Math.atan2(n.y-p.y,n.x-p.x)}}
    const g=A.gun;if(g){if((g.t-=dt)<=0){g.t=.1;g.clear=sees(p.x,p.y,4.9,g.x,g.y,3.4)}if(g.clear&&p.hop>12)target=g}}}
- if(A.state==='cover'){const free=A.press&&(team||one)&&!last&&A.pin<.05,few=alive(0)+alive(1)<=PRESS.few;A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;
+ if(A.state==='cover'){const small=opt.size<5,free=A.press&&(team||one&&small)&&!last&&A.pin<.05,few=small&&alive(0)+alive(1)<=PRESS.few;A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;
   // keep the bunker between you as the opponent moves. Where other bunkers block the way, like along the snake, the other side can be a long walk past teammates: then they stay, and leave if they're in the open
   if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=[1,-1].map(k=>coverPos(A.node.b,A.mem,k*A.node.e)).find(n=>n&&!allBy(n).some(b=>b!==A.node.b&&taken(p,b))&&!(team&&foes(p).some(q=>{const k=tm[q.i];return q!==e&&k&&T-k.t<5&&sees(k.x,k.y,5.2,n.x,n.y,tallAt(p,HT)*.85)})));if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(wayLeft(p,w)<A.node.b.r*2.5+6&&(!H||hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1))){A.node=n;A.slide=w}}}
   // slower while they're leaned out, so a step around the bunker doesn't pull them back in
@@ -594,7 +594,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    const b=target.live?e:{x:target.fx??target.x,y:target.fy??target.y},o=((tx-px(p))*(target.y-b.y)-(ty-py(p))*(target.x-b.x))/d,at=Math.atan2(ty-py(p),tx-px(p)),off=c.aim-at,k=clamp((d-12)/50,0,1)*Math.exp(-p.seenT*.25)*(alive(0)+alive(1)>2?1:.3);c.aim=at+off*(1-k)+k*(Math.abs(o)>.3?Math.sign(o):A.wideS)*(A.wideX/Math.max(8,d)+Math.abs(off)*.5)}
   p.aimD=Math.max(8,d);p.aimZ=target.live?tallAt(e,HT)*(e.st===2?.42:.68):target.z||3.4;
   A.gate=(A.gate||0)-dt;if(A.gate<=0){A.gate=.45;A.go=Math.random()<(A.press&&breaking(p)?PRESS.go:opt.size>1?.22:.35)}
-  c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:!go||gun||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.press&&!see&&!A.lane&&p.pods<2&&!p.m.inf&&(T*.5+p.i*.37)%1>PRESS.save)c.fire=false;if(A.passive)c.aim=null}
+  c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:!go||gun||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.press&&opt.size<5&&!see&&!A.lane&&p.pods<2&&!p.m.inf&&(T*.5+p.i*.37)%1>PRESS.save)c.fire=false;if(A.passive)c.aim=null}
  else if(H){ // nobody to shoot at right now: look out around the bunker, and sweep from side to side
   const old=!A.mem||T-A.mem.t>4;c.peek=A.peek>0&&p.rl<=0;c.aim=(A.mem&&!(T-A.mem.t>12)?Math.atan2(A.mem.y-p.y,A.mem.x-p.x):H.a)+(old?Math.sin(T*.9+p.i*2)*.5:0)}
  else if(A.state==='cover'&&A.mem){c.peek=last&&A.peek>0&&p.rl<=0;c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x)+(D||c.peek?0:glance(A,dt))}
