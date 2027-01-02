@@ -58,10 +58,10 @@ async function otherFields(id: string): Promise<Layout[]> {
  */
 const SLOW_MS = 4000;
 
-export default function PlayGame({ layout, library, settings, onClose, lane }: { layout: Layout; library: BunkerType[]; settings: Settings; onClose: (to?: GoTo) => void; /** Opened to shoot a lane. */ lane?: ShootLane }) {
+export default function PlayGame({ layout, library, settings, onClose, onOpen, lane }: { layout: Layout; library: BunkerType[]; settings: Settings; onClose: (to?: GoTo) => void; /** The game is up. */ onOpen?: () => void; /** Opened to shoot a lane. */ lane?: ShootLane }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const now = useRef({ layout, library, settings, onClose, lane });
-  now.current = { layout, library, settings, onClose, lane };
+  const now = useRef({ layout, library, settings, onClose, onOpen, lane });
+  now.current = { layout, library, settings, onClose, onOpen, lane };
 
   useEffect(() => {
     if (lane) return;
@@ -95,7 +95,10 @@ export default function PlayGame({ layout, library, settings, onClose, lane }: {
       const game = frame.current?.contentWindow;
       if (!game || e.source !== game || e.origin !== location.origin) return;
       if (e.data?.play === 'close') now.current.onClose(e.data.to);
-      if (e.data?.play === 'open') setState('open');
+      if (e.data?.play === 'open') {
+        setState('open');
+        now.current.onOpen?.();
+      }
       if (e.data?.play === 'failed') setState('stuck');
       if (e.data?.play === 'teach') setTeach(e.data);
       if (e.data?.play === 'shot') now.current.lane?.onShot?.(e.data.shot);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import PageHead from '../components/PageHead';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
@@ -11,7 +11,7 @@ import { textToSpot, type Spot } from '../slides/spot';
 import { fieldFor, openFiles, openSent } from '../slides/open';
 import { loadAllEvents, moveLayout } from '../events/store';
 import type { DodgyEvent } from '../events/types';
-import type { BunkerType, Settings } from '../lib/types';
+import type { BunkerType, Layout, Settings } from '../lib/types';
 import { showDrawn } from '../lib/marks';
 import { defaultIn, setDefaultLayout, stopDefault, useDefaultLayoutId } from '../lib/defaultLayout';
 import { TEAM_DEFAULT } from '../lib/teamDefault';
@@ -29,7 +29,9 @@ import { used } from '../lib/usage';
 import { isTeamCopy } from '../lib/teamCopy';
 import { copyBreakouts } from '../track/store';
 import FieldHome from '../field/FieldHome';
-import { closeDodgyMenu } from '../components/DodgyMenu';
+import { closeDodgyMenu, DodgyNavContext } from '../components/DodgyMenu';
+import PlayGame from '../play/PlayGame';
+import type { GoTo } from '../play/setup';
 
 /** Dodgy's team default. Field Day is for anyone, so only a person's own pick counts there. */
 const TEAM = SOLO ? null : TEAM_DEFAULT;
@@ -37,7 +39,23 @@ const TEAM = SOLO ? null : TEAM_DEFAULT;
 /** Whose plan a team copy is, and whether it's the newest. Dodgy's own, so Field Day never ships it. */
 const PlanBar = import.meta.env.MODE === 'field' ? null : lazy(() => import('../plans/PlanBar'));
 
-const Editor = lazy(() => import('../components/Editor'));
+const editor = () => import('../components/Editor');
+const Editor = lazy(editor);
+
+/**
+ * Play, opened straight from a list: only the game loads. The field's own screen waits until you leave the game for it, so
+ * it doesn't hold the game up, or sit in a phone's memory behind it. Its files come in once the game is open, as before.
+ */
+function PlayFirst({ id, library, settings, onLeave }: { id: string; library: BunkerType[]; settings: Settings; onLeave: (to?: GoTo) => void }) {
+  const [layout, setLayout] = useState<Layout>();
+  useEffect(() => {
+    void loadLayout(id).then((l) => (l ? setLayout(l) : onLeave('home')));
+    // Once: another field is another PlayFirst.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!layout) return <div className="play-game" />;
+  return <PlayGame layout={layout} library={library} settings={settings} onClose={onLeave} onOpen={() => void editor().catch(() => {})} />;
+}
 
 /** Field Day's built-in example layouts (src/field/examples.ts): they start over instead of being deleted. */
 export interface Examples {
@@ -97,6 +115,7 @@ export default function SandboxScreen({
     if (lists && open && ![...lists.free, ...lists.inEvents, ...lists.team].some((f) => f.id === open.id)) setOpen(null);
   }, [lists, open]);
 
+  const nav = useContext(DodgyNavContext);
   const home = !open;
   useEffect(() => onHome?.(home), [home]);
   const mode = open?.mode;
@@ -162,6 +181,8 @@ export default function SandboxScreen({
       </>
     );
 
+  if (open.play) return <PlayFirst key={open.id} id={open.id} library={library} settings={settings} onLeave={(to) => (to === 'home' ? nav?.go('start') : go(open.id, to ?? 'walk'))} />;
+
   const team = isTeamCopy(open.id);
   const toPlans = onPlans && (() => onPlans({ id: open.id, name: [...lists.free, ...lists.inEvents, ...lists.team].find((f) => f.id === open.id)?.name ?? 'Field' }));
   return (
@@ -186,7 +207,6 @@ export default function SandboxScreen({
             key={open.id + (open.spot ? ':slide' : '')}
             layoutId={open.id}
             spot={open.spot}
-            play={open.play}
             library={library}
             settings={settings}
             onSettings={onSettings}

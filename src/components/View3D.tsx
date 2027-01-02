@@ -379,11 +379,13 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   myHead.current = () => Math.round(Math.min(state.current.eyeTarget, myEye(settings.personHeight, 'standing', settings.ownEyes)) * 4) / 4;
   const repaintSight = () => {
     const pics = (sightPic.current ??= { color: document.createElement('canvas'), simple: document.createElement('canvas') });
-    const blockers = blockersOf(bunkersRef.current, library);
+    const watched = oppRef.current.some((w) => w.on);
+    // Every bunker's real shape in slices, which takes a while, so only when somebody is looking.
+    const blockers = watched ? blockersOf(bunkersRef.current, library) : [];
     const look = oppLookRef.current;
     const zone = look === 'fog' || look === 'lit' ? look : undefined;
     paintSight({ simple: pics.simple, color: look === 'colors' ? pics.color : undefined }, oppRef.current, blockers);
-    if (zone && oppRef.current.some((w) => w.on)) paintZone(pics.color, oppRef.current, blockers, (zoneHead.current = myHead.current()));
+    if (zone && watched) paintZone(pics.color, oppRef.current, blockers, (zoneHead.current = myHead.current()));
     sightRef.current?.set(oppRef.current, look === 'simple' ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: look === 'simple', paint: paintRef.current, zone });
     dirtyRef.current = true;
   };
