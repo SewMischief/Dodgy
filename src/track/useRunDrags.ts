@@ -10,6 +10,7 @@ import { type Dot, type Move, type Press, type Pt, type Tail, type Way, HOLD, SW
 // - Tap a shot, then its X, to remove it. Only the picked player's shots answer.
 // - Hold a player still, then let go, to open a step that's already set. Moving after all is a run.
 // - Tap a bunker to send the picked player there. Two fingers zoom, and are never a run.
+// - While an Apple Pencil is down, touches are the hand holding it: only the Pencil counts.
 // The screen keeps the players and saves; nothing here knows what they belong to.
 
 export interface Runner {
@@ -93,6 +94,8 @@ export function useRunDrags(host: RunHost) {
   useEffect(() => () => window.clearTimeout(holding.current), []);
   const fingers = useRef(new Map<number, [number, number]>());
   const zooming = useRef(false);
+  /** The Pencil that's on the field, if one is. */
+  const pen = useRef<number | null>(null);
   const shoot = useRef<null | { down: number; used: boolean; x: number; y: number; dx: number; dy: number; tapped: number }>(null);
   const [sel, setSel] = useState<null | { i: number; n: number; at: Pt; /** Where on the run, when that's what was tapped. */ f?: number }>(null);
 
@@ -216,14 +219,19 @@ export function useRunDrags(host: RunHost) {
     else if (away > Math.max(28, 3.6 * scale)) pick(-1);
   };
 
+  /** Drops what a finger was doing, with nothing saved. */
+  const letGo = () => {
+    window.clearTimeout(holding.current);
+    if (drag.current?.far && tap.current) h.current.pick(tap.current.picked);
+    drag.current = null;
+    tap.current = null;
+    zooming.current = false;
+  };
   const startPinch = () => {
     const d = drag.current;
     // Well into a drag, a second finger on the field is a stray one.
     if (d && Math.hypot(d.cx - d.x, d.cy - d.y) > 24) return;
-    drag.current = null;
-    window.clearTimeout(holding.current);
-    if (d?.far && tap.current) h.current.pick(tap.current.picked);
-    tap.current = null;
+    letGo();
     zooming.current = true;
     h.current.pinch(middle(), true);
     redrawScreen();
@@ -234,6 +242,13 @@ export function useRunDrags(host: RunHost) {
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch' && pen.current !== null) return;
+    if (e.pointerType === 'pen') {
+      // A palm often lands first: what it began is dropped, and it's ignored until it lifts.
+      letGo();
+      fingers.current.clear();
+      pen.current = e.pointerId;
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId);
     fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
     const { busy, toField, scale, runners, picked, move, start, locked, canHold } = h.current;
@@ -323,6 +338,7 @@ export function useRunDrags(host: RunHost) {
 
   const onPointerUp = (e: React.PointerEvent) => {
     fingers.current.delete(e.pointerId);
+    if (pen.current === e.pointerId) pen.current = null;
     if (zooming.current) {
       if (!fingers.current.size) zooming.current = false;
       return;
