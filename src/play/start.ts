@@ -36,14 +36,14 @@ export function inOrder<T>(players: T[], spots: number[], angle: (p: T) => numbe
 export interface Stance { turn: number; hip: number; lean: number; chest: number; hips: number; free: number[]; back: number[]; front: number[]; toe: number; gun: number[][] }
 // The marker's place from their feet, for a left hand and a right one, with the tip on the box: three directions and a spot, by column. A mirrored spot has it all the other way around.
 const other = (m: number[]) => m.map((v, i) => ([2, 5, 6, 7, 11].includes(i) ? -v : v));
-const MID = [-0.447, -0.89, -0.087, 0.894, -0.445, -0.044, 0, -0.098, 0.995, -0.254, 2.958, 0.883];
-const ONE: Stance = { turn: -1.491, hip: 2.8, lean: 0.3, chest: 0.45, hips: 0.25, free: [0.85, -1.15, 0.35], back: [-0.65, 0.4], front: [0.85, 0.45], toe: -0.5, gun: [
+const MIDGUN = [-0.447, -0.89, -0.087, 0.894, -0.445, -0.044, 0, -0.098, 0.995, -0.254, 2.958, 0.883];
+const END: Stance = { turn: -1.491, hip: 2.8, lean: 0.3, chest: 0.45, hips: 0.25, free: [0.85, -1.15, 0.35], back: [-0.65, 0.4], front: [0.85, 0.45], toe: -0.5, gun: [
   [-0.459, -0.885, 0.075, 0.888, -0.46, 0.003, 0.032, 0.068, 0.997, -0.677, 3, -0.723],
   [-0.465, -0.885, -0.001, 0.885, -0.465, -0.037, 0.032, -0.018, 0.999, -0.262, 3.001, 0.791]] };
-const TWO: Stance = { turn: -0.785, hip: 2.85, lean: 0.24, chest: 0.35, hips: 0.2, free: [0.8, -1.2, 0.3], back: [-0.5, 0.45], front: [0.7, 0.45], toe: -0.4, gun: [
+const WING: Stance = { turn: -0.785, hip: 2.85, lean: 0.24, chest: 0.35, hips: 0.2, free: [0.8, -1.2, 0.3], back: [-0.5, 0.45], front: [0.7, 0.45], toe: -0.4, gun: [
   [-0.424, -0.819, -0.386, 0.855, -0.502, 0.126, -0.297, -0.276, 0.914, -0.061, 2.832, -0.51],
   [-0.444, -0.818, -0.366, 0.845, -0.518, 0.134, -0.299, -0.25, 0.921, -0.67, 2.831, 0.223]] };
-const THREE: Stance = { turn: 0, hip: 2.88, lean: 0.2, chest: 0.35, hips: 0.2, free: [0.8, -1.25, 0.3], back: [-0.5, 0.45], front: [0.6, 0.45], toe: -0.35, gun: [other(MID), MID] };
+const MIDDLE: Stance = { turn: 0, hip: 2.88, lean: 0.2, chest: 0.35, hips: 0.2, free: [0.8, -1.25, 0.3], back: [-0.5, 0.45], front: [0.6, 0.45], toe: -0.35, gun: [other(MIDGUN), MIDGUN] };
 const flip = (s: Stance): Stance => ({ ...s, turn: -s.turn, gun: [other(s.gun[1]), other(s.gun[0])] });
 /** By spot, as your own team stands. Someone on the far box at spot s stands like 4 - s, turned around. */
-export const STANCES = [ONE, TWO, THREE, flip(TWO), flip(ONE)];
+export const STANCES = [END, WING, MIDDLE, flip(WING), flip(END)];
