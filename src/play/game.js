@@ -463,7 +463,7 @@ function deal(s,led){const l=DEAL[s],q=P.filter(p=>p.side===s&&!p.out&&p.ai).sor
    const d=L[0],n=d.n;A.stage=0;p.waits=l.waits;A.back=!!n&&isBack(s?150-n.b.x:n.b.x,n.b.y,n.b.h);
    // to a back bunker with no shots drawn, or shot twice on the way there: as they would on their own
    const drawn=d.marks; // how they get there is drawn, so they do that, and shot twice on the way, they only leave out the shooting
-   if(A.back&&drawn&&p.burnt>=BURNT)d.shots=[];if(A.back&&!drawn&&(p.burnt>=BURNT||!d.shots.length)){L.shift();A.next=n;plan(p,null)}else{A.state='lesson';A.stage=1;A.stateT=0;A.node=A.path=A.gun=null;A.next=runs.length?runs[runs.length-1].n:null}p.todo=L;if(runs.length&&runs[runs.length-1].n){const was=A.node;A.node=runs[runs.length-1].n;homeOf(p);A.node=was}})}
+   if(A.back&&drawn&&p.burnt>=BURNT)d.shots=[];if(A.back&&!drawn&&(p.burnt>=BURNT||!d.shots.length)){L.shift();A.next=n;plan(p,null)}else{A.state='lesson';A.stage=1;A.stateT=0;A.node=A.path=A.gun=null;A.next=runs.length?runs[runs.length-1].n:null}p.todo=L;if(runs.length&&runs[runs.length-1].n)homeOf(p,runs[runs.length-1].n)})}
 // your own part, as the guide shows it: where to run, and where to shoot
 const myPart=L=>L.map(d=>{if(d.k==='shoot')return{k:'shoot',to:d.to,t:d.t};const e=d.path[d.path.length-1],n=hideNear(0,...e,6);return{k:'run',to:n?[n.x,n.y]:e,way:d.path.slice(0,-1)}});
 // another position, or another breakout, while it counts down: everyone on your team starts over from the box
@@ -505,6 +505,10 @@ function moves(p,c,d,left){const A=p.ai,m=d.moves[0],sp=hyp(p.vx,p.vy),to=q=>Mat
   const k=last?1:1-DIVE.skid/D,ok=far(e)>D-2&&clearTo(p,p.x+(e[0]-p.x)*k,p.y+(e[1]-p.y)*k);if(left>Math.max(m.left,6)&&!(last&&ok))return;if(!p.prone){if(ok){c.dive=c.flat=true;c.go=to(e)}else c.prone=true;A.flat=true}}
  else{if(left>m.left)return;if(m.k==='run'){if(A.flat)getUp(p);else p.auto=true}else if(!p.prone)c.prone=A.flat=true}
  d.moves.shift();d.went=true}
+// the end of a drawn run, at the safer spot near it once that's known: along the line until it leads away from there
+function endSafer(p,d,left){const A=p.ai,L=A.path;if(d.safer||!d.n||left<12||p.todo.length>1||A.back||(d.marks||[]).some(m=>m.k==='slide'))return;const h=homeOf(p,d.n);if(!h)return;
+ const far=q=>hyp(q[0]-h.x,q[1]-h.y);let k=L.length-1;while(k>0&&far(L[k-1])<=far(L[k]))k--;const N=L.slice(0,k);N.push(...findPath(...(k?L[k-1]:[p.x,p.y]),h.x,h.y));
+ const by=wayLeft(p,N)-left;if(by>HOME.far*1.5)return;d.safer=h;A.path=N;d.near+=by;d.far+=by;for(const m of d.moves)m.left=Math.max(0,m.left+by)}
 function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return follow(p,dt,c)};if(!d||!d.on&&!canGo(p)){rest(p);return null}
  if(!d.on){d.on=true;A.stuck=0;A.stateT=0;if(A.flat)getUp(p);else p.low=false;d.left=d.t;A.gun=null;if(d.k==='run'){const S=A.slip,N=d.path.length;
    if(S.sway&&N>2)d.path=d.path.map((q,i)=>{if(!i||i===N-1)return q;const a=d.path[i-1],b=d.path[i+1],u=b[0]-a[0],v=b[1]-a[1],l=hyp(u,v)||1,k=Math.sin(i/N*Math.PI)*Math.sin(i/N*9+p.i)*S.sway;return[q[0]-v/l*k,q[1]+u/l*k]});
@@ -515,14 +519,14 @@ function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return f
  if(d.halt){const n=hideNear(p.side,p.x,p.y,14);p.todo=n&&!taken(p,n.b)?[{k:'run',path:[[n.x,n.y]],shots:[],n}]:[];A.node=null;if(!p.todo.length)rest(p);return null}
  if(d.stand>0){d.stand-=dt;return null}
  if(d.pop>0){if((d.pop-=dt)<=0||A.pin>.05&&Math.random()<A.dodge*.1){d.pop=0;c.prone=A.flat=true}return d.pop?A.gun=d.at:A.gun=null}
- if(d.k==='run'){const L=A.path,busy=busyNow(p),[x,y]=[p.x,p.y],to=w=>hyp(w[0]-x,w[1]-y);
+ if(d.k==='run'){if(!busyNow(p))endSafer(p,d,wayLeft(p,A.path));const L=A.path,busy=busyNow(p),[x,y]=[p.x,p.y],to=w=>hyp(w[0]-x,w[1]-y);
   // straight on to the next spot, in the same moment: a tick without a push is a tick of braking, and it took them off a sprint at every bend. Out of a dive they can be past one.
   // Someone crawling can't slide off a bunker like a runner, so a spot that's the way around one stays until the way on from it is clear, and if they're stopped anyway, they find a new way
   while(L.length&&(to(L[0])<(L.length>1?1.7:.7)||L.length>1&&d.went&&!L[0].must&&(x-L[0][0])*(L[1][0]-L[0][0])+(y-L[0][1])*(L[1][1]-L[0][1])>0||!p.prone&&passed(p,L))&&(L.length<2||!(d.went||p.prone)||to(L[0])<.4||clearTo(p,...L[1])))L.shift();
   if(d.went&&!busy&&L[0]&&A.stuck>.3&&!d.anew){d.anew=true;L.splice(0,1,...findPath(x,y,...L[0])||[L[0]])}else if(!A.stuck)d.anew=false;
  
   const left=wayLeft(p,L);if(left<d.near-.3||busy){d.near=left;A.stuck=0}else A.stuck+=dt; // no closer for a while: that's as far as they get
-  const w=L[0];if(!busy&&(!w||A.stuck>1.2)){A.node=d.n;if(A.back){if(!w)p.burnt=0;A.back=false}const g=on();if(d.slid&&A.state==='cover')A.hide=.05;return g}
+  const w=L[0];if(!busy&&(!w||A.stuck>1.2)){A.node=d.n;if(A.back){if(!w)p.burnt=0;A.back=false}const g=on();if(d.safer&&!p.todo.length&&hyp(p.x-d.safer.x,p.y-d.safer.y)<3){A.node=d.n;A.state='cover';A.in=true}if(d.slid&&A.state==='cover')A.hide=.05;return g}
   if(w){const g=steer(p,L),k=to(g)||1,v=L.length<2&&p.todo.length<2&&!p.prone?clamp(k/5,.16,1):1;c.mx=(g[0]-x)/k*v;c.my=(g[1]-y)/k*v;if(d.low&&!busy){p.low=true;p.auto=false}if(!busy)moves(p,c,d,left)}
   const f=1-left/d.far;s=d.shots.find(q=>f>=q.a&&f<=Math.max(q.b,q.a+.15))||d.first&&d.far-left<FIRST&&d.first;if(A.oops&&!A.back&&A.slip.gun==='down')s=null;if(p.slide>0||p.dive>0||p.prone&&s&&!sees(x,y,tallAt(p,MZ),...s.to,3.4))s=null}
  else if((d.left-=dt)<=0)return on();
@@ -645,7 +649,7 @@ function usual(){const L=[];for(const q of HAB.spots)if(q.s>.3){const b=B.find(b
 const learnt=(dt,p=P[0])=>{if(!eye||p.ai||p.out)return;const b=bunkerBy(p);eye.see(dt,p.x,p.y,b&&b.type!=='start'?b:null,p.low||hyp(p.vx,p.vy)<4,p.ly)};
 /* The safer spot by a bunker: within HOME.far feet of where they shoot from, the place to crouch that the fewest bunkers on the other half can hit. They hide there, and come back out to shoot
    (Goldy, per AC, on the snake player who got behind the mini wall: "so they're protected from more shooters", "then they can move toward the middle of the field to shoot and stuff").
-   Never instead of a spot that was drawn: they get there first, and it stays where they shoot from.
+   Where a run was drawn, they finish it there, and the drawn end stays where they come out to shoot from: endSafer(). With a slide or a shot drawn at the end, they go all the way to the end first.
    Finding one takes too long for one picture, so it's worked out a little each tick while they're still on their way, and kept for as long as the layout is up. */
 const HOME={far:8,less:2,each:2};let homeAt=new Map(),homeQ=[],hitAt=[],guns=[];
 // every place on the other half someone could shoot from: each side of each bunker, as they stand there, and leaned out either way
@@ -658,7 +662,7 @@ function findHomes(){let left=HOME.each;while(left-->0&&homeQ.length){const q=ho
   const c=q.C.pop();if(c){const k=s*GW*GH+cell(...c),h=hitAt[k]??(hitAt[k]=hitBy(s,...c));if(h<=q.was-HOME.less)q.L.push([h+hyp(c[0]-n.x,c[1]-n.y)*.1-.25*(Math.abs(c[1]-60)-Math.abs(n.y-60)),...c,h]);continue}
   homeQ.shift();q.L.sort((a,b)=>a[0]-b[0]);const g=q.L.slice(0,4).find(([,x,y])=>wayLeft(n,findPath(n.x,n.y,x,y))<HOME.far*1.5);homeAt.set(q.k,g?{x:g[1],y:g[2],hit:g[3],was:q.was}:null)}}
 // this player's, if they go for one from here, and no teammate is at that bunker
-function homeOf(p){const A=p.ai,n=A.node;if(!n||A.post||A.passive||alive(0)+alive(1)<3)return null;if(A.homey!==n.b){A.homey=n.b;A.safe=Math.random()<A.slip.home}
+function homeOf(p,n=p.ai.node){const A=p.ai;if(!n||A.post||A.passive||alive(0)+alive(1)<3)return null;if(A.homey!==n.b){A.homey=n.b;A.safe=Math.random()<A.slip.home}
  const h=A.safe?homeFor(p.side,n):null;return h&&!allBy(h).some(b=>b!==n.b&&taken(p,b))?h:null}
 // there, or back out again, unless it's a long way around: then they stay, or think again
 const walkTo=(p,n)=>{const w=findPath(p.x,p.y,n.x,n.y);if(wayLeft(p,w)>HOME.far*2)return false;p.ai.slide=w;p.ai.walkT=0;return true};
