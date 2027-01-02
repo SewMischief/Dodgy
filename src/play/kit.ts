@@ -4,13 +4,10 @@ import * as THREE from 'three';
 import { canFlipOver, colorsOf, footprint, modelOf, palette, placedHeight, setPalette, typeById } from '../lib/library';
 import { lookById, type Look } from '../lib/look';
 import { KITS, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
-import { mirrorHalf } from '../lib/mirror';
-import { NXL_2026_LAYOUTS } from '../lib/nxlLayouts';
 import { bunkerGeometry } from '../lib/scene3d';
-import { worldCupLayout } from '../lib/seed';
-import { exampleLayouts } from '../field/examples';
 import { FIELD_LENGTH, type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
 import type { LaneShot, LaneStart } from '../lanes/lanes';
+import { playFields } from './builtIn';
 import { bunkerLabel } from './drill';
 import type { AfterTeach, OpenBreakouts, OurRun, PlayField, PlaySetup } from './setup';
 import type { Taught } from './lessons';
@@ -187,16 +184,6 @@ function toGame(f: PlayField): GameField {
   return { key: f.id, name: f.name, bunkers, kit: f.kit && Object.keys(KITS).indexOf(f.kit) };
 }
 
-/** The layouts that come with the game. Their names are their ids, which is what plays saved before the move use. */
-export function builtIn(): PlayField[] {
-  const f = (name: string, bunkers: PlacedBunker[]) => ({ id: name, name, bunkers });
-  return [
-    ...exampleLayouts().map((l) => f(l.name, l.bunkers)),
-    ...[...NXL_2026_LAYOUTS].reverse().map((n) => f(n.name.replace(' Open', ''), mirrorHalf(n.half, n.id + '-'))),
-    f('World Cup 2021', worldCupLayout().bunkers),
-  ];
-}
-
 export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach, lane?: { shot: typeof onShot; slide: typeof onSlide }) {
   library = s.library;
   LOOK = lookById(s.look);
@@ -204,7 +191,7 @@ export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boo
   VINYL = [palette.body, palette.cap];
   const start = typeById(library, 'startbase');
   if (start) poses.set('start', { t: start, o: 'upright', over: false });
-  LAYOUTS = [...s.fields, ...builtIn()].map(toGame);
+  LAYOUTS = playFields(s.fields).map(toGame);
   LOGOS = [...(s.logos ?? []).filter((l) => l.id !== 'dbs'), SET_LOGOS.find((l) => l.id === 'dbs')!];
   PHONE = s.phone;
   NUMBER = s.number ?? '';
