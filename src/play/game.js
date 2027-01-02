@@ -1695,7 +1695,7 @@ const DOES_=[['shoot','Shoot'],['zoom','Zoom'],['lean','Lean'],['leanL','Lean le
 const PADS=[['7','RT','shoot'],['6','LT','zoom'],['4','LB hold','lean'],['4t','LB tap','handL'],['5','RB hold','lean'],['5t','RB tap','handR'],['0','A','low'],['1','B','dive'],['2','X','rel'],['3','Y','view'],['10','Left stick click','post'],['11','Right stick click','none'],['12','D-pad up','none'],['13','D-pad down','none'],['14','D-pad left','spotL'],['15','D-pad right','spotR'],['8','View button','none']];
 // opt.pm holds only what you changed, r and l by hand. Lefty is the same as righty until you change it, and only counts while Switch with marker (opt.pw) is on
 const padDoes=(k,left=S.hd<0)=>(opt.pw&&left&&opt.pm.l[k])||opt.pm.r[k]||PADS.find(q=>q[0]===k)[2],padOk=m=>Object.fromEntries(Object.entries(m||{}).filter(([k,v])=>PADS.some(q=>q[0]===k)&&DOES_.some(q=>q[0]===v)));
-// Until v5.19 a tap could be one of those, and stayed on until the next tap. One saved as Lean left or right is that hand now, and any other goes back to how it started
+// Before v5.17 a tap could be one of those, and stayed on until the next tap. One saved as Lean left or right is that hand now, and any other goes back to how it started
 const padMap=m=>{m=padOk(m);for(const k of['4t','5t'])if(m[k]==='leanL')m[k]='handL';else if(m[k]==='leanR')m[k]='handR';else if(WHILE.has(m[k]))delete m[k];return m};
 opt.pm={r:padMap(opt.pm&&opt.pm.r),l:padMap(opt.pm&&opt.pm.l)};
 const pad={on:false,why:'',id:null,was:[],t:0,lean:0,leant:-1e9,hold:0,zoom:false,used:false,rt:false,pulls:0,last:-1e9,ramp:false,due:[],fn:{},at:{},tap:{},wait:{},in:{},run:{},leans:[],shot:-1e9,auto:false,post:false},PADSPEED=3.4,PADTAP=200;
