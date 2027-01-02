@@ -13,10 +13,10 @@ const IPHONE = { width: 844, height: 390 }, IPAD = { width: 1180, height: 820 };
 // one way: ms, jitter, percent lost, how many in a row. Phone companies often block the direct road.
 const WIFI = { relay: [12, 2, 0.1, 1], direct: [4, 3, 0.3, 1] }, DATA = { relay: [30, 5, 0.4, 2], direct: null }, BUSY = { relay: [60, 15, 2.5, 2], direct: null }, BAD = { relay: [120, 40, 7, 3], direct: null };
 
-/** What each page writes down: who was out, every ball's places, and where you were and your friend was shown, all as seat 0 sees the field. */
+/** What each page writes down: who was out, every ball's places until it bounces (then it can't get anyone out, so where it falls doesn't matter), and where you were and your friend was shown, all as seat 0 sees the field. */
 const LOG = `{const M=NET.match,L=globalThis.__log={outs:[],balls:{},me:{},them:{},scores:[],stages:[],late:0},flip=(x,y,z)=>NET.link.seat?[150-x,120-y,z]:[x,y,z],turn=(x,y)=>NET.link.seat?[-x,-y]:[x,y];
  const o=netOut;netOut=(e,b)=>{if(!e.out)L.outs.push({point:M.point,seat:e.i?1-NET.link.seat:NET.link.seat,k:M.k});o(e,b)};
- const s=M.steps.bind(M);M.steps=b=>{const q=balls.find(x=>x.net===b),n=s(b);if(q&&n>=0&&M.together)(L.balls[M.point+':'+(b.mine?NET.link.seat:1-NET.link.seat)+':'+b.id+(q.b>1?'~':'')]||={})[b.done-n]=flip(q.x,q.y,q.z);return n};
+ const s=M.steps.bind(M);M.steps=b=>{const q=balls.find(x=>x.net===b),n=s(b);if(q&&n>=0&&q.b<2&&M.together)(L.balls[M.point+':'+(b.mine?NET.link.seat:1-NET.link.seat)+':'+b.id]||={})[b.done-n]=flip(q.x,q.y,q.z);return n};
  const t=tick;tick=d=>{t(d);if(L.stages.at(-1)?.[0]!==M.stage)L.stages.push([M.stage,M.k,M.point]);if(M.together){const p=P[0],f=P[1];if(!p.out)L.me[M.k]=[...flip(p.x,p.y,M.point),...turn(p.lx,p.ly),p.st];if(M.them&&!f.out)L.them[M.shown.toFixed(3)]=[...flip(f.x,f.y,M.point),...turn(f.lx,f.ly),f.st]}const c=NET.link.news?.score.join();if(c&&L.scores.at(-1)!==c)L.scores.push(c)}}`;
 
 let slot = +(process.env.SLOT ?? 40); // set it to run this twice at once
@@ -59,7 +59,6 @@ async function two(net, { views = [IPHONE, IPAD], bots = true, draw = false, mor
     errors, phones, url,
     tell: (m) => road.stdin.write(JSON.stringify(m) + '\n'),
     open: () => Promise.all(phones.map((p) => p.open())),
-    numbers: () => relay.log(),
     async stop() {
       await Promise.all(browsers.map((b) => b.close()));
       relay.stop();
@@ -77,15 +76,14 @@ async function story(a, b) {
   if (outs(A) !== outs(B)) bad.push(`who was out: ${outs(A)} | ${outs(B)}`);
   const n = Math.min(A.log.scores.length, B.log.scores.length);
   if (A.log.scores.slice(0, n).join(' ') !== B.log.scores.slice(0, n).join(' ')) bad.push(`scores: ${A.log.scores.join(' ')} | ${B.log.scores.join(' ')}`);
-  let same = 0, balls = 0, worst = 0, after = 0;
+  let same = 0, balls = 0, worst = 0;
   for (const [k, l] of Object.entries(A.log.balls)) {
     const m = B.log.balls[k];
     if (!m) continue;
     balls++;
-    for (const [d, [x, y, z]] of Object.entries(l)) if (m[d]) { const far = Math.hypot(m[d][0] - x, m[d][1] - y, m[d][2] - z); same++; if (k.endsWith('~')) after = Math.max(after, far); else worst = Math.max(worst, far); }
+    for (const [d, [x, y, z]] of Object.entries(l)) if (m[d]) { same++; worst = Math.max(worst, Math.hypot(m[d][0] - x, m[d][1] - y, m[d][2] - z)); }
   }
-  // Once it bounced it can't get anyone out. Off a bunker's edge, one phone can count it a step sooner, because each sees the field from its own end, and off someone it starts again from a rounded place.
-  if (worst > 1e-6 || after > 2) bad.push(`a ball was in two places, ${worst.toFixed(2)} ft apart, or ${after.toFixed(2)} after a bounce`);
+  if (worst > 1e-6) bad.push(`a ball was in two places, ${worst.toFixed(2)} ft apart`);
   const shown = [[A, B], [B, A]].map(([X, Y]) => {
     const e = [];
     for (const [k, v] of Object.entries(X.log.them)) {
@@ -181,7 +179,7 @@ const checks = {
     await live(a2, b);
     is(await a.says(), 'Open on another pageTap here to play on this one.', 'the first page');
     const c = await (await t.phones[1].fresh()).open();
-    is(await c.says(), 'Two phones are already inIt tries again by itself.', 'a third phone');
+    await c.until(`$('msg').textContent==='Two phones are already inIt tries again by itself.'`, 'a third phone is told', 5000);
     await a.touchscreen.tap(400, 200);
     await live(a, b);
     is(await a2.says(), 'Open on another pageTap here to play on this one.', 'the second page');

@@ -147,7 +147,6 @@ export class Room extends DurableObject<Env> {
     if (t?.t === 'numbers' && m.length < 2000 && now - this.noted[w.seat] > 5000) {
       this.noted[w.seat] = now;
       const v = JSON.stringify({ at: new Date().toISOString(), seat: w.seat, ...t.v });
-      console.log(v);
       this.sql('INSERT INTO numbers VALUES (?, ?)', Date.now(), v);
     }
     this.go();
