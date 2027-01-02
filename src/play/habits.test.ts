@@ -16,12 +16,12 @@ test('the same run over and over gets more and more guns, all on that side', () 
   assert.deepEqual(guns, [...guns].sort());
   assert.equal(guns[0], 0);
   assert.ok(guns[2] >= 2 && guns[5] === 3, guns.join());
-  assert.ok(learn(times(6, snake()))!.cross.every((c) => c.y > 75));
+  assert.ok(learn(times(6, snake()))!.cross.every((c) => c.y > 68));
 });
 test('mixing it up keeps them guessing, and switching sides is noticed in a few points', () => {
   assert.ok(learn([snake(), dorito(), snake(), dorito(), snake(), dorito()])!.guns <= 1);
   const h = learn([...times(8, snake()), ...times(4, dorito())])!;
-  assert.ok(h.cross[0].y < 45);
+  assert.ok(h.cross[0].y < 52);
 });
 test('a point you won teaches them more', () => {
   const s = (won: number) => learn([dorito(), snake(won), dorito(), snake(won)])!.cross.find((c) => c.y > 75)!.s;

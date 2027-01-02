@@ -35,7 +35,7 @@ export interface Habit {
 
 /** The most points kept for a layout, and the most layouts. */
 export const KEEP = 16, LAYOUTS = 20;
-const FADE = 0.82, WON = 1.5, NEAR = 7;
+const FADE = 0.82, WON = 1.5, NEAR = 7, APART = 3;
 const KEY = 'dodgy:fps:habits';
 const sq = (x: number, y: number) => x * x + y * y;
 const close = (L: number[], x: number, y: number, r = NEAR) => {
@@ -83,18 +83,18 @@ export function learn(points: readonly Played[], sharp = 1): Habit | null {
   const age = points.map((_, i) => FADE ** (n - 1 - i)), w = points.map((p, i) => age[i] * (p.won ? WON : 1));
   const all = w.reduce((a, b) => a + b, 0), sure = sharp * (1 - 0.63 ** n);
   const share = (is: (p: Played) => boolean) => (points.reduce((a, p, i) => a + (is(p) ? w[i] : 0), 0) / all) * sure;
-  // places you ran through, the ones you use the most first, and none right next to another
+  // places you ran through, the ones you use the most first. Close together, because the gap you're open in can be a few feet wide
   const busy = (of: (p: Played) => number[], ok: (x: number, y: number) => boolean) => {
     const L: Spot[] = [], out: Spot[] = [];
     for (const p of points) {
       const r = of(p);
       for (let i = 0; i < r.length; i += 2) if (ok(r[i], r[i + 1])) L.push({ x: r[i], y: r[i + 1], s: share((q) => close(of(q), r[i], r[i + 1])) });
     }
-    for (const q of L.sort((a, b) => b.s - a.s)) if (out.length < 8 && q.s > 0.15 && !close(out.flatMap((o) => [o.x, o.y]), q.x, q.y)) out.push(q);
+    for (const q of L.sort((a, b) => b.s - a.s)) if (out.length < 24 && q.s > 0.15 && !out.some((o) => sq(o.x - q.x, o.y - q.y) < APART * APART)) out.push(q);
     return out;
   };
-  // every run starts at the same box, so only what's well away from it says anything
-  const cross = busy((p) => p.run, (x, y) => sq(x - 4, y - 60) > 24 * 24);
+  // every run starts at the same box, so what's right by it says nothing, and you're past it before any paint gets there
+  const cross = busy((p) => p.run, (x, y) => sq(x - 4, y - 60) > (Math.abs(y - 60) > 8 ? 14 * 14 : 24 * 24));
   const seen = new Map<string, Spot & { lean: number }>();
   for (const p of points)
     for (const [x, y] of p.at) {
