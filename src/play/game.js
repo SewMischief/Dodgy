@@ -195,10 +195,9 @@ const SIDE=.66; // how far the marker sits to your shooting side: at the shoulde
    the top of it, down the barrel. That tilt brings the barrel in from the shoulder, almost under your eye: BORE is how far to the side it ends up. */
 const INWARD=45*DEG,BORE=.36,bore=p=>handOf(p)*lerp(BORE,1,p.cr||0); // cross-handed, the roll swings the barrel out instead
 const CE=[5.35,3.4,1.45],CG=[5.15,3.2,1.25]; // your eye and marker heights: standing, ducked, lying down
-// go: the way you're pushing off the break, so a shot leans you out that way. The other way, your run and the lean fight, and the first shot waits for both
-function setPeek(p,a,go=0){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx=p.ty=0;p.pop=-1;return}const r=p.low?p.rest:0,ok=(l,st)=>{const x=p.x-Math.sin(a)*l,y=p.y+Math.cos(a)*l;return!(l&&solid(x,y,.3,1))&&gunClear(x,y,tallAt(p,CG,st,0),a)&&gunClear(x,y,tallAt(p,CE,st,0),a)},put=(l,st)=>{p.pl=l;p.tx=-Math.sin(a)*l;p.ty=Math.cos(a)*l;p.pop=st===r?-1:st;p.pst=st;return true};
- if(p.pst!=null&&(p.pst<=r)&&!(go&&p.pl*go<0)&&ok(p.pl,p.pst))return put(p.pl,p.pst);
- for(let st=r;st>=top;st--){for(const l0 of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4]){const l=l0*(go||p.hd);if(go&&l0<0)continue;if(ok(l,st)){const m=l+.2*Math.sign(l);return put(ok(m,st)?m:l,st)}}} // a touch past the edge, so nothing grazes
+function setPeek(p,a){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx=p.ty=0;p.pop=-1;return}const r=p.low?p.rest:0,ok=(l,st)=>{const x=p.x-Math.sin(a)*l,y=p.y+Math.cos(a)*l;return!(l&&solid(x,y,.3,1))&&gunClear(x,y,tallAt(p,CG,st,0),a)&&gunClear(x,y,tallAt(p,CE,st,0),a)},put=(l,st)=>{p.pl=l;p.tx=-Math.sin(a)*l;p.ty=Math.cos(a)*l;p.pop=st===r?-1:st;p.pst=st;return true};
+ if(p.pst!=null&&(p.pst<=r)&&ok(p.pl,p.pst))return put(p.pl,p.pst);
+ for(let st=r;st>=top;st--){for(const l0 of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4]){const l=l0*p.hd;if(ok(l,st)){const m=l+.2*Math.sign(l);return put(ok(m,st)?m:l,st)}}} // a touch past the edge, so nothing grazes
  return p.pst!=null&&p.pst<=r?put(p.pl,p.pst):put(0,r)}
 /* The short line above the Run circle (Goldy, Jan 1: "pop the top, and stand up just enough to peek over the top of a bunker, then slide back down again"). It works like the two
    beside it, but up: far runs from 0, all the way down, through 1, as high as you can be with your head still hidden, and CLEAR, just high enough to shoot over, to 2, your own
@@ -305,7 +304,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
  else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=clamp(d,-9*dt,9*dt)}
  const calm=hyp(p.vx,p.vy)<10&&p.dive<=0,side=!p.ai&&c.lean&&calm,pop=!p.ai&&c.pop!=null&&calm;if(!side)p.dir=0;if(!pop)p.popZ=null;sink(p,dt);p.liftTo=pop?popTo(p,c.pop):0;p.lift+=(p.liftTo-p.lift)*(1-Math.exp(-dt*15));if(Math.abs(p.lift-p.liftTo)<.002)p.lift=p.liftTo;
- if(pop){p.tx=p.ty=0;p.pst=null;p.pop=p.prone&&c.pop>=CLEAR?1:-1}else if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire,c.edge,c.fire);else if(p.ai)snapLean(p,c,out&&(p.rl<=0||c.peek),mag,dt);else if(out&&(p.rl<=0||c.peek))setPeek(p,p.a,mag>.3&&pointT<3&&offBreak()?Math.sign(Math.round((c.my*Math.cos(p.a)-c.mx*Math.sin(p.a))*4)):0);else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
+ if(pop){p.tx=p.ty=0;p.pst=null;p.pop=p.prone&&c.pop>=CLEAR?1:-1}else if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire,c.edge,c.fire);else if(p.ai)snapLean(p,c,out&&(p.rl<=0||c.peek),mag,dt);else if(out&&(p.rl<=0||c.peek))setPeek(p,p.a);else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
  if(!p.ai){const k=low01(p),z=tallAt(p,CE,p.st,p.liftTo)-LAID*laid(p);if(k<1)p.ez=p.e0+(z-p.e0)*k+hop(p);else p.ez+=(z-p.ez)*(1-Math.exp(-dt*15))}const lk=1-Math.exp(-dt*13);let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
  // leaning by holding beside the stick, or a computer player's snap, eases in and out instead of popping
  if(c.soft||p.soft||p.ai){const d=hyp(ax,ay);p.lv=Math.min(14,((p.soft||p.ai)&&hyp(p.tx-p.lx,p.ty-p.ly)>.15?p.lv:0)+110*dt);p.soft=!!c.soft||hyp(p.lx,p.ly)>.1;if(d>p.lv*dt){ax*=p.lv*dt/d;ay*=p.lv*dt/d}}
@@ -409,10 +408,13 @@ const ELBOW=3;
 function passBy(p,c){const m=hyp(c.mx,c.my);if(m<.1||p.dive>0)return;const A=p.ai,ux=c.mx/m,uy=c.my/m;let turn=0;
  if(pointT<3)for(const q of mates(p)){const dx=q.x-p.x,dy=q.y-p.y,d=hyp(dx,dy),on=dx*ux+dy*uy,off=dy*ux-dx*uy;if(d<ELBOW&&on>-1)turn-=(off||(p.i<q.i?1:-1))<0?-(1-d/ELBOW):1-d/ELBOW}
  const a=Math.atan2(uy,ux)+clamp(turn*1.6,-1,1);
- // never into a bunker: that held them against it for as long as the teammate stayed
- if(turn&&clearTo(p,p.x+Math.cos(a)*4,p.y+Math.sin(a)*4)){A.bent=true;c.mx=Math.cos(a)*m;c.my=Math.sin(a)*m;return}
+ // never into a bunker, which held them against it for as long as the teammate stayed, or to where one is in the way of their next spot
+ const X=p.x+Math.cos(a)*4,Y=p.y+Math.sin(a)*4,to=A.path&&A.path[0];
+ if(turn&&clearTo(p,X,Y)&&(!to||clearTo({x:X,y:Y},...to))){A.bent=true;c.mx=Math.cos(a)*m;c.my=Math.sin(a)*m;pastIt(p);return}
  // past them, and off their own way by now: with a bunker in between, they go around it
- if(A.bent){const L=A.path;if(L&&L[0]&&!clearTo(p,...L[0]))L.splice(0,1,...findPath(p.x,p.y,...L[0])||[L[0]]);A.bent=false}}
+ if(A.bent&&!pastIt(p)){const L=A.path;if(L&&L[0]&&!clearTo(p,...L[0]))L.splice(0,1,...findPath(p.x,p.y,...L[0])||[L[0]]);A.bent=false}}
+// bent past the next spot on their way, with the one after it clear: on to that one, instead of turning around for it
+function pastIt(p){const L=p.ai.path;if(!L||L.length<2)return false;const[a,b]=L,x=p.x-a[0],y=p.y-a[1];if(x*(b[0]-a[0])+y*(b[1]-a[1])<=0&&x*p.vx+y*p.vy<=0||!clearTo(p,...b))return false;L.shift();return true}
 /* The break, from the breakouts saved for this layout: each team gets one every point, at random and in turns, and the opps run them from their
    end. Ours is the one you picked, if you picked one. With none saved, everyone does their own thing. */
 let draws=[takeTurns(),takeTurns()],DEAL=[null,null];
