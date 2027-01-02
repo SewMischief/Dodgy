@@ -30,7 +30,7 @@ if (!field) {
   await page.reload();
 }
 await page.evaluate(() => localStorage.setItem('dodgy.minimapOn.v2', '1'));
-await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
 await page.locator('.fm-dim').click();
 await page.waitForSelector('.nipple-zone .front', { state: 'attached' });
 await page.waitForTimeout(2500);

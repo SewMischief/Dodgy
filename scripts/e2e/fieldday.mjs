@@ -4,7 +4,7 @@
 // files load only when Play opens, but are stored for offline from the start, and nothing from Dodgy's teams, events, or scouting is in Field Day's files.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, devices, fieldDist, gameIn, serveDist } from './serve.mjs';
+import { chromium, devices, fieldDist, gameIn, layoutOption, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -47,20 +47,18 @@ async function run(device) {
     await page.waitForTimeout(400);
   };
 
-  // The default layout: pick a copy on the shelf, and the next visit opens on it.
+  // The default layout: pick one on Home, and the next visit opens on it.
   await page.goto(server.url);
-  await page.waitForSelector('.fh-hero');
+  await page.waitForSelector('.field-start');
   const pick = async (name) => {
-    await page.locator('.fh-hero-dots').dispatchEvent('click');
-    await page.locator('.menu-list .btn', { hasText: name }).click();
+    await layoutOption(page, name);
     await page.waitForTimeout(400);
   };
   await pick('Duplicate');
-  await page.waitForSelector('.fh-card-pic');
+  await page.locator('.field-strip button', { hasText: '(copy)' }).waitFor({ state: 'attached' });
   await pick('Make it the default');
-  ok((await page.locator('.fh-hero-text small').innerText()).includes('Default layout'), 'a layout can be made the default');
   await shot('shelf');
-  const name = await page.locator('.fh-hero-text b').innerText();
+  const name = await page.locator('.field-strip .now').getAttribute('aria-label');
   await page.reload();
   await page.waitForSelector('.sandbox .dm-btn');
   await menu();
@@ -94,7 +92,7 @@ async function run(device) {
   ok('dodgy:default-layout' in backup.local && backup.idb.some(([k]) => k.includes('example-world-cup-2026')), 'it holds the fields and the settings');
   await page.click('.dm-btn:visible');
   await page.locator('.dm-bubble', { hasText: 'Home' }).click();
-  await page.waitForSelector('.fh-hero');
+  await page.waitForSelector('.field-start');
   ok(true, 'Home goes back to the fields');
 
   // Offline from the start: Play opens though it was never opened with internet.
@@ -138,11 +136,11 @@ async function wind(device) {
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
   await page.goto(server.url);
-  await page.waitForSelector('.fh-hero');
+  await page.waitForSelector('.field-start');
   await windyLane(page);
   await page.reload();
-  await page.waitForSelector('.fh-hero');
-  await page.locator('.fh-modes .btn', { hasText: 'Plan' }).click();
+  await page.waitForSelector('.field-start');
+  await page.locator('.start-mode', { hasText: 'Plan' }).click();
   await page.waitForSelector('.fm-dim');
   if (await page.locator('.view3d').count()) await page.click('.fm-dim');
   await page.waitForSelector('.konvajs-content canvas');

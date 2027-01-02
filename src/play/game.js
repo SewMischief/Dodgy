@@ -83,10 +83,10 @@ const SPRINTAIM=7;
    On their last pod, with nobody showing, they shoot this share of the time (save), so two players don't both run dry. 5 on 5 plays just as it did. */
 const PRESS={lanes:.5,laneT:[4.2,2.6],go:.55,arc:40*DEG,spread:.6,peek:[3.4,1.4],hide:[1,.4],keep:15,few:6,lanes3:.85,lane1:.65,peekF:[4.8,2.2],hideF:[.5,.2],save:.7,low:[1.3,.6],sprint:11};
 /* pour: the simpler levels shoot a lot, and not only at what they see (Goldy, Jan 1). They stay out this many times as long, and with nobody to
-   shoot at they fill a gap, a bunker's edge, or the last place they knew of: fill(). runRate is their old pace, kept for a runner off the break,
+   shoot at they fill a gap, a bunker's edge, or the last place they knew of: fill(). runRate is their own pace at a runner off the break,
    so those hit rates stay, and Rec and Rookie miss wide like D3 does, so more paint comes at you without many more hits. scripts/e2e/play/opp-paint.cjs */
 /* wide: how far past you, in feet, they put it on purpose. "Make D3 shoot lots of paint, but miss by a little a lot" (Goldy, Dec 31). On a
-   runner off the break they shoot at the old pace (runRate) and aim as before, so those hit rates stay. scripts/e2e/play/d3-paint.cjs */
+   runner off the break they shoot at their own pace (runRate) and aim as before, so those hit rates stay. scripts/e2e/play/d3-paint.cjs */
 /* slip: how well they run it (Goldy, per AC, Jan 1: "as the skill level decreases, the execution is what fails just as much as the playstyle, so it still 'feels real'").
    D3 and up make the same moves, and a coin toss each run decides between two ways to do it: in early, up to shoot on the way down the snake, and a short slide with a step in, or
    in late, straight through, and all the way in. Each level up is closer to what was drawn, and Pro does it exactly. Rookie and Rec get it wrong `odds` of the time.
@@ -101,9 +101,9 @@ const SLIPS=[
  {odds:0,late:0,wait:[1,1],sway:0,dive:0,pop:.5,short:0,low:true,home:1}];
 const DIVS=[ // react s, aim error deg, share of full fire rate, dodge, nerve, speed
  {n:'Rec',react:1,err:4,rate:.85,runRate:.28,pour:2,wide:[3.4,1.6],dodge:0,nerve:.4,sp:.76,run:3.4,lag:.5,duel:.5,side:65,busy:30,tell:2,rough:6,look:0},
- {n:'Rookie',react:.6,err:3,rate:1,runRate:.45,pour:2,wide:[3.4,1.6],dodge:0,nerve:.5,sp:.84,run:.95,duel:.6,side:70,busy:38,tell:1.5,rough:5,look:0},
- {n:'D3',react:.4,err:2.2,rate:1,dodge:.3,nerve:.8,sp:.92,run:.62,runRate:.65,pour:1.85,duel:.95,wide:[3.4,1.6],side:75,busy:45,tell:1.1,rough:4,look:.2},
- {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.72,duel:.9,team:1.7,side:80,busy:55,tell:.8,rough:3,look:.4},
+ {n:'Rookie',react:.6,err:3,rate:1,runRate:.7,pour:2,wide:[3.4,1.6],dodge:0,nerve:.5,sp:.84,run:.95,duel:.6,side:70,busy:38,tell:1.5,rough:5,look:0},
+ {n:'D3',react:.4,err:2.2,rate:1,dodge:.3,nerve:.8,sp:.92,run:.62,runRate:.9,pour:1.85,duel:.95,wide:[3.4,1.6],side:75,busy:45,tell:1.1,rough:4,look:.2},
+ {n:'Semi-pro',react:.2,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.72,duel:.9,team:1.7,side:80,busy:55,tell:.8,rough:3,look:.4},
  {n:'Pro',far:.3,react:.1,err:.25,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.84,duel:1,fight:true,press:true,team:3.3,side:80,busy:65,tell:.5,rough:2,look:.6}];
 DIVS.forEach((d,i)=>d.slip=SLIPS[i]);
 const MARK={electro:{n:'Electro',bps:10.5,spread:1.15,hop:200,pod:140,pods:3},semi:{n:'Semi',bps:6,spread:.95,hop:200,pod:140,pods:2},pump:{n:'Pump',bps:2.1,spread:.55,hop:50,pod:50,pods:3}};

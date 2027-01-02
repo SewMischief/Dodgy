@@ -8,7 +8,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, devices, dist, fieldDist, serveDist } from './serve.mjs';
+import { chromium, devices, dist, fieldDist, openNewField, serveDist } from './serve.mjs';
 
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
 const shots = arg('shots');
@@ -33,7 +33,7 @@ for (const { app, key, dir, db, event } of APPS) {
     page.setDefaultTimeout(15000);
     page.on('pageerror', (e) => ok(false, `page error: ${e.message}`));
     await page.goto(server.url);
-    await page.waitForSelector(event ? '.start-mode-field' : '.fh-hero');
+    await page.waitForSelector(event ? '.start-mode-field' : '.field-start');
     await page.waitForTimeout(800);
     return { ctx, page };
   };
@@ -85,15 +85,15 @@ for (const { app, key, dir, db, event } of APPS) {
   };
   const shelf = async (page) => {
     if (event) await go(page, 'shelf');
-    else if (!(await page.locator('.fh-hero').count())) {
+    else if (!(await page.locator(':is(.fh-hero, .field-start)').count())) {
       await menu(page);
       await page.locator('.dm-bubble', { hasText: 'Home' }).click();
     }
-    await page.waitForSelector('.fh-hero, .fh-first');
+    await page.waitForSelector('.fh-hero, .fh-first, .field-start');
     await page.waitForTimeout(500);
   };
   const importing = async (page) => {
-    await page.locator('.pg-add').click();
+    await openNewField(page);
     await page.locator('.sb-start', { hasText: 'Import' }).click();
     await page.waitForSelector('input[type=file]', { state: 'attached' });
     await page.waitForTimeout(300);
@@ -114,7 +114,7 @@ for (const { app, key, dir, db, event } of APPS) {
   if (event) {
     await saveBreakout(a.page, event, 'Fast snake');
     await go(a.page, { id: event, mode: 'plan' });
-  } else await a.page.locator('.fh-modes .btn', { hasText: 'Plan' }).click();
+  } else await a.page.locator('.start-mode', { hasText: 'Plan' }).click();
   await a.page.locator('.fm-plan-add', { hasText: 'Lane' }).click();
   const box = await a.page.locator('.field-wrap canvas').first().boundingBox();
   const at = (fx, fy) => [box.x + box.width * fx, box.y + box.height * fy];

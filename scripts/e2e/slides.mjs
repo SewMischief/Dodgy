@@ -66,8 +66,8 @@ async function check({ app, key, url }, device) {
     await page.waitForTimeout(500);
   };
   await page.goto(url);
-  await page.waitForSelector(key === 'field' ? '.fh-hero' : '.start-mode-field');
-  await page.locator(key === 'field' ? '.fh-modes .btn:has-text("Plan")' : '.start-mode-field').click();
+  await page.waitForSelector(key === 'field' ? '.field-start' : '.start-mode-field');
+  await page.locator(key === 'field' ? '.start-mode:has-text("Plan")' : '.start-mode-field').click();
   await page.waitForSelector('.field-wrap canvas');
   await page.waitForTimeout(900);
   const btn = (n) => page.getByRole('button', { name: n, exact: true });

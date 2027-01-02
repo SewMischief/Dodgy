@@ -40,6 +40,8 @@ export default function FieldApp() {
   const [note, showNote] = useToast();
   useEffect(() => onNotSaved(showNote), []);
   const [page, setPage] = useState<Page>('sandbox');
+  /** Home is showing, not a field. */
+  const [home, setHome] = useState(false);
   /** Where Fields opens, and a count so asking for it again while it's open still goes there. */
   const [fields, setFields] = useState<{ open: 'last' | 'shelf'; n: number }>({ open: 'last', n: 0 });
 
@@ -78,7 +80,6 @@ export default function FieldApp() {
     setFields((f) => ({ open: 'shelf', n: f.n + 1 }));
     setPage('sandbox');
   };
-  /** Field Day's home is the fields shelf. */
   const go = (k: GoKey) => (k === 'library' || k === 'rules' || k === 'profile' ? setPage(k) : goFields());
   const goHome = goFields;
   const theme = {
@@ -95,8 +96,8 @@ export default function FieldApp() {
   if (!library) return <div className="loading">Loading…</div>;
   return (
     <ThemeContext.Provider value={theme}>
-        <div className="app-shell">
-          <DodgyNavContext.Provider value={{ current: page, go, settings, onSettings: updateSettings }}>
+        <div className="app-shell" data-home={page === 'sandbox' && home ? 'lodge-day' : undefined}>
+          <DodgyNavContext.Provider value={{ current: page === 'sandbox' && home ? 'start' : page, go, settings, onSettings: updateSettings }}>
             <DodgyMenu />
             <VersionTag />
             <div className="startup-said" role="status">{note}</div>
@@ -110,7 +111,7 @@ export default function FieldApp() {
                   ) : page === 'profile' ? (
                     <ProfileScreen settings={settings} onSettings={updateSettings} />
                   ) : (
-                    <SandboxScreen key={fields.n} library={library} settings={settings} onSettings={updateSettings} start={fields.open} examples={examples} />
+                    <SandboxScreen key={fields.n} library={library} settings={settings} onSettings={updateSettings} start={fields.open} examples={examples} onHome={setHome} />
                   )}
                 </Suspense>
               </div>

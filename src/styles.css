@@ -1372,6 +1372,49 @@ html[data-look='dbs'] .start-mode-field { background: #ff7a00; color: #0f1012; }
   html.phone .start-mode { font-size: 20px; }
 }
 html.phone .start-fields-pic { width: 150px; height: 120px; }
+/* Field Day's Home (Goldy, Jan 1): the same, with five buttons. The other layouts are in a row on an iPad, and behind one bar on a phone. */
+.field-home { height: 100%; }
+.field-side { flex: none; min-width: 0; display: flex; flex-direction: column; }
+.field-start .start-modes { flex: 1; grid-template-columns: repeat(6, 1fr); }
+.field-start .start-mode { grid-column: span 2; }
+.field-start .start-mode:nth-child(n + 4) { grid-column: span 3; }
+.field-strip { flex: none; display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 10px 12px 0; scroll-padding-inline: 12px; }
+.field-strip button { flex: none; width: 106px; padding: 0; border: 0; background: none; color: var(--lday-text); font: 600 13px/1.25 var(--app-font); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.field-strip span { display: block; margin-top: 4px; padding-block: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.field-strip .field-thumb, .field-new i { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 5 / 4; border: 3px solid var(--lday-line); border-radius: 8px; }
+/* The picked name is filled in, since three of the looks have the same color for lines and text. */
+.field-strip .now { font-weight: 800; }
+.field-strip .now span { padding: 2px 4px; border-radius: 5px; background: var(--lday-text); color: var(--lday-bg); }
+.field-strip .now .field-thumb, .field-list .now .field-thumb { border-color: var(--lday-text); }
+:is(.field-strip, .field-list) .field-new i { display: grid; place-items: center; border-style: dashed; border-color: var(--lday-muted); color: var(--lday-muted); }
+.field-new svg { width: 30px; height: 30px; }
+.field-switch { display: none; flex: none; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; margin: 10px 12px 0; padding: 4px 16px; border: 3px solid var(--lday-text); border-radius: 6px; background: var(--lday-panel); color: var(--lday-text); font: 800 18px/1.2 var(--app-font); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.field-switch b { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.field-switch span { flex: none; color: var(--lday-muted); font-size: 15px; font-weight: 600; }
+html.phone:not(.tablet) .field-strip { display: none; }
+html.phone:not(.tablet) .field-switch { display: flex; }
+.field-strip button:active, .field-switch:active { transform: scale(0.98); }
+/* The list is on a sheet, which follows the look's own colors, not Home's. */
+.field-list { --lday-line: var(--line); --lday-text: var(--text); --lday-muted: var(--muted); display: grid; gap: 4px; color: var(--text); }
+.field-list > div { display: flex; align-items: center; border-radius: 12px; }
+.field-list > .now { background: var(--panel-2); }
+.field-list > .field-new, .field-list > div > :first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.field-list .field-thumb, .field-list i { flex: none; width: 84px; aspect-ratio: 5 / 4; box-sizing: border-box; border: 3px solid var(--lday-line); border-radius: 8px; }
+.field-list b { min-width: 0; padding: 4px 8px; overflow-wrap: anywhere; }
+.field-list .now b { border-radius: 5px; background: var(--text); color: var(--panel); }
+@media (min-aspect-ratio: 1/1) {
+  .field-side { width: 348px; }
+  .field-strip { padding-top: calc(var(--safe-top) + 12px); padding-right: calc(env(safe-area-inset-right) + 12px); }
+  .field-start .start-modes { width: auto; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); padding-top: 10px; }
+  .field-start .start-mode, .field-start .start-mode:nth-child(4) { grid-column: auto; }
+  .field-start .start-mode:nth-child(5) { grid-column: span 2; }
+  html.phone .field-side { width: 290px; }
+  html.phone .field-start .start-modes { width: auto; }
+  html.phone .field-start .start-mode { font-size: 18px; gap: 8px; }
+  html.phone .field-switch { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 54px; margin: 8px calc(env(safe-area-inset-right) + 8px) 0 8px; padding-inline: 12px; font-size: 16px; }
+  html.phone .field-switch b { -webkit-line-clamp: 1; }
+  html.phone .field-switch span { font-size: 13px; }
+}
 
 /* Opp controls (sight cones), opened inside the walk's Options card under the Opps tile */
 .opp-panel { display: grid; gap: 8px; width: 330px; margin-top: 6px; padding: 8px 2px 2px; border-top: 1px solid var(--line, #0000001a); font-size: 14px; }

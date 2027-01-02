@@ -137,8 +137,8 @@ async function fieldDay() {
   const server = await serveDist(undefined, { dir: fieldDist });
   const page = await (await browser.newContext({ ...devices['iPhone 15'], serviceWorkers: 'block' })).newPage();
   await page.goto(server.url);
-  await page.waitForSelector('.fh-hero');
-  await page.locator('.btn.primary', { hasText: 'Walk' }).first().click();
+  await page.waitForSelector('.field-start');
+  await page.locator('.start-mode', { hasText: 'Walk' }).first().click();
   await page.locator('.sandbox .dm-btn').first().waitFor();
   await openPage(page, 'Play');
   const game = await gameIn(page);
