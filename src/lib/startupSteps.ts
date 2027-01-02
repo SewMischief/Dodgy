@@ -142,11 +142,18 @@ export const STARTUP_STEPS: StartupStep[] = [
       return { settings: withFlags(settings, ['ids-v1']) };
     },
   },
-  // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar).
+  // The 2026 NXL layouts: Tampa Bay, Mid-Atlantic, Midwest, Europe, and Lonestar.
   {
     label: 'Adding the 2026 NXL layouts',
     once: 'nxl-2026-layouts',
     run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1')),
+  },
+  // The European Championships (Goldy, Jan 1), on a device that got the others before it was built.
+  {
+    label: 'Adding the European Championships layout',
+    once: 'nxl-2026-europe',
+    after: ['nxl-2026-layouts'],
+    run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1'), 'nxl-2026-european-championships'),
   },
   // The Hormesis 1v1 layout (Goldy, Jan 1, 2027: "add that in too").
   { label: 'Adding the Hormesis 1v1 layout', once: 'hormesis-1v1-2023', run: async () => (await import('./duelLayouts')).addDuelLayouts() },

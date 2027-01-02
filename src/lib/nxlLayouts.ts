@@ -1,7 +1,9 @@
-// The 2026 NXL layouts, traced from the league's field pictures (public/maps/nxl-2026, 10 ft grid). Pure data, no storage,
+// The 2026 NXL layouts, traced from the league's field pictures (public/maps/nxl-2026, 10 ft grid), but for the European
+// Championships, which Goldy built (Jan 1). Pure data, no storage,
 // so it can be tested on its own, and loaded only when it's added. World Cup 2026 is in src/track/seedWorldCup2026.ts.
-import type { EventInfo } from './types';
-import type { HalfRow } from './mirror';
+import type { EventInfo, PlacedBunker } from './types';
+import { mirrorHalf, type HalfRow } from './mirror.ts';
+import europe from './trueLayouts/nxl-2026-european-championships-1.json' with { type: 'json' };
 
 // Chart codes: MD = Dorito, SD = baby Dorito, Tr = pin, MT = Maya temple, T = temple, C = can, GB = giant brick,
 // GW = giant wedge, Wg = mini wedge, Br = mini brick, SB = snake beam, MW = mini wall, Ck = cake, GP = clover.
@@ -79,13 +81,18 @@ export interface NxlLayout {
   /** "Tampa Bay 2026": the event's name with its year. */
   name: string;
   event: EventInfo;
-  half: HalfRow[];
+  /** How it was first built in: half of it, or Goldy's whole field. Fixes since are in trueLayouts.ts. */
+  first: HalfRow[] | { bunkers: PlacedBunker[] };
 }
 
-/** 2026 season in order. Dates and places are from the NXL pictures. */
+/** The bunkers a layout was first built in with. */
+export const firstBunkers = ({ id, first }: NxlLayout): PlacedBunker[] => (Array.isArray(first) ? mirrorHalf(first, id + '-') : first.bunkers);
+
+/** 2026 season in order. Dates and places are from the NXL pictures, and nxlpaintball.com for Europe. */
 export const NXL_2026_LAYOUTS: NxlLayout[] = [
-  { id: 'nxl-2026-tampa-bay', name: 'Tampa Bay 2026', event: { name: 'NXL Tampa Bay', place: 'Tampa Bay, FL', start: '2026-03-19', end: '2026-03-22', notes: NOTE }, half: TAMPA_BAY },
-  { id: 'nxl-2026-mid-atlantic', name: 'Mid-Atlantic Open 2026', event: { name: 'NXL Mid-Atlantic Open', place: 'Dover, DE', start: '2026-04-30', end: '2026-05-03', notes: NOTE }, half: MID_ATLANTIC },
-  { id: 'nxl-2026-midwest', name: 'Midwest Open 2026', event: { name: 'NXL Midwest Open', place: 'Cincinnati, OH', start: '2026-06-25', end: '2026-06-28', notes: NOTE }, half: MIDWEST },
-  { id: 'nxl-2026-lonestar', name: 'Lonestar Open 2026', event: { name: 'NXL Lonestar Open', place: 'Garland, TX', start: '2026-09-17', end: '2026-09-20', notes: NOTE }, half: LONESTAR },
+  { id: 'nxl-2026-tampa-bay', name: 'Tampa Bay 2026', event: { name: 'NXL Tampa Bay', place: 'Tampa Bay, FL', start: '2026-03-19', end: '2026-03-22', notes: NOTE }, first: TAMPA_BAY },
+  { id: 'nxl-2026-mid-atlantic', name: 'Mid-Atlantic Open 2026', event: { name: 'NXL Mid-Atlantic Open', place: 'Dover, DE', start: '2026-04-30', end: '2026-05-03', notes: NOTE }, first: MID_ATLANTIC },
+  { id: 'nxl-2026-midwest', name: 'Midwest Open 2026', event: { name: 'NXL Midwest Open', place: 'Cincinnati, OH', start: '2026-06-25', end: '2026-06-28', notes: NOTE }, first: MIDWEST },
+  { id: 'nxl-2026-european-championships', name: 'European Championships 2026', event: { name: 'NXL European Championships', place: 'Dreux, France', start: '2026-09-03', end: '2026-09-06' }, first: { bunkers: europe as PlacedBunker[] } },
+  { id: 'nxl-2026-lonestar', name: 'Lonestar Open 2026', event: { name: 'NXL Lonestar Open', place: 'Garland, TX', start: '2026-09-17', end: '2026-09-20', notes: NOTE }, first: LONESTAR },
 ];

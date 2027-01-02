@@ -12,13 +12,13 @@ const { DEFAULT_LIBRARY, footprintRadius, typeById } = await import('./library.t
 const { loadLayout, saveLayout } = await import('./store.ts');
 const { loadBreakouts, saveBreakouts } = await import('../track/store.ts');
 const { bunkerFor } = await import('../track/bunkerSpots.ts');
-const { NXL_2026_LAYOUTS } = await import('./nxlLayouts.ts');
+const { firstBunkers, NXL_2026_LAYOUTS } = await import('./nxlLayouts.ts');
 const { mirrorHalf } = await import('./mirror.ts');
 const { nxlLayout } = await import('./seedNxl2026.ts');
 
 const n = NXL_2026_LAYOUTS[0];
 /** As first built in, whatever fixes it has had since. */
-const fresh = () => ({ ...nxlLayout(n, 1000), bunkers: mirrorHalf(n.half, n.id + '-') });
+const fresh = () => ({ ...nxlLayout(n, 1000), bunkers: firstBunkers(n) });
 const at = (bunkers: PlacedBunker[], x: number, y: number) =>
   bunkerFor(x, y, bunkers.map((b) => ({ id: b.id, x: b.x, y: b.y, r: footprintRadius(typeById(DEFAULT_LIBRARY, b.typeId)!, b.orientation) })));
 const start = fresh().bunkers;
@@ -127,4 +127,21 @@ test('fixes go in after closed tournaments’ layouts are back, so a device away
   const at = (once: string) => STARTUP_STEPS.findIndex((s) => s.once?.startsWith(once));
   assert.ok(at('closed-layouts-out') >= 0 && at('closed-layouts-out') < at('true-layouts-'));
   assert.ok(STARTUP_STEPS[at('true-layouts-')].after?.includes('closed-layouts-out'));
+});
+
+test('a device that had the others gets the European Championships once, and one someone deleted stays gone', async () => {
+  const { seedNxl2026 } = await import('./seedNxl2026.ts');
+  const { deleteLayout } = await import('./store.ts');
+  const europe = NXL_2026_LAYOUTS.find((l) => l.name.startsWith('European'))!;
+  for (const l of NXL_2026_LAYOUTS) await deleteLayout(l.id);
+  await seedNxl2026(false, europe.id);
+  const have = await Promise.all(NXL_2026_LAYOUTS.map(async (l) => ((await loadLayout(l.id)) ? l.name : '')));
+  assert.deepEqual(have.filter(Boolean), ['European Championships 2026']);
+  const got = (await loadLayout(europe.id))!;
+  assert.equal(got.bunkers.length, 54);
+  assert.deepEqual([got.event!.place, got.event!.start, got.event!.end], ['Dreux, France', '2026-09-03', '2026-09-06']);
+  // Goldy's file had the clover on the 50 twice, mirrored onto itself: it's one.
+  assert.equal(got.bunkers.filter((b) => b.typeId === 'clover' && b.y > 60).length, 1);
+  const step = STARTUP_STEPS.find((s) => s.once === 'nxl-2026-europe');
+  assert.deepEqual(step?.after, ['nxl-2026-layouts']);
 });
