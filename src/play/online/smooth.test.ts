@@ -107,3 +107,9 @@ test('starting a new point across the field, they’re there at once, and never 
 test('asking twice for the same moment gives the same place', () => {
   play(3, (i) => 30 + (i % 5) * 20, { each: (f, now) => assert.deepEqual(f.show(now), f.show(now)) });
 });
+
+test('it says how late updates really came: the middle one, 9 in 10, 99 in 100, and the latest, in ms', () => {
+  const f = play(3, (i) => (i === 80 ? 200 : 30 + (i % 10)));
+  assert.deepEqual(f.spread(), [35, 39, 200, 200]);
+  assert.deepEqual(new Friend().spread(), [0, 0, 0, 0]);
+});

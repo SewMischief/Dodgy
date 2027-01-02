@@ -71,6 +71,11 @@ export class Friend {
     return { k, move: x || y ? { ...m, x: m.x + x, y: m.y + y } : m };
   }
 
+  /** How late the last updates came, in ms: the middle one, 9 in 10, 99 in 100, and the latest. */
+  spread() {
+    return [0.5, 0.9, 0.99, 1].map((p) => Math.round(share(this.late, p) / MS));
+  }
+
   /** They left, or a new visit began: nothing from before counts. */
   forget() {
     this.kept = [];

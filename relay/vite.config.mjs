@@ -29,8 +29,7 @@ export default defineConfig({
         order: 'pre',
         handler: (html) =>
           html
-            .replace('<title>Play</title>', '<title>Two-phone test</title>\n<link rel="icon" href="./app-icon.svg" />\n<link rel="apple-touch-icon" href="./apple-touch-icon.png" />\n<meta name="mobile-web-app-capable" content="yes" />\n<meta name="apple-mobile-web-app-capable" content="yes" />\n<meta name="robots" content="noindex" />')
-            .replace('viewport" content="', 'viewport" content="viewport-fit=cover, ')
+            .replace('<title>Play</title>', '<title>Two-phone test</title>\n<link rel="icon" href="./app-icon.svg" />\n<link rel="apple-touch-icon" href="./apple-touch-icon.png" />\n<meta name="mobile-web-app-capable" content="yes" />\n<meta name="apple-mobile-web-app-capable" content="yes" />\n<meta name="theme-color" content="#173b23" />\n<meta name="robots" content="noindex" />')
             .replace('./src/play/main.ts', './src/play/online/main.ts'),
       },
       generateBundle() {
