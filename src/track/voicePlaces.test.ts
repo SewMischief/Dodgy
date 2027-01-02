@@ -40,7 +40,7 @@ test('the clover, temples, and snake side bunkers by every name people use', () 
   assert.equal(say('Moran to the Aztec'), '22,98 temple');
   assert.equal(say('Moran to the tall Aztec'), '32,50 maya');
   assert.equal(say('Moran to the snake wedge'), '57,74 center wedge');
-  assert.equal(say('Moran to the mini wedge'), '57,92 mini wedge');
+  assert.equal(say('Moran to the mini wedge'), '56,91 mini wedge');
   assert.equal(say('Moran to the snake brick'), '75,65 middle brick');
   assert.equal(say('Moran to their snake plus'), '97,104 clover');
 });

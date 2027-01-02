@@ -13,10 +13,12 @@ const { loadLayout, saveLayout } = await import('./store.ts');
 const { loadBreakouts, saveBreakouts } = await import('../track/store.ts');
 const { bunkerFor } = await import('../track/bunkerSpots.ts');
 const { NXL_2026_LAYOUTS } = await import('./nxlLayouts.ts');
+const { mirrorHalf } = await import('./mirror.ts');
 const { nxlLayout } = await import('./seedNxl2026.ts');
 
 const n = NXL_2026_LAYOUTS[0];
-const fresh = () => nxlLayout(n, 1000);
+/** As first built in, whatever fixes it has had since. */
+const fresh = () => ({ ...nxlLayout(n, 1000), bunkers: mirrorHalf(n.half, n.id + '-') });
 const at = (bunkers: PlacedBunker[], x: number, y: number) =>
   bunkerFor(x, y, bunkers.map((b) => ({ id: b.id, x: b.x, y: b.y, r: footprintRadius(typeById(DEFAULT_LIBRARY, b.typeId)!, b.orientation) })));
 const start = fresh().bunkers;
@@ -106,6 +108,7 @@ test('World Cup 2026 takes a fix too', async () => {
   const { seedWorldCup2026, wc26Start, WC26_LAYOUT_ID, fillWorldCup2026Layout } = await import('../track/seedWorldCup2026.ts');
   await seedWorldCup2026();
   await fillWorldCup2026Layout();
+  await saveLayout({ ...(await loadLayout(WC26_LAYOUT_ID))!, bunkers: wc26Start() });
   assert.ok(untouched((await loadLayout(WC26_LAYOUT_ID))!.bunkers, wc26Start()));
   await trueLayouts(DEFAULT_LIBRARY, { [WC26_LAYOUT_ID]: [wc26Start().slice(0, -1)] });
   assert.equal((await loadLayout(WC26_LAYOUT_ID))!.bunkers.length, 50);

@@ -10,7 +10,7 @@ import type { BunkerType } from './types';
 const STARTERS = ['worldcup-2021', 'worldcup-2021-tour', 'worldcup-2026-tour', 'worldcup-2026-divisions'];
 
 /** How many times Goldy's true layouts (trueLayouts.ts) have changed. Raise it with each new one, so every device gets it once. */
-export const TRUE_LAYOUTS = 0;
+export const TRUE_LAYOUTS = 2;
 
 /** Drops sizes typed on this device for these bunkers, keeping their names. */
 const measuredSizes = (library: BunkerType[], ids: string[]): BunkerType[] =>
