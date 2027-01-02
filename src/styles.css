@@ -1380,9 +1380,11 @@ html.phone .start-fields-pic { width: 150px; height: 120px; }
 .field-start .start-mode:nth-child(n + 4) { grid-column: span 3; }
 .field-strip { flex: none; display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 10px 12px 0; scroll-padding-inline: 12px; }
 .field-strip button { flex: none; width: 106px; padding: 0; border: 0; background: none; color: var(--lday-text); font: 600 13px/1.25 var(--app-font); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.field-strip span { display: block; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.field-strip span { display: block; margin-top: 4px; padding-block: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .field-strip .field-thumb, .field-new i { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 5 / 4; border: 3px solid var(--lday-line); border-radius: 8px; }
+/* The picked name is filled in, since three of the looks have the same color for lines and text. */
 .field-strip .now { font-weight: 800; }
+.field-strip .now span { padding: 2px 4px; border-radius: 5px; background: var(--lday-text); color: var(--lday-bg); }
 .field-strip .now .field-thumb, .field-list .now .field-thumb { border-color: var(--lday-text); }
 :is(.field-strip, .field-list) .field-new i { display: grid; place-items: center; border-style: dashed; border-color: var(--lday-muted); color: var(--lday-muted); }
 .field-new svg { width: 30px; height: 30px; }
@@ -1392,12 +1394,14 @@ html.phone .start-fields-pic { width: 150px; height: 120px; }
 html.phone:not(.tablet) .field-strip { display: none; }
 html.phone:not(.tablet) .field-switch { display: flex; }
 .field-strip button:active, .field-switch:active { transform: scale(0.98); }
-.field-list { display: grid; gap: 4px; }
+/* The list is on a sheet, which follows the look's own colors, not Home's. */
+.field-list { --lday-line: var(--line); --lday-text: var(--text); --lday-muted: var(--muted); display: grid; gap: 4px; color: var(--text); }
 .field-list > div { display: flex; align-items: center; border-radius: 12px; }
 .field-list > .now { background: var(--panel-2); }
-.field-list > .field-new, .field-list > div > :first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.field-list > .field-new, .field-list > div > :first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .field-list .field-thumb, .field-list i { flex: none; width: 84px; aspect-ratio: 5 / 4; box-sizing: border-box; border: 3px solid var(--lday-line); border-radius: 8px; }
-.field-list b { min-width: 0; overflow-wrap: anywhere; }
+.field-list b { min-width: 0; padding: 4px 8px; overflow-wrap: anywhere; }
+.field-list .now b { border-radius: 5px; background: var(--text); color: var(--panel); }
 @media (min-aspect-ratio: 1/1) {
   .field-side { width: 348px; }
   .field-strip { padding-top: calc(var(--safe-top) + 12px); padding-right: calc(env(safe-area-inset-right) + 12px); }
