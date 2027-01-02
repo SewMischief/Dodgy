@@ -9,3 +9,6 @@ export function startSpot(side: Side, slot: number, count = 5, layout?: Pick<Lay
   const y = mid + (slot - (count - 1) / 2) * spread;
   return [x, y];
 }
+
+/** Whether someone this far down the field is still in, or beside, their start box. */
+export const inBox = (x: number, layout?: Pick<Layout, 'startBoxes'>): boolean => x < outOf(layout, 'left', 4).x || x > outOf(layout, 'right', 4).x;

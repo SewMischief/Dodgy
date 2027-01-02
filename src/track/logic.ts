@@ -1,4 +1,4 @@
-import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { FIELD_LENGTH, FIELD_WIDTH, type Layout } from '../lib/types';
 import { newId } from '../lib/store';
 import { looking, moveOf } from './breakoutPlay';
 import { type Shot, shotFrom, spot } from './runs';
@@ -121,7 +121,7 @@ export function stateAt(p: Point, phase: Phase, beat: number, exclusive = false)
     const ids = lineup(p, team);
     const side = teamSide(p, team);
     ids.forEach((id, i) => {
-      const [x, y] = startSpot(side, i, ids.length);
+      const [x, y] = startSpot(side, i, ids.length, p);
       out.set(pkey(team, id), { team, player: id, x, y, alive: true, aims: [], penalties: [] });
     });
   });
@@ -181,7 +181,15 @@ export function newPoint(m: Match, prev?: Point): Point {
     lineupB: prev ? sameAgain(m, 'B', prev.lineupB) : [],
     events: [],
     beats: [1, 0, 0],
+    ...(last?.startBoxes && { startBoxes: last.startBoxes }),
   };
+}
+
+/** A match opened on its layout: points nobody has scouted yet begin at that layout's start boxes. */
+export function atBoxes(m: Match, layout?: Pick<Layout, 'startBoxes'> | null): Match {
+  const want = layout?.startBoxes;
+  if (!m.points.some((p) => !p.events.length && (want || p.startBoxes))) return m;
+  return { ...m, points: m.points.map((p) => (p.events.length ? p : { ...p, startBoxes: want })) };
 }
 
 /**

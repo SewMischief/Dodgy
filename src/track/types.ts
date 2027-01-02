@@ -3,6 +3,7 @@
 
 import type { Split } from './iconShape';
 import type { Mark, Shot, Way } from './runs';
+import type { StartBoxes } from '../lib/startBoxes';
 
 export type Side = 'left' | 'right';
 export type TeamKey = 'A' | 'B';
@@ -210,6 +211,8 @@ export interface Point {
   open?: Record<string, { spot?: true; out?: true }>;
   /** Combined copies only: the scouts disagree about who won, so nobody has it until someone picks. */
   tied?: true;
+  /** The layout's start boxes, when they aren't at the ends (startBoxes.ts). Kept here so replays and stats put everyone where they began. */
+  startBoxes?: StartBoxes;
   /** Highest beat used in each phase (so empty beats are kept). */
   beats: [number, number, number];
   started?: boolean;

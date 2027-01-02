@@ -121,6 +121,39 @@ async function run(app) {
     ok(drawn.length === 1 && drawn[0].x > 45 && !('starts' in kept), `${app}: a run drawn from its box is saved, without the box (${JSON.stringify(drawn)})`);
   }
 
+  if (app === 'Dodgy') {
+    // Scout: a game on it lines both teams up at its boxes, and a run starts there.
+    const db = (key, value) => page.evaluate(([key, value]) => new Promise((done) => {
+      const o = indexedDB.open('keyval-store');
+      o.onsuccess = () => {
+        const s = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
+        const r = value === undefined ? s.get(key) : s.put(value, key);
+        r.onsuccess = () => done(value === undefined ? r.result : undefined);
+      };
+    }), [key, value]);
+    const five = (t) => Array.from({ length: 5 }, (_, i) => ({ id: t + i, name: t + ' ' + i, number: String(i + 1) }));
+    const teams = ['one', 'two'].map((id) => ({ id, name: id, players: five(id) }));
+    await db('track:tournaments', [...((await db('track:tournaments')) ?? []), { id: 'duelT', name: 'Check', layoutId: ID, teams, updatedAt: 1 }]);
+    await db('track:match:duelM', { id: 'duelM', key: 'duelM', label: 'Check', tournamentId: 'duelT', layoutId: ID, teamA: 'one', teamB: 'two', pitA: 'left', raceTo: 5, createdAt: 1, updatedAt: 1, points: [{ id: 'p1', sideA: 'left', lineupA: five('one').map((p) => p.id), lineupB: five('two').map((p) => p.id), events: [], beats: [1, 0, 0], steps: {}, started: true }] });
+    await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'match', id: 'duelM', back: { name: 'home' } }, title: 'Scout' })));
+    await page.reload();
+    await page.waitForSelector('.konvajs-content canvas');
+    await page.waitForTimeout(2000);
+    await shot('scout');
+    const c = await page.locator('.konvajs-content').first().boundingBox();
+    const k = Math.min(c.width / 160, c.height / 130);
+    const at = (x, y) => [c.x + (c.width - 150 * k) / 2 + x * k, c.y + (c.height - 120 * k) / 2 + y * k];
+    await page.mouse.move(...at(38.2, 60));
+    await page.mouse.down();
+    await page.mouse.move(...at(44, 66), { steps: 4 });
+    await page.mouse.move(...at(50, 72), { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(1000);
+    await shot('scout-run');
+    const e = (await db('track:match:duelM')).points[0].events.find((e) => e.kind === 'move');
+    ok(e?.player === 'one2' && Math.hypot(e.path[0] - 38.2, e.path[1] - 60) < 0.1, `${app}: a scouted run starts at this layout's box (${JSON.stringify(e?.path?.slice(0, 2))})`);
+  }
+
   // A normal layout.
   await shelf();
   await page.locator('.fh-hero').getByText('Plan', { exact: true }).click();

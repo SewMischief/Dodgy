@@ -312,7 +312,7 @@ function Players({ p, look, r, faded, skip }: { p: Point; look: Look; r: number;
           if (skip === `${k}:${id}`) return null;
           const { run, short = false } = brokeTo(p, { team: k, player: id }) ?? {};
           const side = teamSide(p, k);
-          const start = startSpot(side, i, all.length);
+          const start = startSpot(side, i, all.length, p);
           const [x, y] = !run ? start : short ? spot(run.path ? pairs(run.path) : [start, [run.x, run.y]], 0.5) : [run.x, run.y];
           return (
             <Group key={k + id} opacity={faded || !run ? 0.35 : 1}>

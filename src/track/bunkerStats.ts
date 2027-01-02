@@ -272,7 +272,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
       (['A', 'B'] as TeamKey[]).forEach((t) => {
         const ids = t === 'A' ? p.lineupA : p.lineupB;
         ids.forEach((pid, i) => {
-          const [x, y] = startSpot(sideOf(p, t), i, ids.length);
+          const [x, y] = startSpot(sideOf(p, t), i, ids.length, p);
           live.set(t + ':' + pid, { team: t, player: pid, x, y, alive: true });
         });
       });

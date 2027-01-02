@@ -24,6 +24,7 @@ import { pull, wasOut } from './penalty';
 import { clockKey, clockMs, everyoneWatched, gameWatched, momentAt, ord, runClock, setClockMs, setGameWatched, shiftForInsert, slotsIn, toggleWatch, watched, type GameClock } from './watch';
 import ClockStrip from './ClockStrip';
 import { apart } from './spread';
+import { inBox } from './startSpot';
 import OwnField, { type Open } from './OwnField';
 import PointSteps, { whenOf } from './PointSteps';
 import { afterStop, asFilm, beginAt, didIn, dropEvent, endAt, endAtTime, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, sinceStart, stepNow, touchClock, whoChanged, withClock, type Own, type Who } from './ownSteps';
@@ -34,7 +35,7 @@ import { PICKED } from './RunMarks';
 import { WAY } from './useRunDrags';
 import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
-import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutEvents, dist, lineup, newPoint, other, pkey, score, setResult, sortEvents, stateAt, switchEnds, teamSide, type PlayerState } from './logic';
+import { TEAM_COLOR, TEAM_COLOR_HC, atBoxes, beatList, breakoutEvents, dist, lineup, newPoint, other, pkey, score, setResult, sortEvents, stateAt, switchEnds, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
 import { bunkerAt, markTarget, runSpot, twoFingers, type PlacedOutline, type Spot } from './select';
 import { footprint, typeById } from '../lib/library';
@@ -172,11 +173,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       setTour(t && withNames(t, [m]));
       const lid = m.layoutId ?? t?.layoutId;
       setLid(lid);
+      const l = lid ? await loadLayout(lid) : undefined;
       if (lid) {
-        setLayout((await loadLayout(lid)) ?? null);
+        setLayout(l ?? null);
         setBreakouts(await loadBreakouts(lid));
       }
-      setMatch(m);
+      setMatch(atBoxes(m, l));
       const last = m.points.length - 1;
       setPi(last);
       const p = m.points[last];
@@ -393,7 +395,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const moment = isOwn(point) ? { phase: 2 as Phase, beat: 9999 } : cur;
   const states = useMemo(() => (point ? stateAt(point, moment.phase, moment.beat) : new Map<string, PlayerState>()), [point, cur]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Before Start, everyone in their start box, as far apart as they're drawn once it starts. */
-  const lined = useMemo(() => new Map([...states].map(([k, s]) => [k, s.x < 4 || s.x > FIELD_LENGTH - 4 ? { ...s, y: apart(s.y) } : s])), [states]);
+  const lined = useMemo(() => new Map([...states].map(([k, s]) => [k, inBox(s.x, point) ? { ...s, y: apart(s.y) } : s])), [states]);
   const before = useMemo(() => (point ? stateAt(point, cur.phase, cur.beat, true) : new Map<string, PlayerState>()), [point, cur]);
   const beatEvents = useMemo(() => (point ? sortEvents(point.events).filter((e) => e.phase === cur.phase && e.beat === cur.beat) : []), [point, cur]);
 
@@ -1356,6 +1358,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 pshort={prefs.hideNames || !point.started ? undefined : pshort}
                 ink={iconInk}
                 sideA={point.sideA}
+                boxes={point}
                 isWatched={(k, pid) => !slim && watched(point, k, pid, watchNow)}
               />
               {ink.map((p, i) => (
@@ -1909,9 +1912,12 @@ function Players({
   pshort,
   ink,
   sideA,
+  boxes,
   isWatched,
 }: {
   sideA: Side;
+  /** The point, for where its start boxes are. */
+  boxes: Pick<Point, 'startBoxes'>;
   /** E3: a yellow ring on players being watched at this beat. */
   isWatched: (k: TeamKey, id: string) => boolean;
   states: Map<string, PlayerState>;
@@ -1952,8 +1958,8 @@ function Players({
         .map((e) => {
           const sh = states.get(pkey(e.by!.team, e.by!.player));
           // No line from a shooter whose spot isn't known (still in the start box).
-          const inBox = sh && (sh.x < 4 || sh.x > FIELD_LENGTH - 4);
-          return sh && !inBox ? <Arrow key={'s' + e.id} points={[sh.x, sh.y, e.x, e.y]} stroke="#ff4d4d" fill="#ff4d4d" strokeWidth={0.45} pointerLength={1.6} pointerWidth={1.6} /> : null;
+          const waiting = sh && inBox(sh.x, boxes);
+          return sh && !waiting ? <Arrow key={'s' + e.id} points={[sh.x, sh.y, e.x, e.y]} stroke="#ff4d4d" fill="#ff4d4d" strokeWidth={0.45} pointerLength={1.6} pointerWidth={1.6} /> : null;
         })}
       {items.map((s) => {
         const k = pkey(s.team, s.player);
