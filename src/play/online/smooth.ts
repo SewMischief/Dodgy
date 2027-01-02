@@ -43,7 +43,7 @@ export class Friend {
     if (newest && k > newest.k) this.gaps.push(k - newest.k);
     for (const l of [this.late, this.gaps]) if (l.length > LAST) l.shift();
     const s = now - this.wait, was = this.at(s);
-    L.splice(L.findLastIndex((q) => q.k < k) + 1, 0, { k, m });
+    L.splice(L.filter((q) => q.k < k).length, 0, { k, m });
     const is = this.at(s)!;
     // Where they're drawn doesn't jump because more is known: the difference eases out.
     if (was) {

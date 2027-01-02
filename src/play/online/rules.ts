@@ -3,7 +3,15 @@
 
 /** Who decides a hit: whoever it lands on, or whoever shot it. And how your own paint is shown, so it lands when their answer does. */
 export interface Choices { decide: 'target' | 'shooter'; look: 'slow' | 'late' }
-interface Seat { id: string; gen: number; on: boolean; up: boolean; seen: number }
+interface Seat {
+  /** Which phone, and which time its page was opened. */
+  id: string; visit: string;
+  /** Goes up each time a page opens, so the other phone knows to forget what came before. */
+  gen: number;
+  on: boolean; up: boolean;
+  /** When it last said anything, and when its link closed, or 0. */
+  seen: number; gone: number;
+}
 /** When someone was hit, and when that ball was shot, in ticks. */
 interface Hit { k: number; f: number }
 export interface Room {
@@ -17,7 +25,7 @@ export interface Room {
   /** Who won the last point: a seat, or -1 when both were hit and it's played again. */
   won: number | null;
   hits: [Hit | null, Hit | null];
-  /** When step() has something to do by itself, or 0. */
+  /** When this point settles, or the next match starts, or 0. */
   until: number;
   set: Choices;
   /** Nobody has touched either phone for a long time. */
@@ -36,9 +44,10 @@ export const SETTLE = 800;
 /** From the end of one point to go in the next: time to see who won it, and the count. */
 export const BETWEEN = 4400;
 export const DONE = 5000;
-/** A phone that says nothing for this long is away. After FREE, someone else may have its seat. */
+/** A phone that says nothing for this long is away. One whose link only dropped for a moment gets to play on. */
 export const AWAY = 3000;
-export const FREE = 10_000;
+/** Someone else may have the seat of a phone that left, or that has said nothing for this long. */
+export const FREE = 20_000;
 /** With no touch on either phone for this long it stops, so a phone left on a table doesn't use up the free limit. */
 export const IDLE = 10 * 60_000;
 
@@ -47,28 +56,31 @@ export const tickAt = (ms: number) => Math.round(ms * 0.06);
 export const newRoom = (): Room => ({ phase: 'wait', seats: [null, null], point: 0, go: 0, score: [0, 0], won: null, hits: [null, null], until: 0, set: { decide: 'target', look: 'slow' }, idle: false, touched: 0, gens: 0, n: 0 });
 
 /** A phone comes in, or comes back. Null when two others are already playing. */
-export function enter(r: Room, id: string, now: number): { seat: number; gen: number } | null {
-  let seat = r.seats.findIndex((s) => s?.id === id);
-  if (seat < 0) seat = r.seats.findIndex((s) => !s);
-  if (seat < 0) seat = r.seats.findIndex((s) => now - s!.seen > FREE);
-  if (seat < 0) return null;
-  if (r.seats[seat] && r.seats[seat]!.id !== id) {
+export function enter(r: Room, id: string, visit: string, now: number): { seat: number; gen: number } | null {
+  const first = (f: (s: Seat | null) => boolean) => r.seats.findIndex(f);
+  const seat = [first((s) => s?.id === id), first((s) => !s), first((s) => !s?.on), first((s) => !!s && now - s.seen > FREE)].find((i) => i >= 0);
+  if (seat === undefined) return null;
+  const was = r.seats[seat];
+  touch(r, now);
+  if (was?.id === id && was.visit === visit) {
+    if (!was.on) r.n++;
+    Object.assign(was, { on: true, seen: now, gone: 0 });
+    return { seat, gen: was.gen };
+  }
+  if (was && was.id !== id) {
     r.score = [0, 0];
     r.won = null;
   }
-  const gen = (r.gens = (r.gens + 1) % 256);
-  r.seats[seat] = { id, gen, on: true, up: false, seen: now };
-  touch(r, now);
+  const gen = (r.gens = (r.gens % 255) + 1);
+  r.seats[seat] = { id, visit, gen, on: true, up: false, seen: now, gone: 0 };
   r.n++;
   return { seat, gen };
 }
 
-/** Its link closed. gen says which one, because a newer one may be in already. */
+/** Its link closed. gen says which page's, because a newer one may be in already. */
 export function closed(r: Room, seat: number, gen: number, now: number) {
   const s = r.seats[seat];
-  if (s?.gen !== gen) return;
-  Object.assign(s, { on: false, up: false, seen: now });
-  r.n++;
+  if (s?.gen === gen) s.gone = now;
 }
 
 export function heard(r: Room, seat: number, now: number) {
@@ -97,6 +109,7 @@ export function out(r: Room, seat: number, k: number, f: number, point: number, 
   if (r.phase !== 'play' || point !== r.point || k < r.go || r.hits[seat]) return;
   r.hits[seat] = { k, f };
   r.until ||= now + SETTLE;
+  r.n++;
 }
 
 export function pick(r: Room, c: Partial<Choices>) {
@@ -110,8 +123,16 @@ function start(r: Room, at: number) {
   r.n++;
 }
 
-/** Moves the match along. Call it after anything happens, and at `until`. */
+/** When step() has something to do by itself, or 0. */
+export const due = (r: Room) => [r.until, ...r.seats.map((s) => (s?.on && s.gone ? s.gone + AWAY : 0))].reduce((a, b) => (a && b ? Math.min(a, b) : a || b), 0);
+
+/** Moves the match along. Call it after anything happens, and when it's due. */
 export function step(r: Room, now: number) {
+  for (const s of r.seats)
+    if (s?.on && s.gone && now >= s.gone + AWAY) {
+      Object.assign(s, { on: false, up: false });
+      r.n++;
+    }
   const both = r.seats.every((s) => s && s.on && s.up && now - s.seen <= AWAY);
   if (both && !r.idle && now - r.touched > IDLE) {
     r.idle = true;

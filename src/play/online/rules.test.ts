@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AWAY, BETWEEN, closed, enter, FREE, heard, IDLE, LEAD, newRoom, out, pick, ready, SETTLE, step, tickAt, TO, touch, type Room } from './rules.ts';
+import { AWAY, BETWEEN, closed, due, enter, FREE, heard, IDLE, LEAD, newRoom, out, pick, ready, SETTLE, step, tickAt, TO, touch, type Room } from './rules.ts';
 
 /** Two phones in, ready, and a point on its way. */
 function two(now = 1000): Room {
   const r = newRoom();
-  assert.equal(enter(r, 'phone', now)!.seat, 0);
-  assert.equal(enter(r, 'pad', now)!.seat, 1);
+  assert.equal(enter(r, 'phone', 'v1', now)!.seat, 0);
+  assert.equal(enter(r, 'pad', 'v1', now)!.seat, 1);
   for (const s of [0, 1]) ready(r, s, true, now);
   step(r, now);
   return r;
@@ -28,17 +28,17 @@ function point(r: Room, s: number, after = 2000) {
 
 test('alone, you wait, and nothing needs a timer', () => {
   const r = newRoom();
-  enter(r, 'phone', 0);
+  enter(r, 'phone', 'v1', 0);
   ready(r, 0, true, 0);
   step(r, 0);
   assert.equal(r.phase, 'wait');
-  assert.equal(r.until, 0);
+  assert.equal(due(r), 0);
 });
 
 test('the point starts once both are ready, and both get the same go', () => {
   const r = newRoom();
-  enter(r, 'phone', 0);
-  enter(r, 'pad', 500);
+  enter(r, 'phone', 'v1', 0);
+  enter(r, 'pad', 'v1', 500);
   ready(r, 0, true, 600);
   step(r, 600);
   assert.equal(r.phase, 'wait', 'the second one isn’t loaded yet');
@@ -52,7 +52,9 @@ test('the point starts once both are ready, and both get the same go', () => {
 test('whoever isn’t hit gets the point, after paint in the air has landed', () => {
   const r = two(), was = r.point, at = (r.go / 60) * 1000 + 3000;
   pass(r, 1000, at);
+  const n = r.n;
   out(r, 1, tickAt(at), tickAt(at) - 20, was, at);
+  assert.ok(r.n > n, 'both phones hear that it counted');
   step(r, at + SETTLE - 50);
   assert.deepEqual(r.score, [0, 0], 'not yet');
   pass(r, at + SETTLE, at + SETTLE + 100);
@@ -101,7 +103,7 @@ test('first to 11 wins, then a new match starts by itself', () => {
   point(r, 1);
   assert.deepEqual(r.score, [TO, 1]);
   assert.equal(r.phase, 'done');
-  const t = r.until;
+  const t = due(r);
   assert.ok(t > 0);
   pass(r, t, t + 100);
   assert.equal(r.phase, 'play');
@@ -134,37 +136,90 @@ test('a phone that says it’s away stops the point at once', () => {
   assert.equal(r.phase, 'wait');
 });
 
-test('a phone that reloads gets its own seat back, and the score stays', () => {
+test('a phone that reloads gets its own seat back, and the score stays. The point stops, because its page starts from nothing', () => {
   const r = two();
   point(r, 1);
   const t = (r.go / 60) * 1000, was = r.seats[1]!.gen;
   closed(r, 1, was, t);
-  step(r, t);
+  const back = enter(r, 'pad', 'v2', t + 300)!;
+  step(r, t + 300);
   assert.equal(r.phase, 'wait');
-  const back = enter(r, 'pad', t + 60_000)!;
   assert.equal(back.seat, 1);
-  assert.notEqual(back.gen, was);
+  assert.notEqual(back.gen, was, 'so the other phone knows to forget what came before');
   assert.deepEqual(r.score, [1, 0]);
+});
+
+test('a link that drops for a moment changes nothing: the point goes on', () => {
+  const r = two(), t = (r.go / 60) * 1000 + 1000, { gen } = r.seats[1]!;
+  pass(r, 1000, t);
+  const n = r.n;
+  closed(r, 1, gen, t);
+  step(r, t);
+  heard(r, 0, t + 1500);
+  step(r, t + 1500);
+  assert.equal(r.phase, 'play');
+  assert.deepEqual(enter(r, 'pad', 'v1', t + 1600), { seat: 1, gen });
+  pass(r, t + 1600, t + 6000);
+  assert.equal(r.phase, 'play');
+  assert.equal(r.n, n, 'and there’s nothing to tell anyone');
+});
+
+test('a link that stays down for 3 seconds: they’ve left, even with nobody else talking', () => {
+  const r = newRoom();
+  enter(r, 'phone', 'v1', 0);
+  ready(r, 0, true, 0);
+  const { seat, gen } = enter(r, 'pad', 'v1', 100)!;
+  closed(r, seat, gen, 5000);
+  step(r, 5000);
+  assert.equal(r.seats[1]!.on, true);
+  assert.equal(due(r), 5000 + AWAY);
+  step(r, due(r));
+  assert.equal(r.seats[1]!.on, false);
+  assert.equal(due(r), 0);
+});
+
+test('back after longer than that, it has to say it’s ready again', () => {
+  const r = two(), { gen } = r.seats[1]!, t = (r.go / 60) * 1000 + 1000;
+  closed(r, 1, gen, t);
+  for (const at of [t + 2000, t + AWAY + 10]) {
+    heard(r, 0, at);
+    step(r, at);
+  }
+  enter(r, 'pad', 'v1', t + 8000);
+  heard(r, 0, t + 8000);
+  step(r, t + 8000);
+  assert.equal(r.phase, 'wait');
+  ready(r, 1, true, t + 8100);
+  step(r, t + 8100);
+  assert.equal(r.phase, 'play');
 });
 
 test('the old link closing after the new one is in changes nothing', () => {
   const r = two(), old = r.seats[1]!.gen;
-  enter(r, 'pad', 5000);
+  enter(r, 'pad', 'v2', 5000);
   ready(r, 1, true, 5000);
   closed(r, 1, old, 5100);
+  step(r, 5100 + AWAY);
   assert.equal(r.seats[1]!.on, true);
 });
 
-test('a third phone can’t come in, until a seat has been empty for 10 seconds. Then the score starts over', () => {
-  const r = two();
-  point(r, 1);
-  const t = (r.go / 60) * 1000;
-  assert.equal(enter(r, 'other', t), null);
-  closed(r, 0, r.seats[0]!.gen, t);
-  heard(r, 1, t + 5000);
-  assert.equal(enter(r, 'other', t + FREE - 100), null);
-  assert.equal(enter(r, 'other', t + FREE + 100)!.seat, 0);
-  assert.deepEqual(r.score, [0, 0]);
+test('a third phone can’t come in, until someone leaves or has said nothing for 20 seconds. Then the score starts over', () => {
+  for (const left of [true, false]) {
+    const r = two();
+    point(r, 1);
+    const t = (r.go / 60) * 1000;
+    pass(r, t, t);
+    assert.equal(enter(r, 'other', 'v1', t), null);
+    if (left) closed(r, 0, r.seats[0]!.gen, t);
+    for (const at of [t + 1000, t + AWAY + 10, t + FREE - 100]) {
+      heard(r, 1, at);
+      step(r, at);
+      assert.equal(!!enter(structuredClone(r), 'other', 'v1', at), left && at > t + AWAY, `${left} ${at - t}`);
+    }
+    heard(r, 1, t + FREE + 100);
+    assert.equal(enter(r, 'other', 'v1', t + FREE + 100)!.seat, 0);
+    assert.deepEqual(r.score, [0, 0]);
+  }
 });
 
 test('with nobody touching either phone for 10 minutes, it stops, and a touch starts it again', () => {
