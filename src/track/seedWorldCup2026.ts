@@ -5,6 +5,7 @@ import type { Layout, PlacedBunker } from '../lib/types';
 import { mirrorHalf, type HalfRow } from '../lib/mirror';
 import { CENTER_WEDGE, layCenterWedge } from './wc26Wedge';
 import { matchBuild } from './wc26Match';
+import { trueBunkers } from '../lib/trueLayouts';
 import { UPRISING } from './uprising';
 import worldCup2026Build from '../field/examples/world-cup-2026.json';
 
@@ -152,9 +153,9 @@ const TRACED = (): PlacedBunker[] => mirrorHalf(HALF, 'wc26b');
 /** Goldy's own build of it, the same one Field Day has as its example (Goldy, Dec 24: one World Cup 2026 in both). */
 const BUILT = worldCup2026Build as PlacedBunker[];
 
-export function wc26Bunkers(): PlacedBunker[] {
-  return matchBuild(TRACED(), TRACED(), BUILT);
-}
+/** As it was built in until Goldy's first fix. */
+export const wc26Start = (): PlacedBunker[] => matchBuild(TRACED(), TRACED(), BUILT);
+export const wc26Bunkers = (): PlacedBunker[] => trueBunkers(WC26_LAYOUT_ID, wc26Start());
 
 function newLayout(): Layout {
   const now = Date.now();

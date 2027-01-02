@@ -39,6 +39,10 @@ const Editor = lazy(() => import('../components/Editor'));
 
 /** Field Day's built-in example layouts (src/field/examples.ts): they start over instead of being deleted. */
 export interface Examples {
+  /** The heading over them. */
+  title: string;
+  /** In the order they're shown. The first is the big one until another field has been opened. */
+  ids: string[];
   has: (id: string) => boolean;
   reset: (id: string) => Promise<void>;
 }
@@ -204,9 +208,9 @@ export default function SandboxScreen({
 type OpenField = (id: string, mode: SandboxMode, spot?: Spot, play?: boolean) => void;
 
 /** Fields leads with the default layout if one is picked, else your last field (Goldy's pick Home-B), else the newest. */
-function pickHero(fields: LayoutSummary[]): LayoutSummary | undefined {
+function pickHero(fields: LayoutSummary[], first?: string): LayoutSummary | undefined {
   const last = lastField();
-  return fields.find((f) => f.id === last?.id) ?? [...fields].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  return fields.find((f) => f.id === last?.id) ?? fields.find((f) => f.id === first) ?? [...fields].sort((a, b) => b.updatedAt - a.updatedAt)[0];
 }
 
 /** The field's last 3D view, or the drawn field until it has one. */
@@ -267,10 +271,12 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
   // The default layout leads, an event's field included.
   const defId = useDefaultLayoutId();
   const def = defaultIn([...fields, ...eventFields], defId, TEAM);
-  const hero = def ?? pickHero(fields);
+  const hero = def ?? pickHero(fields, examples?.ids[0]);
   const heroInEvent = !!hero && !fields.some((f) => f.id === hero.id);
   const openHero = (mode: SandboxMode) => hero && onOpen(hero.id, mode);
-  const others = fields.filter((f) => f.id !== hero?.id);
+  const rest = fields.filter((f) => f.id !== hero?.id);
+  const others = rest.filter((f) => !isExample(f.id));
+  const built = examples?.ids.flatMap((id) => rest.filter((f) => f.id === id)) ?? [];
   // A closed tournament's layouts are for fun now, so they're out in the open; the rest stay folded.
   const past = eventFields.filter((f) => f.status === 'closed');
   const current = eventFields.filter((f) => f.status !== 'closed');
@@ -278,6 +284,26 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
     setStarting(false);
     fn();
   };
+
+  const row = (title: string | undefined, list: LayoutSummary[]) => list.length > 0 && (<>
+    <h2 className="fh-head">{title}</h2>
+    <div className="fh-row">
+      {list.map((f) => (
+        <div key={f.id} className="fh-card">
+          <button className="fh-card-pic" onClick={() => onOpen(f.id, 'walk')} aria-label={'Open ' + f.name}>
+            <FieldThumb id={f.id} />
+          </button>
+          <div className="fh-card-head">
+            <span>
+              <b>{f.name}</b>
+              <span className="muted small">{f.count} bunkers</span>
+            </span>
+            <button className="btn ghost" aria-label={'More for ' + f.name} onClick={() => setMenuFor(menuFor === f.id ? null : f.id)}><Ic n="dots" /></button>
+          </div>
+        </div>
+      ))}
+    </div>
+  </>);
 
   return (
     <div className="home sb-shelf fh">
@@ -289,7 +315,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
             <HeroPicture id={hero.id} />
             <span className="fh-hero-text">
               <b>{hero.name}</b>
-              <small>{hero === def ? <><Ic n="starOn" /> Default layout</> : `${hero.count} bunkers · ${savedWhen({ savedAt: hero.updatedAt })}`}</small>
+              <small>{hero === def ? <><Ic n="starOn" /> Default layout</> : `${hero.count} bunkers · ${(isExample(hero.id) && hero.event) || savedWhen({ savedAt: hero.updatedAt })}`}</small>
             </span>
           </button>
           <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}><Ic n="dots" /></button>
@@ -306,25 +332,8 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
         </button>
       )}
 
-      {others.length > 0 && (<>
-      <h2 className="fh-head">Your fields</h2>
-      <div className="fh-row">
-        {others.map((f) => (
-          <div key={f.id} className="fh-card">
-            <button className="fh-card-pic" onClick={() => onOpen(f.id, 'walk')} aria-label={'Open ' + f.name}>
-              <FieldThumb id={f.id} />
-            </button>
-            <div className="fh-card-head">
-              <span>
-                <b>{f.name}</b>
-                <span className="muted small">{f.count} bunkers</span>
-              </span>
-              <button className="btn ghost" aria-label={'More for ' + f.name} onClick={() => setMenuFor(menuFor === f.id ? null : f.id)}><Ic n="dots" /></button>
-            </div>
-          </div>
-        ))}
-      </div>
-      </>)}
+      {row(examples?.title, built)}
+      {row('Your fields', others)}
 
       {menuFor && (() => {
         const inEvent = eventFields.some((x) => x.id === menuFor);
