@@ -903,7 +903,7 @@ function pdown(e){audio();const skip=phase==='replay'||phase==='recap';if(phase=
  const x=e.clientX,y=e.clientY,on=onStick(x,y);if(skip&&!on||$('hud').hidden||paused||e.pointerType==='mouse'&&canLock())return;e.preventDefault();
  const h=stickHome(),busy=S.m||S.lt,top=onTop(x,y),left=top||nearBar(x,y)||(x<W*(tall?.45:.42))===h[0]<W/2;
  if(on?!S.m||S.m.far<10:left&&!busy){if(!on&&top){S.lt={id:e.pointerId,up:true,k:1,on:0,edge:1e9};popMove(S.lt,x,y);return}
-  if(!on&&opt.sideLean){const s=x<h[0]?-1:1;S.hd=s;S.lt={id:e.pointerId,s,h:s,k:1};leanTo(S.lt,x);return}
+  if(!on&&opt.sideLean){const s=x<h[0]?-1:1;S.hd=s;S.lt={id:e.pointerId,s,h:s,k:1,F:btnSpot('bF')};leanTo(S.lt,x);return}
   S.lt=null;S.m={id:e.pointerId,ox:x,oy:y,x,y,t:e.timeStamp,far:0,on:on&&!skip,tr:[[x,y,e.timeStamp]]}}else if(!on&&!(left&&hyp(x-h[0],y-h[1])<stickR*2.6))grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
 /* Hold outside the Run stick's circle, anywhere on the field, to bring your marker up on that side, and let go to put it away. Slide the thumb away from the stick to come out, as far
@@ -911,14 +911,15 @@ const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
    Only sideways counts, so how high you hold your thumb doesn't matter.
    Keep holding and slide across the stick to lean out the other side with your marker still in the same hand, for a quick shot
    that way (Goldy, Dec 30). h is that hand, and s the side you're out on. Let go, and your next lean picks the hand again.
-   SWEEP is how far your thumb goes, in px, from tucked in to all the way out, .025 ft for each (AC's numbers), or as much of it as the screen has room for, but never under 30 px, so a touch by the edge can't throw you out. */
+   SWEEP is how far your thumb goes, in px, from tucked in to all the way out, .025 ft for each (AC's numbers), or as much of it as the screen has room for, but never under 30 px, so a touch by the edge can't throw you out.
+   Toward Shoot, the room ends where your two thumbs would meet (an upright iPhone). F is where Shoot was when you touched down. */
 const STILL=5,SWEEP=128;
 // the iPhone's edges beside the picture count as room, because a finger can keep going there
 const beside=()=>PHONE?clamp(((W>H?Math.max:Math.min)(screen.width,screen.height)-W)/2,0,80):0;
 function leanMove(e){const o=S.lt;if(o.up)return popMove(o,e.clientX,e.clientY);const u=(e.clientX-stickHome()[0])*o.h;o.s=u<0?-o.h:o.h;leanTo(o,e.clientX)}
 // how far out a touch is, measured where the bar, r from the middle, bends past it, and above or below the bar, from the middle
 const LINE=12,nearBar=(x,y)=>{const b=barAt(x<stickHome()[0]?-1:1);return opt.sideLean&&barOut(x,y,b)<b+LINE+8};
-function leanTo(o,x){const q=Math.abs(x-stickHome()[0]),own=o.s===o.h,from=own?o.from??=q:stickR,room=(o.s<0?stickHome()[0]:W-stickHome()[0])+beside()-6-from;
+function leanTo(o,x){const q=Math.abs(x-stickHome()[0]),own=o.s===o.h,from=own?o.from??=q:stickR,F=o.F,meet=F&&Math.abs(F.y-stickHome()[1])<F.h/2+40?(F.x-stickHome()[0])*o.s-46:0,room=Math.min(meet>0?meet:1e9,(o.s<0?stickHome()[0]:W-stickHome()[0])+beside()-6)-from;
  const span=clamp(room,30,SWEEP+STILL),still=Math.min(STILL,span/3);o.k=1+clamp((q-from-still)/(span-still),0,1)}
 // The short line on top is the same touch, turned to go up. A thumb that lands between it and the lines beside it goes to the nearest one, and it does that until it lifts.
 function popMove(o,x,y){const[X,Y]=stickHome(),b=topBar();slid(o,y<Y?barOut(X+Y-y,Y+x-X,b):0,b,Y-4)}

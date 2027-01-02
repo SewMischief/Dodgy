@@ -54,6 +54,10 @@ const check = (ok, m) => {
                 // The stick's own lean bars sit on its rim.
                 for (const q of items.slice(i + 1)) if (!(['Run', 'Lean0'].includes(p.id) && q.id.startsWith('Lean'))) check(gap(p, q) > -1, `${what}: ${p.id} and ${q.id} overlap by ${Math.round(-gap(p, q))}`);
               });
+              // with the other thumb on Shoot, you can slide all the way out toward it before your thumbs touch, 46 px apart (an upright iPhone was too tight)
+              const apart = await page.evaluate(`(()=>{const[x,y]=stickHome(),F=$('bF').getBoundingClientRect(),X=F.x+F.width/2,s=X<x?-1:1,at=x+s*(barAt(s)+4),e=u=>({pointerId:9,clientX:u,clientY:y,timeStamp:1,type:'pointermove',preventDefault(){}});
+                if(Math.abs(F.y+F.height/2-y)>F.height/2+40)return 99;pdown(e(at));let d=0;while(S.lt.k<1.999&&d<200)pmove(e(at+s*++d));pup(e(at));return(X-at)*s-d})()`);
+              check(apart > 45, `${what}: all the way out is ${Math.round(apart)} px from Shoot`);
               if (shots && !tilting && !swap && peek) {
                 await page.evaluate('draw(1/60,1)');
                 await page.screenshot({ path: `${shots}/fit-${w}x${h}-${all ? 'all' : 'few'}.jpg`, type: 'jpeg', quality: 80 });
