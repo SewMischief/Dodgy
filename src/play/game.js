@@ -887,7 +887,7 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!
 // You got hit: you carry on as the closest teammate, and they take your place on the sideline
 function takeOver(e){let m=null,bd=1e9;for(const p of P)if(!p.side&&!p.out){const d=hyp(p.x-e.x,p.y-e.y);if(d<bd){bd=d;m=p}}S.lens=1;S.peek=S.zoom=false;S.lt=null;S.hold=null;if(!m)return e;
  S.from={x:px(e),y:py(e),z:e.ez,yaw:view.yaw,pitch:view.pitch};
- for(const k of new Set([...Object.keys(e),...Object.keys(m)]))if(!['i','ai','stats','side'].includes(k))[e[k],m[k]]=[m[k],e[k]];
+ for(const k of new Set([...Object.keys(e),...Object.keys(m)]))if(!['i','ai','stats','side','gun','full','idle'].includes(k))[e[k],m[k]]=[m[k],e[k]];
  e.safe=2.2;S.fly=1.25;e.ez=tallAt(e,CE);e.pst=null;view.yaw=view.pitch=0;return m}
 
 /* Tilt: turning the device turns your aim by the same amount, on top of your thumb.
