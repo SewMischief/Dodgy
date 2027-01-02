@@ -60,6 +60,7 @@ import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './Mi
 import OppPanel, { type OppLook } from './OppPanel';
 import { freeColor, type Opp } from '../lib/sight';
 import { loadOpps, saveOpps, MAX_OPPS } from '../lib/oppStore';
+import { outOf } from '../lib/startBoxes';
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
 import { paintSight, paintZone } from '../lib/sightPaint';
 import { placedOutline } from '../lib/library';
@@ -104,7 +105,7 @@ interface Props {
   /** Logos on the bunkers: who wears which, the bunker being picked for, and the menu's tile. */
   logos?: { kit: Kit; worn: Record<string, string>; pics: LogoPic[]; picked: string | null; open: () => void };
   /** The round Undo buttons, and Build, Walk, Plan, and Play. */
-  fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay: () => void };
+  fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay?: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
   /** Opened from a slide (Slide-A): start exactly where the slide was taken, then walk freely. */
@@ -273,8 +274,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       s.birdsEye = false;
       if (s.ground) s.pos.set(s.ground.x, 0, s.ground.z);
       else {
-        // The field opened in bird's-eye: come down behind the back line, looking down the field.
-        s.pos.set(-FIELD_LENGTH / 2 - 8, 0, 0);
+        // The field opened in bird's-eye: come down behind the start box, looking down the field.
+        const { x, y } = outOf(layout, 'left', -8);
+        s.pos.copy(toWorld(x, y));
         s.yaw = -Math.PI / 2;
         s.pitch = -0.3;
       }

@@ -43,6 +43,8 @@ export interface Examples {
   title: string;
   /** In the order they're shown. The first is the big one until another field has been opened. */
   ids: string[];
+  /** The 1v1 ones among them, under a heading of their own. */
+  duels: string[];
   has: (id: string) => boolean;
   reset: (id: string) => Promise<void>;
 }
@@ -277,6 +279,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
   const rest = fields.filter((f) => f.id !== hero?.id);
   const others = rest.filter((f) => !isExample(f.id));
   const built = examples?.ids.flatMap((id) => rest.filter((f) => f.id === id)) ?? [];
+  const isDuel = (f: LayoutSummary) => !!examples?.duels.includes(f.id);
   // A closed tournament's layouts are for fun now, so they're out in the open; the rest stay folded.
   const past = eventFields.filter((f) => f.status === 'closed');
   const current = eventFields.filter((f) => f.status !== 'closed');
@@ -332,7 +335,8 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
         </button>
       )}
 
-      {row(examples?.title, built)}
+      {row(examples?.title, built.filter((f) => !isDuel(f)))}
+      {row('1v1 layouts', built.filter(isDuel))}
       {row('Your fields', others)}
 
       {menuFor && (() => {

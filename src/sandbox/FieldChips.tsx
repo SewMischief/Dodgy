@@ -29,7 +29,8 @@ export interface FieldList {
 interface Modes {
   mode: SandboxMode;
   onMode: (m: SandboxMode) => void;
-  onPlay: () => void;
+  /** Unset where Play can't open yet (startBoxes.ts). */
+  onPlay?: () => void;
 }
 let modes: Modes | null = null;
 const modeSubs = new Set<() => void>();
@@ -107,7 +108,7 @@ export function ModeBubbles({ onClose }: { onClose: () => void }) {
   if (!m) return null;
   const mode = (key: SandboxMode, label: string): Bubble => ({ key, icon: MODE_ICON[key], label, on: m.mode === key, go: () => m.mode !== key && m.onMode(key) });
   const list = [mode('make', 'Build'), mode('walk', 'Walk'), mode('plan', 'Plan')];
-  list.push({ key: 'play', icon: <PlayIcon size={20} />, label: 'Play', on: false, go: m.onPlay });
+  if (m.onPlay) list.push({ key: 'play', icon: <PlayIcon size={20} />, label: 'Play', on: false, go: m.onPlay });
   return <Bubbles list={list} onClose={onClose} />;
 }
 

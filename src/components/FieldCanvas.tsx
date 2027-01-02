@@ -20,6 +20,7 @@ import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSp
 import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { colorsOf, DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { startBoxes, type BoxSpot } from '../lib/startBoxes';
 import { clampToField } from '../lib/edit';
 import { makeHold } from '../lib/hold';
 import { byShown } from '../lib/layerShare';
@@ -97,6 +98,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const holdBunker = useCallback((id: string) => propsRef.current.onHoldBunker?.(id), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
   const { layout, library, settings, selected, picking, looking } = props;
+  const boxType = typeById(library, 'startbase')!;
+  const boxes = useMemo(() => startBoxes(layout, boxType.width), [layout.startBoxes, boxType.width]); // eslint-disable-line react-hooks/exhaustive-deps
   const mode = picking ? 'edit' : props.mode;
   const lanes0 = laneLook(settings, layout.site);
   // Same wind, same object, so the marks (memo) don't all redraw on every render.
@@ -369,7 +372,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             <Rect name="bg" x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
             <FieldLines lookId={look.id} turn={turn} />
             {(['left', 'right'] as const).map((side) => (
-              <StartBase key={side} side={side} t={typeById(library, 'startbase')!} />
+              <StartBase key={side} at={boxes[side]} t={boxType} />
             ))}
           </Group>
           <Group {...fieldGroupProps}>
@@ -782,11 +785,10 @@ const FieldLines = memo(function FieldLines({ turn }: { lookId: string; turn: bo
   );
 });
 
-const StartBase = memo(function StartBase({ side, t }: { side: 'left' | 'right'; t: BunkerType }) {
-  // Guess from the rulebook: 2 x 1.2 m, centered on the back line, long side along it, sitting just inside.
-  const x = side === 'left' ? t.width / 2 : FIELD_LENGTH - t.width / 2;
+const StartBase = memo(function StartBase({ at, t }: { at: BoxSpot; t: BunkerType }) {
+  // Guess from the rulebook: 2 x 1.2 m, long side along the back line.
   return (
-    <Group x={x} y={FIELD_WIDTH / 2} rotation={90} listening={false}>
+    <Group x={at.x} y={at.y} rotation={90} listening={false}>
       <Rect x={-t.length / 2} y={-t.width / 2} width={t.length} height={t.width} fill="#f4f4f4" stroke="#222" strokeWidth={0.2} cornerRadius={0.3} />
       <Circle x={0} y={0} radius={0.7} fill="#f2552c" />
     </Group>

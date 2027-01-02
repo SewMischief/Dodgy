@@ -148,6 +148,8 @@ export const STARTUP_STEPS: StartupStep[] = [
     once: 'nxl-2026-layouts',
     run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1')),
   },
+  // The Hormesis 1v1 layout (Goldy, Jan 1, 2027: "add that in too").
+  { label: 'Adding the Hormesis 1v1 layout', once: 'hormesis-1v1-2023', run: async () => (await import('./duelLayouts')).addDuelLayouts() },
   // Closing a tournament keeps its layouts in Fields now (Goldy, Dec 28): the ones closed before come back too.
   { label: 'Bringing back closed tournaments’ layouts', once: 'closed-layouts-out', run: async () => (await import('../archive/store')).closedLayoutsOut() },
   // Goldy's true 2026 NXL layouts, on copies whose bunkers nobody changed. Breakouts and lanes stay at their bunkers. After

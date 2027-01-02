@@ -10,6 +10,7 @@ import { addSlide } from '../slides/store';
 import type { LaneShot, LaneStart } from '../lanes/lanes';
 import { listFields } from '../sandbox/store';
 import type { Taught } from './lessons';
+import { playable } from '../lib/startBoxes';
 import { COLORS, IN_APP, type AfterTeach, type FromGame, type GoTo, type OpenBreakouts, type OurRun, type PlayField, type PlaySetup, type ToGame } from './setup';
 
 // The breakouts page is Dodgy's: Field Day has no breakouts.
@@ -43,7 +44,7 @@ async function otherFields(id: string): Promise<Layout[]> {
   try {
     const { free, inEvents } = await listFields();
     const all = await Promise.all([...free, ...inEvents].filter((f) => f.id !== id).map((f) => loadLayout(f.id)));
-    return all.filter((l) => !!l);
+    return all.filter((l) => !!l).filter(playable);
   } catch {
     return [];
   }

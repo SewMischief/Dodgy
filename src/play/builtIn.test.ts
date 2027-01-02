@@ -4,6 +4,7 @@ import '../../scripts/test-device.mjs';
 import { mirrorHalf } from '../lib/mirror.ts';
 import { NXL_2026_LAYOUTS } from '../lib/nxlLayouts.ts';
 import { trueBunkers } from '../lib/trueLayouts.ts';
+import { playable } from '../lib/startBoxes.ts';
 import { exampleLayouts } from '../field/examples.ts';
 
 const { builtIn, playFields } = await import('./builtIn.ts');
@@ -23,7 +24,7 @@ test('and each is the true layout, not the traced one', () => {
 });
 
 test('Field Day’s own copies aren’t listed a second time, until one is changed', () => {
-  const mine = exampleLayouts().map(({ id, name, bunkers }) => ({ id, name, bunkers }));
+  const mine = exampleLayouts().filter(playable).map(({ id, name, bunkers }) => ({ id, name, bunkers }));
   const names = (l: typeof mine) => playFields(l).map((f) => f.name);
   const all = ['World Cup 2026', 'Lonestar Open 2026', 'Midwest Open 2026', 'Mid-Atlantic Open 2026', 'Tampa Bay 2026', 'World Cup 2026', 'World Cup 2021'];
   assert.deepEqual(names(mine), all);

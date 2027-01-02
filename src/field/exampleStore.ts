@@ -13,6 +13,7 @@ const ORDER = exampleLayouts().map((l) => l.id);
 export const examples: Examples = {
   title: '2026 NXL layouts',
   ids: ORDER,
+  duels: exampleLayouts().filter((l) => l.startBoxes).map((l) => l.id),
   has: (id) => ORDER.includes(id),
   reset: async (id) => {
     const l = exampleLayouts().find((x) => x.id === id);

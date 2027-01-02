@@ -1,6 +1,7 @@
 // The layouts that come with Play. Pure, so it can be tested without the game.
 import { exampleLayouts } from '../field/examples.ts';
 import { worldCupLayout } from '../lib/seed.ts';
+import { playable } from '../lib/startBoxes.ts';
 import { untouched } from '../lib/trueLayouts.ts';
 import type { PlacedBunker } from '../lib/types';
 import type { PlayField } from './setup';
@@ -11,7 +12,7 @@ import type { PlayField } from './setup';
  */
 export function builtIn(): PlayField[] {
   const f = (name: string, bunkers: PlacedBunker[]) => ({ id: name, name, bunkers });
-  return [...exampleLayouts().map((l) => f(l.name.replace(' Open', ''), l.bunkers)), f('World Cup 2021', worldCupLayout().bunkers)];
+  return [...exampleLayouts().filter(playable).map((l) => f(l.name.replace(' Open', ''), l.bunkers)), f('World Cup 2021', worldCupLayout().bunkers)];
 }
 
 /**

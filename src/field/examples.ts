@@ -4,6 +4,7 @@
 // Pure data, so it can be tested; saving is in exampleStore.ts.
 import type { Layout, PlacedBunker } from '../lib/types.ts';
 import { mirrorHalf } from '../lib/mirror.ts';
+import { hormesis2023 } from '../lib/duelLayouts.ts';
 import { NXL_2026_LAYOUTS } from '../lib/nxlLayouts.ts';
 import { trueBunkers } from '../lib/trueLayouts.ts';
 import worldCup2026 from './examples/world-cup-2026.json' with { type: 'json' };
@@ -23,8 +24,11 @@ const EXAMPLES = [
   })),
 ];
 
-export const exampleLayouts = (): Layout[] =>
-  EXAMPLES.map(({ at, bunkers, event, ...e }) => ({ ...e, createdAt: at, updatedAt: at, bunkers: bunkers.map((b) => ({ ...b })), zones: [], event: { ...event } }));
+export const exampleLayouts = (): Layout[] => [
+  ...EXAMPLES.map(({ at, bunkers, event, ...e }) => ({ ...e, createdAt: at, updatedAt: at, bunkers: bunkers.map((b) => ({ ...b })), zones: [], event: { ...event } })),
+  // The 1v1 one, after the tournaments (Goldy, Jan 1).
+  hormesis2023(),
+];
 
 /** What to do with the copy on this device: only one nobody changed is ever replaced. */
 export function needsExample(mine: Pick<Layout, 'createdAt' | 'updatedAt'> | undefined, fresh: Pick<Layout, 'createdAt'>): boolean {

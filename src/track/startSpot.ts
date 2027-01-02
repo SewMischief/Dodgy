@@ -1,10 +1,11 @@
-import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types.ts';
+import { outOf } from '../lib/startBoxes.ts';
+import type { Layout } from '../lib/types.ts';
 import type { Side } from './types';
 
 /** Spots in the start box for each player, before anything is logged. */
-export function startSpot(side: Side, slot: number, count = 5): [number, number] {
-  const x = side === 'left' ? 3.2 : FIELD_LENGTH - 3.2;
+export function startSpot(side: Side, slot: number, count = 5, layout?: Pick<Layout, 'startBoxes'>): [number, number] {
+  const { x, y: mid } = outOf(layout, side, 3.2);
   const spread = 7;
-  const y = FIELD_WIDTH / 2 + (slot - (count - 1) / 2) * spread;
+  const y = mid + (slot - (count - 1) / 2) * spread;
   return [x, y];
 }

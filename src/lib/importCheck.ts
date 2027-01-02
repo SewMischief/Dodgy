@@ -7,6 +7,7 @@ import { DEFAULT_LIBRARY, migrateBunkers } from './library';
 import { cleanHand } from './marks';
 import { cleanAbout } from '../notes/about';
 import { cleanSite } from '../weather/site';
+import { cleanStartBoxes } from './startBoxes';
 import { cleanNameAt } from './nameLabels';
 import { PUB_MAX } from './publicNames';
 
@@ -167,6 +168,9 @@ export function cleanLayout<T>(v: T): T | undefined {
   const site = cleanSite(v.site);
   if (site) l.site = site;
   else delete l.site;
+  const boxes = cleanStartBoxes(v.startBoxes);
+  if (boxes) l.startBoxes = boxes;
+  else delete l.startBoxes;
   return l as T;
 }
 

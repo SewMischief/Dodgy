@@ -5,6 +5,7 @@ import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
+import { startBoxes } from '../lib/startBoxes';
 import { twoLines } from '../lib/publicNames';
 import type { NameTag } from './myNames';
 import { colorsOf, footprint, palette, typeById } from '../lib/library';
@@ -121,7 +122,7 @@ const FieldBase = memo(function FieldBase({ w, h, ox, oy, scale, turn }: { w: nu
 const FieldBunkers = memo(function FieldBunkers({ ox, oy, scale, turn, layout, library }: { ox: number; oy: number; scale: number; turn?: boolean; layout?: Layout | null; library: BunkerType[]; paint: string }) {
   return (
     <Group x={ox} y={oy} scaleX={scale} scaleY={scale} rotation={turn ? -90 : 0}>
-      <StartBases library={library} />
+      <StartBases library={library} layout={layout} />
       {layout?.zones.map((z) => (
         <Line key={z.id} points={z.points} closed tension={0.45} fill={z.color + '22'} stroke={z.color + '70'} strokeWidth={0.3} dash={ZONE_DASH} />
       ))}
@@ -159,14 +160,14 @@ function Grid() {
   );
 }
 
-function StartBases({ library }: { library: BunkerType[] }) {
+function StartBases({ library, layout }: { library: BunkerType[]; layout?: Layout | null }) {
   const t = typeById(library, 'startbase');
   const len = t?.length ?? 6.6;
   const wid = t?.width ?? 3.9;
   return (
     <>
-      {[wid / 2, FIELD_LENGTH - wid / 2].map((x) => (
-        <Group key={x} x={x} y={FIELD_WIDTH / 2} rotation={90}>
+      {Object.values(startBoxes(layout, wid)).map(({ x, y }) => (
+        <Group key={x} x={x} y={y} rotation={90}>
           <Rect x={-len / 2} y={-wid / 2} width={len} height={wid} fill="#f4f4f4" stroke="#222" strokeWidth={0.2} cornerRadius={0.3} />
         </Group>
       ))}

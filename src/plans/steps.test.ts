@@ -63,3 +63,18 @@ test('only a file with the new steps is refused by an older Dodgy', () => {
   assert.equal(made([{ slots: [drawn.slots[1]] }]).data, 1);
   assert.equal(made().data, 1);
 });
+
+test('a layout’s own start boxes go along with a plan, a code, and a file', async () => {
+  const { hormesis2023 } = await import('../lib/duelLayouts.ts');
+  const { codeToLayout, layoutToCode } = await import('../lib/share.ts');
+  const { cleanLayout } = await import('../lib/importCheck.ts');
+  const l = hormesis2023();
+  const plan = fields.open(JSON.parse(JSON.stringify(fields.pack({ ...empty, bunkers: l.bunkers, startBoxes: l.startBoxes, breakouts: [] })))) as Content;
+  await fields.write('duel', 'Duel', plan);
+  assert.deepEqual(((await fields.read('duel'))!.content as Content).startBoxes, l.startBoxes);
+  assert.deepEqual(codeToLayout(layoutToCode(l)).startBoxes, l.startBoxes);
+  assert.deepEqual(cleanLayout(l)!.startBoxes, l.startBoxes);
+  // Any other layout has nothing new in it.
+  assert.ok(!('startBoxes' in codeToLayout(layoutToCode({ ...l, startBoxes: undefined }))));
+  assert.ok(!('startBoxes' in cleanLayout({ ...l, startBoxes: { left: 1 } })!));
+});
