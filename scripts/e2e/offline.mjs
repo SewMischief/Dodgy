@@ -78,7 +78,7 @@ await page.waitForTimeout(1200);
 await page.locator('.dm-btn:visible').first().click();
 await page.locator('.dm-bubble:visible', { hasText: 'Play' }).click();
 const game = await gameIn(page);
-await game.locator('#play').click();
+await game.locator('#play').tap();
 await game.locator('#bF').waitFor();
 await page.waitForTimeout(1500);
 check(!errors.length, `Play opens offline${errors.length ? ': ' + [...new Set(errors)].join(', ') : ''}`);
