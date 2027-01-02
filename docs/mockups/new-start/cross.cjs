@@ -1,0 +1,4 @@
+const { launch } = require('../../../scripts/e2e/play/open.cjs');
+(async()=>{const b=await launch();const page=await b.page({viewport:{width:640,height:360},hasTouch:true});
+await page.addInitScript(()=>{const r=requestAnimationFrame;let k=0;window.requestAnimationFrame=f=>k++<1?r(f):0});
+await page.open();console.log(await page.evaluate(`(()=>{let hit=0,pairs=0;toMenu();loadLayout(0);opt.size=5;opt.mode='match';const N=60;for(let g=0;g<N;g++){startMatch();while(phase!=='live')tick(1/60);const s=new Set();for(let i=0;i<90&&phase==='live';i++){for(const q of P)q.safe=9;tick(1/60);if(i<15)continue;const q=P.filter(p=>!p.side&&p.ai);for(let a=0;a<q.length;a++)for(let c=a+1;c<q.length;c++)if(hyp(q[a].x-q[c].x,q[a].y-q[c].y)<1)s.add(a+'-'+c)}pairs+=s.size;if(s.size)hit++}return hit+' of '+N+' breaks have bots within 1 ft of each other, '+pairs+' pairs'})()`));await b.close()})();
