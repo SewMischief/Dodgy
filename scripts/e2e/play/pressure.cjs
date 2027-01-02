@@ -28,4 +28,13 @@ try{for(let k=0;k<6;k++){loadLayout(k);for(const y of[16,45,75,104])for(let r=0;
  const f=(a,b)=>+(a/Math.max(1,b)).toFixed(2);const o={'break hit':f(brk.hit,brk.n),'break balls/s at you':f(brk.balls,brk.sec),'move up hit':f(run.hit,run.n),moves:run.n,'move balls/s':f(run.balls,run.sec),'move seen':f(run.seen,run.sec),'bunker balls/s':f(camp.balls,camp.sec),'bunker quiet secs':f(camp.quiet,camp.secs),'hits a minute at bunker':f(camp.hit*60,camp.sec),'opp shots/min first 6s':Math.round(team.shots5/team.up5*3600),'opp shots/min':Math.round(team.shots/team.up*3600)};
  if(${div === 4 && SET === '{}'}&&[o['opp shots/min first 6s'],o['opp shots/min'],o['bunker balls/s'],o['move balls/s']].some((v,i)=>v<${JSON.stringify(LEAST[SIZE])}[i]))throw Error('not enough paint: '+JSON.stringify(o));return o}
 finally{human=oldH;hit=oldHit;Math.random=oldR;Object.assign(DIVS[${div}],was);Object.assign(opt,{recap:true,size:5,race:6,sound:true});toMenu()}})()`;
-module.exports = [1, 3, 5].filter((n) => +(process.env.SIZE ?? n) === n).map((n) => ['_' + n + ' on ' + n, F(+(process.env.LEVEL ?? 4), n)]);
+// The extra paint is for Match and Practice. With 1v1 or 3v3 left picked there, the Breakout drill's five opps on Pro shoot as they did: about 180 a minute each, and 300 when it got in.
+const DRILL = (SIZE) => `(()=>{const oldR=Math.random,oldH=human;let s=7;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const was={mode:opt.mode,dk:opt.dk,bopp:opt.bopp,size:opt.size,div:opt.div,recap:opt.recap,race:opt.race,sound:opt.sound,otype:opt.otype,marker:opt.marker};let shots=0,up=0,runs=0;
+try{toMenu();Object.assign(opt,{mode:'drill',dk:'break',bopp:true,size:${SIZE},div:4,recap:false,race:0,sound:false,otype:0,marker:'electro'});
+ for(let k=0;k<6;k++){loadLayout(k);for(const y of[16,45,75,104])for(let r=0;r<3;r++){startMatch();for(let i=0;i<1200&&phase!=='live';i++)tick(1/60);const me=P[0],seen=new WeakSet();runs++;
+  human=p=>{const d=hyp(36-p.x,y-p.y)||1;view.yaw=0;return{mx:(36-p.x)/d,my:(y-p.y)/d,aim:null,fire:false,duck:true,lean:0,far:1}};
+  for(let i=0;i<150&&phase==='live';i++){me.hop=200;tick(1/60);for(const q of P)if(q.side&&!q.out)up++;for(const z of balls)if(z.s&&!seen.has(z)){seen.add(z);shots++}}human=oldH}}
+ const each=Math.round(shots/up*3600),o={runs,opps:P.length-1,'opp shots/min':each};if(!(each>60&&each<230))throw Error('the drill changed: '+JSON.stringify(o));return o}
+finally{human=oldH;Math.random=oldR;toMenu();Object.assign(opt,was)}})()`;
+module.exports = [1, 3, 5].filter((n) => +(process.env.SIZE ?? n) === n).map((n) => ['_' + n + ' on ' + n, F(+(process.env.LEVEL ?? 4), n)]).concat(process.env.SIZE || process.env.LEVEL ? [] : [1, 3].map((n) => ['_Breakout drill with ' + n + 'v' + n + ' left picked', DRILL(n)]));
