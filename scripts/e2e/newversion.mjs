@@ -132,7 +132,7 @@ for (const [app, dir] of APPS) {
   await page.locator('.dm-btn:visible').first().click();
   await page.locator('.dm-bubble:visible', { hasText: 'Play' }).click();
   const game = await gameIn(page);
-  await game.locator('#play').click();
+  await game.locator('#play').tap();
   await game.locator('#bF').waitFor();
   await putAway(page);
   check((await loads()) === before && (await game.locator('#bF').isVisible()), `${app}: a match is still there after a look at another app`);
