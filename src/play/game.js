@@ -333,10 +333,11 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  else if((c.reload||(p.hop<=0&&c.fire))&&p.pods>0&&p.hop<M.hop-10){p.rl=1.7;sfx('pod',p.x)}
  if(c.fire&&!c.dry&&p.cd<=0&&p.sw<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&!(c.tip&&p.pop>=0&&p.pop<p.st)&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(p.ai.on1||(T*.9+p.i*.37)%1<((p.ai.runOf||p.ai.lane)&&p.ai.runRate||p.ai.rate||1)):Math.abs(p.ez-tallAt(p,CE,p.st,p.liftTo)+LAID*laid(p))<.35))shoot(p,c)}
 /* Which way the computer's players turn. On the move it builds up and eases off, and with nobody to aim at for a moment they keep facing the way they were, so they don't twitch
-   (Goldy, per AC, Jan 1: "if you can make their running routes a bit smoother and less jerky, that'd be cool too"). At a bunker they turn as fast as ever. */
+   (Goldy, per AC, Jan 1: "if you can make their running routes a bit smoother and less jerky, that'd be cool too"). At a bunker they turn to shoot as fast as ever, on a small step too: slower there,
+   Pro won 54% of one on ones instead of 58%. */
 const TURN={top:7,build:60,hang:.4};
 function turnTo(p,aim,sp,dt){const go=sp>4;if(aim!=null)p.hang=TURN.hang;else if(!go||(p.hang=(p.hang||0)-dt)>0||p.dive>0)return;
- const d=adiff(aim??Math.atan2(p.vy,p.vx),p.a);if(!go){p.av=0;p.a+=clamp(d,-16*dt,16*dt);return}
+ const d=adiff(aim??Math.atan2(p.vy,p.vx),p.a);if(!go||aim!=null&&p.ai.state==='cover'){p.av=0;p.a+=clamp(d,-16*dt,16*dt);return}
  const v=p.av||0;p.av=v+clamp(clamp(d*9,-TURN.top,TURN.top)-v,-TURN.build*dt,TURN.build*dt);p.a+=Math.abs(p.av*dt)>Math.abs(d)&&p.av*d>0?d:p.av*dt}
 function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;if(!p.ai)pad.due.shift();
  // opponents and teammates allow for drop, and for some of their own running
