@@ -85,7 +85,7 @@ async function check({ app, key, url, slide }, device) {
   await page.getByText(slide + ' 1 added').waitFor();
   await page.waitForTimeout(100);
   const [said, card] = await Promise.all(['.editor > .toast', '.fc-slides'].map((q) => page.locator(q).boundingBox()));
-  ok(said.y + said.height < card.y || said.y > card.y + card.height || said.x + said.width < card.x || said.x > card.x + card.width, `${name}: “${slide} 1 added” isn't on the tray`);
+  ok(said.y + said.height <= card.y || said.y >= card.y + card.height || said.x + said.width <= card.x || said.x >= card.x + card.width, `${name}: “${slide} 1 added” isn't on the tray`);
   await shut();
   /** The tray as it starts, and opened or folded. */
   const tray = async (where) => {
