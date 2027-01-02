@@ -60,6 +60,7 @@ node scripts/e2e/homescreen.mjs                       # the Home Screen app: top
 node scripts/e2e/bubbles.mjs                          # the buttons beside the logo never sit on a page's tabs or header, on 19 pages
 node scripts/e2e/fieldscroll.mjs                      # Fields scrolls to its end by finger, in Field Day (build:field first) and Dodgy
 node scripts/e2e/fieldhome.mjs                        # Field Day's home (build:field first): whole names, the Guide's first step, Start over, and nothing to hold a bunker for
+node scripts/e2e/duel.mjs                             # the 1v1 layout in both apps (both builds first): start boxes moved in, a breakout from its box, Play opens on it, and a normal layout unchanged
 node scripts/e2e/slides.mjs [--app=field|dodgy]       # nothing covers the field on its slide, and the slide tray covers no button, in Field Day (build:field first) and Dodgy
 node scripts/e2e/friendsplan.mjs                      # a plan someone sends opens with everything on it, in Field Day (build:field first) and Dodgy; slides and pictures from Build
 node scripts/e2e/newversion.mjs                       # a new version waits for a match, a scouted game, or slides not sent yet, and a first visit opens everything

@@ -1,5 +1,6 @@
 import type { Layout, LayoutNote, Mark } from './types';
 import { cameIn, cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
+import { cleanStartBoxes } from './startBoxes';
 import type { Breakout } from '../track/types';
 import { newId } from './store';
 import { checkMade, made } from './version';
@@ -16,7 +17,7 @@ const breakoutFile = SOLO ? null : () => import('../track/breakoutFile');
 
 function payload(l: Layout, breakouts: Breakout[] = []) {
   const { event, notes, marks } = toShare(l);
-  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks, notes: SOLO ? [] : notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
+  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, ...(l.startBoxes && { startBoxes: l.startBoxes }), zones: l.zones, marks, notes: SOLO ? [] : notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
 }
 
 /** `breakouts` are our saved ones on this layout (src/track/ours.ts). */
@@ -50,6 +51,7 @@ export async function addSentBreakouts(id: string, text: string): Promise<void> 
 export function codeToLayout(text: string): Layout {
   const data = read(text);
   const now = Date.now();
+  const startBoxes = cleanStartBoxes(data.startBoxes);
   // Everything from the file is checked first (src/lib/importCheck.ts), so a broken file can't crash a screen.
   return {
     id: newId(),
@@ -57,6 +59,7 @@ export function codeToLayout(text: string): Layout {
     createdAt: now,
     updatedAt: now,
     bunkers: cleanBunkers(data.bunkers),
+    ...(startBoxes && { startBoxes }),
     zones: cleanZones(data.zones),
     marks: cameIn(cleanMarks(data.marks)),
     notes: cleanNotes(!SOLO && Array.isArray(data.notes) ? (data.notes as unknown[]).filter((n) => !!n && (n as LayoutNote).team === true) : []),

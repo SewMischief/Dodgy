@@ -7,6 +7,7 @@
 // Dorito numbers count the baby Dorito too, but a plain "Dorito" is still the big one (Goldy, Dec 29).
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { outOf } from '../lib/startBoxes';
 import { displayName, typeById } from '../lib/library';
 import type { Mine } from './myNames';
 import type { VoicePlace } from './voice';
@@ -163,9 +164,10 @@ export function spokenPlaces(layout: Layout | null | undefined, library: BunkerT
   }
   // "The 50 brick" also works for bunkers on the 50 that already had a name there.
   for (const p of out.filter((q) => q.side === 'mid' && !q.as && q.name.endsWith(' 50'))) out.push({ ...p, name: '50 ' + p.base, as: p.name });
-  for (const [side, start] of [['left', 0], ['right', FIELD_LENGTH]] as const) {
+  for (const side of ['left', 'right'] as const) {
+    const { x: start, y: mid } = outOf(layout, side, 0);
     const [b] = layout.bunkers
-      .filter((q) => Math.abs(q.x - start) > 5 && Math.abs(q.x - start) < 20 && Math.abs(q.y - FIELD_WIDTH / 2) < 10 && typeById(library, q.typeId)?.shape !== 'startbase')
+      .filter((q) => Math.abs(q.x - start) > 5 && Math.abs(q.x - start) < 20 && Math.abs(q.y - mid) < 10 && typeById(library, q.typeId)?.shape !== 'startbase')
       .sort((p, q) => Math.abs(p.x - start) - Math.abs(q.x - start));
     if (b) out.push(...HOME.map((name) => ({ name, base: name, side, x: b.x, y: b.y, as: 'home' })));
   }

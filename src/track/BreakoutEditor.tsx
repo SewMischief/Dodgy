@@ -13,6 +13,7 @@ import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import { NOT_SAVED } from '../lib/notSaved';
 import { useUnsaved } from './unsaved';
+import { startSpot } from './startSpot';
 import { type Played, asOneRun, lastBeat, looking, moveOf, onTheirOwn, poseAt, spotAfter, standFor, stepAt, timeline, withMove } from './breakoutPlay';
 import { type Dot, FAN, type MarkKind, type Move, type Pt, DIVE, delayAt, dotsOf, firstTarget, lengthOf, putDelay, putMark, shotFrom, spot } from './runs';
 import { Ball, EDITING, Fan, MarkedRun, PAINT, PICKED, RUN, RunLine, SHOT, ShootingFrom, LookLine } from './RunMarks';
@@ -72,8 +73,8 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
   useEffect(() => {
-    void loadLayout(layoutId).then((l) => setLayout(l ?? null));
-    void loadBreakouts(layoutId).then((all) => {
+    void Promise.all([loadLayout(layoutId), loadBreakouts(layoutId)]).then(([l, all]) => {
+      setLayout(l ?? null);
       const it = all.find((x) => x.id === id);
       const p: Played | null = it ? (isPlanBreakout(it) ? asOneRun(it) : it) : null;
       if (p) {
@@ -82,7 +83,8 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
         setAt(next);
         setCount(next);
       }
-      setB(p);
+      // Everyone starts at this layout's own start box. Only for the screen: keep() leaves it out.
+      setB(p && l?.startBoxes ? { ...p, starts: p.slots.map((_, i) => startSpot('left', i, 5, l)) } : p);
     });
   }, [layoutId, id]);
 
@@ -120,10 +122,11 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const keep = (n: Played) => {
     setB(n);
+    const { starts: _s, ...toKeep } = n;
     // One at a time, so the last one's answer is the newest.
     saving.current = saving.current
       .then(() => loadBreakouts(layoutId))
-      .then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))))
+      .then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? toKeep : x))))
       .then(() => setFull(false), () => setFull(true));
   };
   const save = (next: Played, where?: Pick<Past, 'at' | 'count' | 'edit'>) => {

@@ -7,6 +7,7 @@ import { DEFAULT_LIBRARY, migrateBunkers } from './library';
 import { cleanHand } from './marks';
 import { cleanAbout } from '../notes/about';
 import { cleanSite } from '../weather/site';
+import { cleanStartBoxes } from './startBoxes';
 import { cleanNameAt } from './nameLabels';
 import { PUB_MAX } from './publicNames';
 
@@ -167,6 +168,9 @@ export function cleanLayout<T>(v: T): T | undefined {
   const site = cleanSite(v.site);
   if (site) l.site = site;
   else delete l.site;
+  const boxes = cleanStartBoxes(v.startBoxes);
+  if (boxes) l.startBoxes = boxes;
+  else delete l.startBoxes;
   return l as T;
 }
 
@@ -215,6 +219,7 @@ export function cleanMatch(v: unknown): Match | undefined {
   const whole = v.points.every((p) => isObj(p) && ['lineupA', 'lineupB', 'events', 'beats'].every((k) => Array.isArray(p[k])) && (p.events as unknown[]).every(isObj) && (p.steps === undefined || (isObj(p.steps) && Object.values(p.steps).every(Array.isArray))));
   if (!whole) return undefined;
   const m: Record<string, unknown> = { ...v };
+  m.points = (v.points as Record<string, unknown>[]).map((p) => ('startBoxes' in p ? { ...p, startBoxes: cleanStartBoxes(p.startBoxes) } : p));
   if (v.fixes !== undefined) m.fixes = cleanFixes(v.fixes);
   if (v.picks !== undefined) m.picks = Object.fromEntries(Object.entries(isObj(v.picks) ? v.picks : {}).filter(([, x]) => typeof x === 'string'));
   if (v.same !== undefined) m.same = Object.fromEntries(Object.entries(isObj(v.same) ? v.same : {}).filter(([, x]) => isObj(x) && typeof x.yes === 'boolean' && num(x.at, 1e13)));

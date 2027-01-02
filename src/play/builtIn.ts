@@ -7,11 +7,12 @@ import type { PlayField } from './setup';
 
 /**
  * Field Day's 2026 NXL layouts, so Goldy's true ones (src/lib/trueLayouts.ts) are here too, and World Cup 2021. Their names
- * are their ids, which is what plays saved before the move use, so "Open" stays out of them.
+ * are their ids, which is what plays saved before the move use, so "Open" stays out of them. A 1v1 one came later, so it keeps
+ * the id it has as a field, and isn't listed a second time beside your own.
  */
 export function builtIn(): PlayField[] {
   const f = (name: string, bunkers: PlacedBunker[]) => ({ id: name, name, bunkers });
-  return [...exampleLayouts().map((l) => f(l.name.replace(' Open', ''), l.bunkers)), f('World Cup 2021', worldCupLayout().bunkers)];
+  return [...exampleLayouts().map((l) => l.startBoxes ? { id: l.id, name: l.name, bunkers: l.bunkers, startBoxes: l.startBoxes } : f(l.name.replace(' Open', ''), l.bunkers)), f('World Cup 2021', worldCupLayout().bunkers)];
 }
 
 /**

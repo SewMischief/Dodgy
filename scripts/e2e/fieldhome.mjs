@@ -53,7 +53,7 @@ const open = async (device) => {
   };
 };
 
-const ALL = ['World Cup 2026', 'Lonestar Open 2026', 'European Championships 2026', 'Midwest Open 2026', 'Mid-Atlantic Open 2026', 'Tampa Bay 2026'];
+const ALL = ['World Cup 2026', 'Lonestar Open 2026', 'European Championships 2026', 'Midwest Open 2026', 'Mid-Atlantic Open 2026', 'Tampa Bay 2026', 'Hormesis 1v1 2023'];
 
 /** Every layout is a tap or two away, and the five buttons open the one that's picked. */
 async function layouts(device) {
@@ -77,13 +77,13 @@ async function layouts(device) {
   const names = phone
     ? (await page.locator('.field-switch').click(), await page.locator('.field-list > div b').allInnerTexts())
     : await page.locator('.field-strip [aria-label]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')));
-  say(names.join() === ALL.join(), `all six are there (${names.join(' | ')})`);
+  say(names.join() === ALL.join(), `all seven are there, the 1v1 one last (${names.join(' | ')})`);
   if (phone) await page.locator('.sheet .btn[aria-label="Close"]').click();
   await pick(ALL[5]);
   say((await now()) === ALL[5], `a tap puts ${await now()} up top`);
   await layoutOption(page, 'Duplicate');
   await page.locator('.fm-sheet').waitFor({ state: 'detached' });
-  await page.locator('.field-strip button').nth(7).waitFor({ state: 'attached' });
+  await page.locator('.field-strip button').nth(8).waitFor({ state: 'attached' });
   say((await page.locator('.field-strip button').first().getAttribute('aria-label')) === ALL[5] + ' (copy)', 'yours come first');
   const last = page.locator('.field-strip .field-new');
   if (!phone) {

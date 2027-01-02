@@ -60,6 +60,7 @@ import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './Mi
 import OppPanel, { type OppLook } from './OppPanel';
 import { freeColor, type Opp } from '../lib/sight';
 import { loadOpps, saveOpps, MAX_OPPS } from '../lib/oppStore';
+import { outOf } from '../lib/startBoxes';
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
 import { paintSight, paintZone } from '../lib/sightPaint';
 import { placedOutline } from '../lib/library';
@@ -273,8 +274,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       s.birdsEye = false;
       if (s.ground) s.pos.set(s.ground.x, 0, s.ground.z);
       else {
-        // The field opened in bird's-eye: come down behind the back line, looking down the field.
-        s.pos.set(-FIELD_LENGTH / 2 - 8, 0, 0);
+        // The field opened in bird's-eye: come down behind the start box, looking down the field.
+        const { x, y } = outOf(layout, 'left', -8);
+        s.pos.copy(toWorld(x, y));
         s.yaw = -Math.PI / 2;
         s.pitch = -0.3;
       }

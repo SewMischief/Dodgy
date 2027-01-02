@@ -3,6 +3,7 @@
 import { cleanBunkers, cleanMarks, cleanNotes, cleanZones } from '../lib/importCheck';
 import { plainMarks } from '../lib/marks';
 import { creditMarks } from '../lib/layerShare';
+import { cleanStartBoxes } from '../lib/startBoxes';
 import { deleteLayout, loadLayout, loadSettings, newId, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { checkMade, made } from '../lib/version';
@@ -23,6 +24,7 @@ export const fields: Fields = {
     me = (await loadSettings().catch(() => null))?.myName?.trim() ?? '';
     const content: Content = {
       bunkers: l.bunkers,
+      ...(l.startBoxes && { startBoxes: l.startBoxes }),
       zones: l.zones,
       marks: plainMarks(l.marks),
       notes: (l.notes ?? []).filter((n) => n.team),
@@ -51,8 +53,10 @@ export const fields: Fields = {
   open(data) {
     if (!isObj(data) || !Array.isArray(data.bunkers)) throw new Error('It isn’t a Dodgy plan.');
     checkMade(data);
+    const startBoxes = cleanStartBoxes(data.startBoxes);
     return {
       bunkers: cleanBunkers(data.bunkers),
+      ...(startBoxes && { startBoxes }),
       zones: cleanZones(data.zones),
       marks: cleanMarks(data.marks),
       notes: cleanNotes(data.notes),

@@ -152,7 +152,7 @@ function stepOf(evs: TrackEvent[], beat: number, start: Pt, withShots: boolean):
 /** The point as Breakouts draws one: a slot for everyone on the field, each with their own steps. */
 export function playedOf(p: Own, withShots = true): Played {
   const men = onField(p);
-  const starts = men.map(({ team }, i) => (team === 'A' ? startSpot(p.sideA, i, p.lineupA.length) : startSpot(sideOf(p, 'B'), i - p.lineupA.length, p.lineupB.length)));
+  const starts = men.map(({ team }, i) => (team === 'A' ? startSpot(p.sideA, i, p.lineupA.length, p) : startSpot(sideOf(p, 'B'), i - p.lineupA.length, p.lineupB.length, p)));
   const slots = men.map((w, i) => {
     const by = new Map<number, TrackEvent[]>();
     for (const e of p.events) if (mine(w)(e)) by.set(e.beat, [...(by.get(e.beat) ?? []), e]);

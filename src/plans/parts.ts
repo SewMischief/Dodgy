@@ -2,12 +2,14 @@
 // bunkers always go.
 import type { LayoutNote, Mark, PlacedBunker, Zone } from '../lib/types';
 import { listText } from '../lib/names.ts';
+import type { StartBoxes } from '../lib/startBoxes';
 import { codesOn, dropCoded } from '../lib/publicNames.ts';
 import { routeOf } from '../track/breakoutPlay.ts';
 import type { SentBreakout } from '../track/breakoutFile';
 
 export interface Content {
   bunkers: PlacedBunker[];
+  startBoxes?: StartBoxes;
   zones: Zone[];
   marks: Mark[];
   notes: LayoutNote[];

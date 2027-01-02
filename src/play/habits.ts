@@ -76,8 +76,8 @@ export class Watch {
   }
 }
 
-/** What's known from these points, the newest last. `sharp`, 0 to 1, is how well a level picks it up. Nothing until there's something to go on. */
-export function learn(points: readonly Played[], sharp = 1): Habit | null {
+/** What's known from these points, the newest last. `sharp`, 0 to 1, is how well a level picks it up, and `box` is where you start. Nothing until there's something to go on. */
+export function learn(points: readonly Played[], sharp = 1, box: readonly [number, number] = [4, 60]): Habit | null {
   const n = points.length;
   if (!n || !(sharp > 0)) return null;
   const age = points.map((_, i) => FADE ** (n - 1 - i)), w = points.map((p, i) => age[i] * (p.won ? WON : 1));
@@ -94,7 +94,7 @@ export function learn(points: readonly Played[], sharp = 1): Habit | null {
     return out;
   };
   // every run starts at the same box, so what's right by it says nothing, and you're past it before any paint gets there
-  const cross = busy((p) => p.run, (x, y) => sq(x - 4, y - 60) > (Math.abs(y - 60) > 8 ? 14 * 14 : 24 * 24));
+  const cross = busy((p) => p.run, (x, y) => sq(x - box[0], y - box[1]) > (Math.abs(y - box[1]) > 8 ? 14 * 14 : 24 * 24));
   const seen = new Map<string, Spot & { lean: number }>();
   for (const p of points)
     for (const [x, y] of p.at) {

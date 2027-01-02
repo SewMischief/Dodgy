@@ -165,6 +165,8 @@ export interface Layout {
   savedAt?: number;
   bunkers: PlacedBunker[];
   zones: Zone[];
+  /** Where the start boxes stand, when that isn't the ends of the field (a 1v1 layout). Ask startBoxes() in startBoxes.ts, not this. */
+  startBoxes?: { left: { x: number; y: number }; right: { x: number; y: number } };
   /** Field walk layers: bounce shots, shooting lanes and breakouts. */
   marks?: Mark[];
   event?: EventInfo;

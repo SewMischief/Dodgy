@@ -1,6 +1,7 @@
 import { teach, type Taught } from '../play/lessons.ts';
 import type { Layout } from '../lib/types';
 import { loadLayout } from '../lib/store.ts';
+import { outOf } from '../lib/startBoxes.ts';
 import { asOneRun, type Played, spotAfter } from './breakoutPlay.ts';
 import { isUprising, breakoutTeam } from './logic.ts';
 import { feet, type Pt, type Shot } from './runs.ts';
@@ -32,14 +33,14 @@ function along(via: number[], [x, y]: Pt): { at: number; off: number } {
  * Plan's breakout as Play runs it. Plan's lanes are lines of their own, so each one goes to the runner whose route it starts
  * on. One that starts by the box and on nobody's route is someone who stays there and shoots.
  */
-function fromPlan(b: Breakout, lanes: number[][]): Played {
+function fromPlan(b: Breakout, lanes: number[][], /** How far out still counts as by the box. */ nearBox: number): Played {
   const p = asOneRun(b);
   for (const [x, y, tx, ty] of lanes) {
     const near = p.slots
       .map((s) => ({ s: s.steps[0], ...(s.steps[0]?.via ? along(s.steps[0].via, [x, y]) : { at: 0, off: Math.hypot((s.steps[0]?.x ?? 999) - x, (s.steps[0]?.y ?? 0) - y) }) }))
       .sort((q, r) => q.off - r.off)[0];
     const shot = (at: number): Shot => ({ a: at, b: at, tx, ty, still: true });
-    if (near.off > 4 && x < 14 && p.slots.length < 5) p.slots.push({ label: `Shooter ${p.slots.length + 1}`, steps: [{ beat: 1, x, y, via: [x, y], shots: [shot(0)] }] });
+    if (near.off > 4 && x < nearBox && p.slots.length < 5) p.slots.push({ label: `Shooter ${p.slots.length + 1}`, steps: [{ beat: 1, x, y, via: [x, y], shots: [shot(0)] }] });
     else if (near.off <= 8) near.s.shots = [...(near.s.shots ?? []), shot(near.at > 0.9 ? 1 : near.at)];
   }
   return p;
@@ -47,11 +48,12 @@ function fromPlan(b: Breakout, lanes: number[][]): Played {
 
 /** A layout's breakout as Play and its picker use it: five players, in order across the start box. */
 export function forPlay(b: Breakout, layout?: Layout): Played {
-  const p = isPlanBreakout(b) ? fromPlan(b, layout ? planLanes(layout) : []) : b;
-  if (!isPlanBreakout(b)) return p;
+  const p = isPlanBreakout(b) ? fromPlan(b, layout ? planLanes(layout) : [], outOf(layout, 'left', 14).x) : b;
+  // On a layout with its own start boxes, every breakout says where its five start.
+  if (!isPlanBreakout(b)) return layout?.startBoxes ? { ...p, starts: p.slots.map((_, i) => startSpot('left', i, 5, layout)) } : p;
   const slots = p.slots.map((s, i) => ({ s, y: spotAfter(p, i, 0)[1] })).sort((q, r) => q.y - r.y).map((q) => q.s);
   while (slots.length < 5) slots.push({ label: `P${slots.length + 1}`, steps: [] });
-  return { ...p, slots, starts: slots.map((_, i) => startSpot('left', i, 5)) };
+  return { ...p, slots, starts: slots.map((_, i) => startSpot('left', i, 5, layout)) };
 }
 
 /** What Play's bots run on a layout: every breakout saved for it that has something drawn. */

@@ -63,6 +63,7 @@ const NoteFiles = import.meta.env.MODE === 'field' ? null : lazy(() => import('.
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
 const ourBreakouts = import.meta.env.MODE === 'field' ? null : (id: string) => import('../track/ours').then((t) => t.loadOurs(id));
 // Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
+import { outOf } from '../lib/startBoxes';
 import PlayGame, { type ShootLane } from '../play/PlayGame';
 import { shotMark, startOn, type LaneShot, type LaneStart } from '../lanes/lanes';
 import { loadOpps } from '../lib/oppStore';
@@ -674,6 +675,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setWalkState(toWalk);
   };
   const inWalk = walk === true;
+  /** Where walking starts: a few steps out of our start box. */
+  const ahead = () => outOf(layoutRef.current, 'left', 12);
   /**
    * Building a field: no 2D at all, bunkers are built right in bird's-eye and walking 3D (Goldy, Dec 13 for free
    * fields; Dec 15 "Yes, 3D everywhere" for event layouts too).
@@ -720,7 +723,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       return;
     }
     if (!inWalk) {
-      setView3d({ x: 12, y: 60 });
+      setView3d(ahead());
       goSection(true);
     }
     setSelected(null);
@@ -838,7 +841,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     ? undefined
     : () => {
         setSelected(null);
-        if (!view3d && inWalk) setView3d({ x: 12, y: 60 });
+        if (!view3d && inWalk) setView3d(ahead());
         setLogosAt({ at: 'list' });
         logos.askTeam();
       };
@@ -1111,7 +1114,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onAll={sandbox.onAll}
             onRename={() => setPrompt({ kind: 'rename' })}
             onSend={() => setMenu('export')}
-            view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : { x: 12, y: 60 }) }}
+            view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : ahead()) }}
             settings={fieldSettings}
             underlay={fieldMake ? underlayMenu : undefined}
             onRemove={fieldMake && sandbox.onRemove ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
@@ -1463,7 +1466,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             layout={layout}
             onSite={inWalk ? (site) => setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l)) : undefined}
             library={library}
-            start={view3d ?? { x: 12, y: 60 }}
+            start={view3d ?? ahead()}
             edit={fieldEdit}
             undo={review ? undefined : undoState}
             pickedMark={selected?.kind === 'mark' ? selected.id : null}

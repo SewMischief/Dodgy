@@ -1,7 +1,9 @@
 /* Where a team goes off the break (Goldy, Jan 1, 2027: "losing 1 is normal, and happens about half the time in real life… but we also don't go far", and "try for a more even
    spread across the field. no more than 2 players on a side"). The field is three avenues, snake, middle, and Dorito: "you can do 2-1-2, 2-2-1, 1-2-2", and "don't always have to
    keep one at home". On a side, the first one goes to God or Dallas, and the second to the outside, at a corner, or now and then far up the field.
-   Bunkers are seen from the team's own end, with its start box at x 4, y 60, and the snake side at y over 60. */
+   In `opening`, bunkers are seen from the team's own end, with its start box at x 4, y 60, and the snake side at y over 60. */
+
+import { across } from './start.ts';
 
 export type Spot = { x: number; y: number };
 /** One player's first run. out: to the outside, where the other team gets a long look at them. */
@@ -15,9 +17,9 @@ const NEAR = 34, FAR = 58;
 /** Which avenue a bunker is in: 0 snake, 1 middle, 2 Dorito. God and Dallas are on their sides, and home is always the middle. */
 export const avenue = (y: number, home = false) => (home || (y > 42 && y < 74) ? 1 : y < 60 ? 2 : 0);
 
-/** True when two of these are already on the same side as `b`, so it would be a third one there. The middle and home never count. */
+/** On the field itself, so a 1v1 layout's avenues shrink with it. True when two of these are already on the same side as `b`, so it would be a third one there. The middle and home never count. */
 export function thirdThere(b: Spot, others: readonly Spot[], home?: Spot | null): boolean {
-  const side = (q: Spot) => avenue(q.y, q === home), a = side(b);
+  const side = (q: Spot) => avenue(across(q.y), q === home), a = side(b);
   return a !== 1 && others.filter((q) => side(q) === a).length > 1;
 }
 

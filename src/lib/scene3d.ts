@@ -13,6 +13,7 @@ import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, shooters, slowText
 import { laneAz, windLane, windNote } from '../weather/windLane';
 import { OVAL_HALF, ballColor, ballsOn } from '../physics/stream';
 import { STD_PAINT, laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
+import { startBoxes } from './startBoxes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { canFlipOver, colorsOf, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
 import { labelText, type NameSide } from './nameLabels';
@@ -1302,12 +1303,11 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   addBackdrop(scene, track);
   if (look.scenery !== 'none') addScenery(scene, track);
 
-  // Start bases at the back center of each end.
+  // Start bases: the back center of each end, or where the layout has them.
   const sb = typeById(library, 'startbase');
   if (sb) {
-    for (const side of [0, 1]) {
-      const x = side === 0 ? sb.width / 2 : FIELD_LENGTH - sb.width / 2;
-      const m = placeBunker({ x, y: FIELD_WIDTH / 2, rot: 90, orientation: 'upright' }, sb);
+    for (const at of Object.values(startBoxes(layout, sb.width))) {
+      const m = placeBunker({ ...at, rot: 90, orientation: 'upright' }, sb);
       track(m.geometry);
       track(m.material as THREE.Material);
       scene.add(m);
