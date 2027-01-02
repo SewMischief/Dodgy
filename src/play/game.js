@@ -334,8 +334,8 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
    (Goldy, per AC, Jan 1: "if you can make their running routes a bit smoother and less jerky, that'd be cool too"). At a bunker they turn to shoot as fast as ever, on a small step too: slower there,
    Pro won 54% of one on ones instead of 58%. */
 const TURN={top:7,build:60,hang:.4};
-function turnTo(p,aim,sp,dt){const go=sp>4;if(aim!=null)p.hang=TURN.hang;else if(!go||(p.hang=(p.hang||0)-dt)>0||p.dive>0)return;
- const d=adiff(aim??Math.atan2(p.vy,p.vx),p.a);if(!go||aim!=null&&p.ai.state==='cover'){p.av=0;p.a+=clamp(d,-16*dt,16*dt);return}
+function turnTo(p,aim,sp,dt){const go=sp>(p.ai.state==='cover'&&aim!=null?10:4);if(aim!=null)p.hang=TURN.hang;else if(!go||(p.hang=(p.hang||0)-dt)>0||p.dive>0)return;
+ const d=adiff(aim??Math.atan2(p.vy,p.vx),p.a);if(!go){p.av=0;p.a+=clamp(d,-16*dt,16*dt);return}
  const v=p.av||0;p.av=v+clamp(clamp(d*9,-TURN.top,TURN.top)-v,-TURN.build*dt,TURN.build*dt);p.a+=Math.abs(p.av*dt)>Math.abs(d)&&p.av*d>0?d:p.av*dt}
 function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;if(!p.ai)pad.due.shift();
  // opponents and teammates allow for drop, and for some of their own running
