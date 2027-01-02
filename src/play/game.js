@@ -1698,7 +1698,7 @@ const padDoes=(k,left=S.hd<0)=>(opt.pw&&left&&opt.pm.l[k])||opt.pm.r[k]||PADS.fi
 // Before v5.17 a tap could be one of those, and stayed on until the next tap. One saved as Lean left or right is that hand now, and any other goes back to how it started
 const padMap=m=>{m=padOk(m);for(const k of['4t','5t'])if(m[k]==='leanL')m[k]='handL';else if(m[k]==='leanR')m[k]='handR';else if(WHILE.has(m[k]))delete m[k];return m};
 opt.pm={r:padMap(opt.pm&&opt.pm.r),l:padMap(opt.pm&&opt.pm.l)};
-const pad={on:false,why:'',id:null,was:[],t:0,lean:0,leant:-1e9,hold:0,zoom:false,used:false,rt:false,pulls:0,last:-1e9,ramp:false,due:[],fn:{},at:{},tap:{},wait:{},in:{},run:{},leans:[],shot:-1e9,auto:false,post:false},PADSPEED=3.4,PADTAP=200;
+const pad={on:false,why:'',id:null,was:[],t:0,lean:0,leant:-1e9,still:0,pullAt:-1e9,hot:{},hold:0,zoom:false,used:false,rt:false,pulls:0,last:-1e9,ramp:false,due:[],fn:{},at:{},tap:{},wait:{},in:{},run:{},leans:[],shot:-1e9,auto:false,post:false},PADSPEED=3.4,PADTAP=200;
 /* The trigger is Semi, NXL Ramp, or Full auto (opt.pr 0, 1, 2), and starts on NXL Ramp (Goldy, Jan 1). NXL Divisional X-Ball Rules 2026, 2.1: three pulls shoot one ball each, and the fourth starts the ramp, if no two pulls are more
    than 200 ms apart (5 a second). It shoots 10.5 a second, one every 95 ms, until 200 ms go by without a pull. Then the next three are one each again. Only the Electro ramps, and touch,
    the mouse, and the keys shoot as they did. pad.due has each pull that hasn't shot yet. Held, the trigger keeps you leaned out and shoots nothing, but for Full auto. */
@@ -1726,22 +1726,22 @@ function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.w
  if(!playing()){padDrop();return}
  pad.used=pad.used||now.some(v=>v);const p=P[0];
  if(phase==='replay'||phase==='recap'){if(hits[0]){if(phase==='replay')after();else if(recap.t>.5)endRecap();return}}
- const AX=opt.px?[2,3,0,1]:[0,1,2,3],ax=i=>+g.axes[AX[i]]||0,out=hyp(ax(0),ax(1))>.25,bump=i=>i===4||i===5,hand=k=>/^hand/.test(k),runs=out&&!pad.hold&&t-pad.leant>500&&hyp(p.vx,p.vy)>12;let pulls=0;
+ const AX=opt.px?[2,3,0,1]:[0,1,2,3],ax=i=>+g.axes[AX[i]]||0,out=hyp(ax(0),ax(1))>.25,bump=i=>i===4||i===5,hand=k=>/^hand/.test(k),calm=t-pad.leant>500,runs=out&&!pad.hold&&calm&&(hyp(p.vx,p.vy)>12||t-pad.still>300);let pulls=0;if(!out)pad.still=t;
 /* A button does what it did when it went down until you let it go, even if you switch hands meanwhile. A bumper has a hold and a tap. With only one of them set, it acts on the press.
     With both, a tap is a press under PADTAP ms. A hold that leans starts at once, and any other waits PADTAP ms.
     A tap counts while you run, or lean on the other bumper, so there the lean waits PADTAP ms too. It also waits just after a tapped shot, so quick taps don't bob you in and out.
     Push the stick out after the bumper goes down, and it's a lean, not a tap. No tap leaves anything on.
     Lean is the side your marker is on, and the stick can't change that: the other way only tucks you in.
-    Picking a hand is the strict tap: no run stick unless you're really running (and not just out of a lean), no shot, and no other bumper, so a short lean never does it (Goldy, Jan 1: "don’t want it to switch me back and forth accidentally"). */
- const leans=k=>/^lean/.test(k),side=k=>k==='leanL'?-1:k==='leanR'?1:S.hd,sure=i=>now[i]&&leans(pad.fn[i])&&!(pad.tap[i]&&t-pad.at[i]<PADTAP),busy=()=>Object.values(pad.fn).includes('shoot')||pad.due.length;let tapped=false;
+    Picking a hand is the strict tap: no stick unless you were already on the move, no shot unless you were already shooting, and no other bumper, so a quick snap never does it, and nor does a press within half a second of one (Goldy, Jan 1: "don’t want it to switch me back and forth accidentally"). */
+ const leans=k=>/^lean/.test(k),side=k=>k==='leanL'?-1:k==='leanR'?1:S.hd,sure=i=>now[i]&&leans(pad.fn[i])&&!(pad.tap[i]&&t-pad.at[i]<PADTAP);let tapped=false;
  const start=(i,k)=>{pad.fn[i]=k;if(k==='shoot')pulls++;if(leans(k))pad.leans.push(i);if(!LASTS.has(k))padDo(k)};
- const tap=k=>{if(k==='shoot'){pulls++;pad.shot=t}else{padDo(k);if(!hand(k))tapped=true}};
- for(let i=0;i<17;i++)if(hits[i]&&i!==9&&i!==16){const k=padDoes(''+i),q=bump(i)?padDoes(i+'t'):'none';pad.at[i]=t;pad.tap[i]=pad.wait[i]='';pad.in[i]=!out&&!pad.lean;pad.run[i]=runs;
+ const tap=k=>{if(k==='shoot'){pulls++;pad.shot=t}else{padDo(k);if(hand(k))pad.leant=-1e9;else tapped=true}};
+ for(let i=0;i<17;i++)if(hits[i]&&i!==9&&i!==16){const k=padDoes(''+i),q=bump(i)?padDoes(i+'t'):'none';pad.at[i]=t;pad.tap[i]=pad.wait[i]='';pad.in[i]=!out&&!pad.lean;pad.run[i]=runs;pad.hot[i]=calm&&t-pad.pullAt<400;
   if(q==='none'||q===k)start(i,k);else if(k==='none'){pad.fn[i]=k;tap(q)}
   else if(leans(k)&&!hand(q)&&pad.lean===side(k)&&sure(9-i)){pad.wait[i]=k;tap(q)}
   else{pad.tap[i]=q;if(leans(k)&&(hand(q)?!runs:!(out&&!pad.hold||pad.lean||q==='shoot'&&t-pad.shot<300)))start(i,k);else pad.wait[i]=k}}
  for(const i of[4,5]){const q=pad.tap[i],l=leans(pad.fn[i]||pad.wait[i]),snap=l&&pad.in[i]&&out;
-  if(q&&(hand(q)?l&&(now[9-i]||!pad.run[i]&&(out||busy())):snap||q==='shoot'&&Object.entries(pad.fn).some(([j,k])=>k==='shoot'&&!bump(+j))))pad.tap[i]='';
+  if(q&&(hand(q)?l&&(now[9-i]||!pad.run[i]&&(out||pad.pullAt>=pad.at[i]&&!pad.hot[i])):snap||q==='shoot'&&Object.entries(pad.fn).some(([j,k])=>k==='shoot'&&!bump(+j))))pad.tap[i]='';
   if(now[i]&&pad.wait[i]&&(snap||t-pad.at[i]>=PADTAP)){start(i,pad.wait[i]);pad.wait[i]=''}}
  for(let i=0;i<17;i++)if(!now[i]&&(pad.fn[i]||pad.wait[i])){pad.leans=pad.leans.filter(q=>q!==i);pad.fn[i]=pad.wait[i]='';if(pad.tap[i]&&t-pad.at[i]<PADTAP)tap(pad.tap[i]);pad.tap[i]=''}
  const last=pad.leans[pad.leans.length-1],lean=last==null?0:side(pad.fn[last]);if(pad.lean&&!lean)pad.hold=tapped?0:pad.lean;else if(lean)pad.hold=0;pad.lean=lean;
@@ -1752,7 +1752,7 @@ function padStep(t){const dt=clamp((t-pad.t)/1e3,0,.1),g=padFind(),key=!!g+pad.w
   if(pad.hold&&(m<.3||x*pad.hold<m*.5))pad.hold=0;
   if(u>0&&!pad.hold){if(!S.m||S.m.id==='pad'){const h=stickHome(),d=stickR*(.145+.705*u);S.m={id:'pad',ox:h[0],oy:h[1],x:h[0]+x/m*d,y:h[1]+y/m*d,t,far:99,on:true,tr:[]}}}
   else if(S.m&&S.m.id==='pad')S.m=null}
- const F=Object.values(pad.fn),z=F.includes('zoom'),pu=F.includes('post');padTrigger(F.includes('shoot'),pulls,t);if(z!==pad.zoom)S.zoom=pad.zoom=z;if(pu!==pad.post)S.peek=pad.post=pu;
+ const F=Object.values(pad.fn),z=F.includes('zoom'),pu=F.includes('post');if(pulls)pad.pullAt=t;padTrigger(F.includes('shoot'),pulls,t);if(z!==pad.zoom)S.zoom=pad.zoom=z;if(pu!==pad.post)S.peek=pad.post=pu;
  // slow near the middle, and faster toward the edge
  const rx=ax(2),ry=ax(3),q=hyp(rx,ry),v=clamp((q-.12)/.83,0,1);if(v>0&&S.fly<=0&&!['look','recap','replay'].includes(phase)){const k=PADSPEED*opt.ps*v*(.15+.85*v*v)*dt*S.slow/(S.zoom?ZOOM*.85:1);turn(sign('lookX')*rx/q*k,-sign('lookY')*ry/q*k*.65);S.lookT=0}}
 /* The Controller page. Tap what a button does, then pick something else. With Switch with marker on, each button has a Righty and a Lefty (Goldy, Jan 1). */
