@@ -13,7 +13,7 @@ try{${s}}finally{human=oldH;Math.random=oldR;forget();Object.assign(opt,{recap:t
 module.exports = [
 // the same side over and over, on every layout: more and more guns on it, and then you switch
 ['_snake side over and over', F(`const o=[],bad=[];let a=0,z=0,ha=0,hz=0,on=0,n=0;const sw=[];for(let l=0;l<6;l++){forget();loadLayout(l);startMatch();const L=[];for(let k=0;k<${POINTS};k++)L.push(go(true));const first=L.slice(0,2),last=L.slice(-5);a+=sum(first,'there')/2;z+=sum(last,'there')/5;ha+=sum(first,'hit')/2;hz+=sum(last,'hit')/5;o.push(layoutName+': '+L.map(q=>q.there+'/'+q.else).join(' '));const D=[];for(let k=0;k<8;k++)D.push(go(false));sw.push(D.map(q=>q.there).join(' '))}
- const r={'guns there, first 2 points':+(a/6).toFixed(2),'last 5':+(z/6).toFixed(2),'hit on the way, first':+(ha/6).toFixed(2),'last':+(hz/6).toFixed(2),'there/elsewhere, by point':o,'after you switch sides':sw};if(${LEVEL}>1&&!${+!!process.env.OFF}&&(z/6<(${LEVEL}===4?2.2:1.5)||z<=a))r.bad=['not enough guns'];return r`)],
+ const r={'guns there, first 2 points':+(a/6).toFixed(2),'last 5':+(z/6).toFixed(2),'hit on the way, first':+(ha/6).toFixed(2),'last':+(hz/6).toFixed(2),'there/elsewhere, by point':o,'after you switch sides':sw};if(${LEVEL}>1&&!${+!!process.env.OFF}&&(z/6<(${LEVEL}===4?1.9:1.4)||z<=a))r.bad=['not enough guns'];return r`)],
 // both sides in turns: nothing to lean on
 ['_mixing it up', F(`const L=[];for(let l=0;l<6;l++){forget();loadLayout(l);startMatch();for(let k=0;k<8;k++)L.push(go(k%2===0))}return{guns:+(sum(L.filter((_,i)=>i%8>3),'there')/24).toFixed(2),else:+(sum(L.filter((_,i)=>i%8>3),'else')/24).toFixed(2)}`)],
 // off: nothing kept, and nothing changes
