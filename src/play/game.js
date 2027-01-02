@@ -231,9 +231,11 @@ function restStance(b){return!b?1:b.h>=5.7?0:b.h>=3.4?1:2}
 const RUNGUN=.8;
 /* You set off in a sprint, with your gun down. Shooting brings it up, and it stays up, at RUNGUN, until you've let go of the stick for LETGO seconds (Goldy, Jan 1: "default sprint first, but
    stay gun up (and 80%) if I start shooting"). Start running with Gun up keeps it up the whole way. A computer's player has it up only while shooting.
-   p.gun is whether it's up, and p.full whether that's a full push, because a jog keeps it up too, at no cost. */
+   p.gun is whether it's up, and p.full whether that's a full push, because a jog keeps it up too, at no cost.
+   Off the box no one can shoot for GUNUP seconds (c.want is that you're trying to). Your gun still comes up then, and stays, but it doesn't slow you until it can shoot. Carrying on as a teammate
+   after a hit, you don't move on the way over, so there c.on says whether you're still on the stick. */
 const LETGO=.15;
-function gunFor(p,c,mag,dt){p.idle=mag>.1?0:(p.idle||0)+dt;p.full=mag>.72;p.gun=c.fire||p.idle<LETGO&&(!!opt.gunrun||!!p.gun)}
+function gunFor(p,c,mag,dt){p.idle=mag>.1||c.on?0:(p.idle||0)+dt;p.full=mag>.72;p.gun=c.fire||!!c.want||p.idle<LETGO&&(!!opt.gunrun||!!p.gun)}
 /* Getting up to speed in gear. Goldy's own times: 10 yards in 2 seconds, 20 in 3, and 40 in 5.
    The first steps are quick, the top end builds, and stopping or turning is sharp.
    OFF is yours: your first steps are quicker still, up to 16 ft/s in about .3 s, and the rest builds slower, so those times hold (Goldy, Dec 30: "feels like im
@@ -282,7 +284,7 @@ function crossed(p,on,dt){if(p.ai)return;
 const skyward=p=>p.sw>0?Math.sin(Math.PI*(1-p.sw/CROSS.time)):0;
 function runHand(p,lean,dt){if(p.dive>0||p.slide>0||p.glide>0||p.rise>0||p.rl>0)return;const sp=hyp(p.vx,p.vy),s=p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a);p.rt=sp<10?(p.rt||0)+dt:0;if(lean||p.st||p.rt>.3)p.rh=0;else if(sp>=15&&Math.abs(s)>sp*.5)p.rh=Math.sign(s)}
 function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
- if(p.out)return;const mag=Math.min(1,hyp(c.mx,c.my)),out=c.fire&&(p.ai||opt.snap)||c.peek;if(mag>.3&&!(p.stay&&!p.ai&&p.stayAt&&hyp(p.x-p.stayAt[0],p.y-p.stayAt[1])<4))p.stay=false;p.cd-=dt;if(p.rise>0)p.rise-=dt;if(!p.ai)gunFor(p,c,mag,dt);const gun=p.ai?c.fire:p.gun;
+ if(p.out)return;const mag=Math.min(1,hyp(c.mx,c.my)),out=c.fire&&(p.ai||opt.snap)||c.peek;if(mag>.3&&!(p.stay&&!p.ai&&p.stayAt&&hyp(p.x-p.stayAt[0],p.y-p.stayAt[1])<4))p.stay=false;p.cd-=dt;if(p.rise>0)p.rise-=dt;if(!p.ai)gunFor(p,c,mag,dt);const gun=c.fire||!p.ai&&p.gun&&(gunUp()>=1||!!opt.gunrun);
  const sp=hyp(p.vx,p.vy);
  // a slide keeps you up on your knees with your marker ready, and ends in a crouch. A dive goes flat.
  // You stay flat after a dive, or a flick down, until you choose to get up. Moving, shooting, and leaning all happen from there.
@@ -761,7 +763,7 @@ function tick(dt){toEye();
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}ride(0);
  tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);hearCalls();
- for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?LANE?null:think(p,dt):human(p));if(gunUp()<1)for(const c of cs)if(c)c.fire=false;if(offBreak())P.forEach((p,i)=>{if(p.ai&&cs[i]&&!p.out)passBy(p,cs[i])});P.forEach((p,i)=>cs[i]&&step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
+ for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?LANE?null:think(p,dt):human(p));if(gunUp()<1)for(const c of cs)if(c){c.want=c.fire;c.fire=false}if(offBreak())P.forEach((p,i)=>{if(p.ai&&cs[i]&&!p.out)passBy(p,cs[i])});P.forEach((p,i)=>cs[i]&&step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
@@ -864,7 +866,7 @@ const LEANGO=.6;
 // how far a thumb can go that way before the screen ends. A touch near the side of the circle has less room than a full push takes, so there, all of it is a full push
 const toEdge=(o,x,y)=>Math.min(x<0?(o.ox-8)/-x:x>0?(W-8-o.ox)/x:1e9,y<0?(o.oy-8)/-y:y>0?(H-8-o.oy)/y:1e9);
 function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!p.low||p.can);const mv=up?null:S.move;if(!up)S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,pop:null,far:1,soft:false,tip:false},tapped=S.dive;S.dive=S.rel=false;
- if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
+ if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;c.on=!!S.m||keyWay().some(k=>k);return c}
  let r=0,f=0;const R=stickR;if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/Math.min(R*.85,Math.max(R*.3,toEdge(S.m,dx/d,dy/d))));r=dx/d*k;f=-dy/d*k}}
  // Leaned out, your feet stay put (Goldy, Dec 30: "if i’m leaning, i shouldn’t move around either"), until you push the stick past LEANGO. That's a run, and it ends the lean.
  // Shooting leans you out too, but there a push you'd already begun keeps you moving.
@@ -1240,7 +1242,7 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  const S1=f.run??=stride(),up=st===0&&!air&&!sl,cut=p.rise>0&&!f.rose,gone=cut?0:p.step-S1.last;S1.last=p.step;f.rose=p.rise>0;if(up||fresh){f.gv=sp;f.gw=way;f.gr=run}if(cut)plant(S1,handOf(p)>0,sp);
  const on0=up?ease(sp/2.5)*(1-out)*(1-Math.min(1,Math.abs(lean)*1.25)):0;S1.on=fresh?on0:S1.on+clamp(on0-S1.on,-dt/.24,dt/.14);const on=ease(S1.on),R=on>0?take(S1,f.gv,adiff(f.gw,a),gone>0&&gone<6?gone:0,dt):null,dy=f.h-3.02+.1*f.gr,mix=(v,q,k=on)=>[0,1,2].map(i=>lerp(v[i],q[i],k));
  // At a full sprint both arms pump, with the marker in one hand: yours from your first steps (Goldy, Jan 1). It comes back up to shoot or load, and to look anywhere but where you're running (Goldy, Dec 30)
- const pump0=up&&!p.out&&!p.gun&&!(p.rl>0)&&(p.shot??T-p.lastFire)>.6&&Math.abs(md)<.9?clamp(p.full?(sp-5)/6:(sp-20)/5,0,1):0;S1.pump=fresh?pump0:S1.pump+(pump0-S1.pump)*(1-Math.exp(-dt*(up&&pump0<S1.pump?16:8)));
+ const pump0=up&&!p.out&&!p.gun&&!(p.rl>0)&&(p.shot??T-p.lastFire)>.6&&Math.abs(md)<.9?clamp(p.full?(sp-5)/6:(sp-20)/5,0,1):0;S1.pump=fresh||p.gun&&!o.line&&(p.shot??T-p.lastFire)<.05/* in a replay your marker is up for the first ball, as it is while you play (onLine) */?pump0:S1.pump+(pump0-S1.pump)*(1-Math.exp(-dt*(up&&pump0<S1.pump?16:8)));
  const ph=p.step*.62,am=sl||air?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
  f.hd=(f.hd??1)+(handOf(p)-(f.hd??1))*(1-Math.exp(-dt*13));
  // hips turn part of the way toward where they're running, and the chest a little away from the marker
