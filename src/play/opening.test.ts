@@ -17,7 +17,7 @@ test('five players split 2-1-2, 2-2-1, and 1-2-2, each at its own bunker, except
     const home = [...all].sort((a, b) => Math.hypot(a.x - 4, a.y - 60) - Math.hypot(b.x - 4, b.y - 60))[0], seen = new Set<string>();
     let empty = 0;
     for (let i = 0; i < 1500; i++) {
-      const split = splitOf(5, null, random), runs = opening(all, home, split, 0.3, random), n = [0, 0, 0];
+      const split = splitOf(null, random), runs = opening(all, home, split, 0.3, random), n = [0, 0, 0];
       for (const r of runs) n[avenue(r.at.y, r.at === home)]++;
       assert.deepEqual(n, split);
       seen.add(split.join('-'));
@@ -31,9 +31,9 @@ test('five players split 2-1-2, 2-2-1, and 1-2-2, each at its own bunker, except
 });
 
 test('with you on the team, there is room for you: never a third on your side', () => {
-  for (const n of [3, 4, 5]) for (const you of [0, 1, 2]) for (let i = 0; i < 200; i++) {
-    const split = splitOf(n, you, random);
-    assert.equal(split[0] + split[1] + split[2], n - 1);
-    for (const go of you === 1 ? [0, 2] : [you]) assert.ok(split[go] <= 1, `${n} players, you ${you}: ${split}`);
+  for (const you of [0, 1, 2]) for (let i = 0; i < 200; i++) {
+    const split = splitOf(you, random);
+    assert.equal(split[0] + split[1] + split[2], 4);
+    for (const go of you === 1 ? [0, 2] : [you]) assert.ok(split[go] <= 1, `you ${you}: ${split}`);
   }
 });

@@ -8,17 +8,17 @@ export type Spot = { x: number; y: number };
 export type Run<T> = { at: T; out: boolean };
 /** How many go down each avenue: snake, middle, and Dorito. */
 export type Split = [snake: number, middle: number, dorito: number];
-const SPLITS: Split[][] = [[[1, 1, 1]], [[2, 1, 1], [1, 2, 1], [1, 1, 2]], [[2, 1, 2], [2, 2, 1], [1, 2, 2]]];
+const SPLITS: Split[] = [[2, 1, 2], [2, 2, 1], [1, 2, 2]];
 
 /** Feet up the field: a short first run ends before NEAR, and the longest one before FAR. */
 const NEAR = 34, FAR = 58;
 /** Which avenue a bunker is in: 0 snake, 1 middle, 2 Dorito. God and Dallas are on their sides, and home is always the middle. */
 export const avenue = (y: number, home = false) => (home || (y > 42 && y < 74) ? 1 : y < 60 ? 2 : 0);
 
-/** The split for a team of 3 to 5. `you`: if you're one of them, the avenue your spot on the box faces. From the middle, there's room left for you on both sides. */
-export function splitOf(n: number, you: number | null, random: () => number): Split {
-  if (you === 1) return [1, n - 3, 1];
-  const L = SPLITS[n - 3], s = [...L[Math.floor(random() * L.length)]] as Split;
+/** The split for a team of five. `you`: if you're one of them, the avenue your spot on the box faces. From the middle, there's room left for you on both sides. */
+export function splitOf(you: number | null, random: () => number): Split {
+  if (you === 1) return [1, 2, 1];
+  const s: Split = [...SPLITS[Math.floor(random() * SPLITS.length)]];
   if (you !== null) s[you]--;
   return s;
 }
