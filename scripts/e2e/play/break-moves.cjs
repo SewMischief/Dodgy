@@ -1,5 +1,5 @@
-// Drawn breakouts: no slowing at the bends of a line, at any level. On Pro, a dive leaves at a sprint and turns into a crawl without stopping, a crawl lasts until
-// a run mark or the end, a slide ends where the run does, behind the bunker, and after a longer stop they shoot through their first steps. Other levels run it all.
+// Drawn breakouts: no slowing at the bends of a line, at any level. On Pro, who gets it right, a dive leaves at a sprint and turns into a crawl without stopping, a crawl lasts until
+// a run mark or the end, a slide ends where the run does, behind the bunker, and after a longer stop they shoot through their first steps. What the other levels make of it is in bot-levels.cjs.
 const {teach}=require('../../../src/play/lessons.ts');
 const S=(x,y,path,o={})=>({beat:1,x,y,path:path.flat(),...o}),mk=(...steps)=>teach([{b:{id:'m',layoutId:'l',name:'m',own:true,updatedAt:1,slots:[0,1,2,3,4].map(i=>({label:'P'+i,steps:steps[i]?[steps[i]]:[]}))},name:'m',on:true}]);
 // an open field, and one line of 59 ft with a bend every 3, drawn from the first spot on the box
@@ -22,7 +22,6 @@ module.exports=[
 ['_crawl',F(`const L=play1(${one(M(['crawl',.3]))}).filter(q=>q.on),d=L.filter(low);must(!L.some(q=>q.dive),'no dive');must(Math.abs(d[0].x-18.8)<1.5,'where it was drawn '+d[0].x);must(Math.min(...d.map(q=>q.v))>7,'no stop');must(d.at(-1)===L.at(-1),'to the end')`)],
 ['_slide',F(`const L=play1(${one(M(['slide',1]))}),s=L.filter(q=>q.slide),e=s.at(-1);must(s.length,'slides');must(Math.abs(e.x-60.2)<1,'ends where the run does '+e.x);return[s[0].x,e.x]`)],
 ['_stop and shoot',F(`const o={};for(const secs of[1,3]){const L=play1(JSON.parse(${JSON.stringify(one({shots:[{a:0,b:0,tx:120,ty:40,still:true,secs:9}]}))}.replace('"t":9','"t":'+secs))),x0=L[0].x,go=L.find(q=>q.v>1);must(Math.abs(go.t-secs)<.15,'stands there '+go.t);must(L.filter(q=>q.shot&&q.t<secs).length>(secs-.5)*6,'shoots');const n=L.filter(q=>q.shot&&q.t>go.t).length;must(n>2,'through the first steps '+n);must(!L.some(q=>q.on&&q.shot&&q.x>18),'and then sprints');o[secs]=n}return o`)],
-['_only pros',F(`for(const div of[0,1,2,3]){const L=play1(${one(M(['dive',.5]))},{div});must(!L.some(q=>q.on&&(q.dive||q.st)),DIVS[div].n+' runs it all')}`)],
 ['_the other team',F(`const L=play1(${one(M(['dive',.5]))},{side:1}),q=L.find(q=>q.dive);must(q&&Math.abs(q.x-118)<2,'from their end '+(q&&q.x))`)],
 // Goldy's own first one: run to the snake, dive in, and crawl down it, 3 ft either side of the beams, tight to them, and right along the top of them. And dives and crawls at the end of a line that bends.
 // Nobody may stop short of where the run ends: a crawler used to get stuck on a beam, and a dive flew past a bunker where the line hooked around it.
