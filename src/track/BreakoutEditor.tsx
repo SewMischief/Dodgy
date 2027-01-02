@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHead, { PageUp } from '../components/PageHead';
 import { DM_ICON, useDodgyItems } from '../components/DodgyMenu';
-import { Circle, Group, Line } from 'react-konva';
+import { Circle, Group, Line, Rect } from 'react-konva';
 import { Check } from '../components/Check';
 import { ShotLine } from '../components/ShotLine';
 import type { BunkerType, Layout } from '../lib/types';
@@ -13,9 +13,9 @@ import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import { NOT_SAVED } from '../lib/notSaved';
 import { useUnsaved } from './unsaved';
-import { type Played, asOneRun, lastBeat, looking, moveOf, onTheirOwn, poseAt, spotAfter, stepAt, timeline, withMove } from './breakoutPlay';
-import { FAN, type Move, type Pt, firstTarget, shotFrom, spot } from './runs';
-import { Ball, EDITING, Fan, PAINT, PICKED, RUN, RunLine, SHOT, ShootingFrom, LookLine } from './RunMarks';
+import { type Played, asOneRun, lastBeat, looking, moveOf, onTheirOwn, poseAt, spotAfter, standFor, stepAt, timeline, withMove } from './breakoutPlay';
+import { type Dot, FAN, type MarkKind, type Move, type Pt, DIVE, delayAt, dotsOf, firstTarget, lengthOf, putDelay, putMark, shotFrom, spot } from './runs';
+import { Ball, EDITING, Fan, MarkedRun, PAINT, PICKED, RUN, RunLine, SHOT, ShootingFrom, LookLine } from './RunMarks';
 import type { PlacedOutline } from './select';
 import { useRunDrags } from './useRunDrags';
 import { type Zoom, pinched, zoomed } from './zoom';
@@ -27,6 +27,7 @@ import './track.css';
 // A breakout from the left end: each of the 5 slots gets steps of their own, and Play runs them as an animation.
 // A step is saved under a team moment (`beat`), so Scout can still start a point from a breakout.
 // A step that's set (or was here when the breakout opened) is locked: hold the player, or its number, to edit it.
+// A tap on the highlighted player's line picks a spot on it, for what Play's bots do there: delay, slide, dive, crawl, or run again.
 // The one drawn in Plan only plays here.
 
 /** One Undo: the breakout, who was highlighted, and where everyone was in it. */
@@ -188,6 +189,7 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
     canHold,
     hold: (i) => open(i, setStep(i), true),
     taken,
+    spots: true,
     bunkers: placed,
     save: (i, m, text, dropAim) => {
       save(withMove({ ...b!, ...(onTheirOwn(b!) && { own: true }) }, i, beatOf(i), m, !dropAim));
@@ -263,10 +265,31 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
     say(text);
   };
   /** The tapped shot's fan, a step wider or narrower: narrower than the least is a lane again. It stays picked, for another tap. */
-  const fan = sel && sel.n >= 0 && sel.i === slot && teach ? mine.shots[sel.n] : undefined;
+  const fan = sel && sel.n >= 0 && sel.f === undefined && sel.i === slot && teach ? mine.shots[sel.n] : undefined;
   const widen = (by: number) => {
     const wide = fan!.fan === undefined ? FAN.least : fan!.fan + by < FAN.least ? undefined : Math.min(FAN.most, fan!.fan + by);
     save(withMove({ ...b, ...(own && { own: true }) }, slot, at[slot], { ...mine, shots: mine.shots.map((s) => (s === fan ? { ...s, fan: wide } : s)) }));
+  };
+  /** The tapped spot on the highlighted player's line, 0 to 1. It stays picked, for another tap. */
+  const on = editing && !live && sel?.i === slot && mine.path.length ? sel.f : undefined;
+  const delay = on === undefined ? undefined : delayAt(mine, on);
+  const marked = (k: MarkKind, f = on) => !!mine.marks?.some((m) => m.k === k && (k === 'slide' || m.at === f));
+  const putAt = (m: Move, text: string, f = on!) => {
+    save(withMove({ ...b, ...(own && { own: true }) }, slot, at[slot], m));
+    say(`${b.slots[slot].label} ${text}`);
+    drags.pickSpot(f);
+  };
+  const delayHere = () => {
+    const m = putDelay(mine, on!, taken());
+    const now = delayAt(m, on!);
+    putAt(m, now ? `stops and shoots for ${standFor(now)} s` : 'delay removed');
+  };
+  const markHere = (k: MarkKind) => {
+    // A dive from the end of the run is one that lands them there.
+    const f = on === 1 && k === 'dive' ? +Math.max(0, 1 - DIVE / lengthOf(mine.path)).toFixed(4) : on!;
+    const m = putMark(mine, f, k);
+    if (JSON.stringify(m.marks) === JSON.stringify(mine.marks)) return say(k === 'slide' ? 'They crawl in. Tap Run first' : k === 'run' ? 'Already running there' : 'Already crawling there');
+    putAt(m, marked(k, f) ? `${k} removed` : { slide: 'slides in', dive: 'dives there, then crawls', crawl: 'crawls from there', run: 'runs from there' }[k], f);
   };
   /** Saves the highlighted player's step and readies only them for the next one. */
   const set = () => {
@@ -302,6 +325,8 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
   const shown = (i: number) => (i !== slot && !stepAt(b, i, count[i]) ? Math.max(1, ...b.slots[i].steps.map((s) => s.beat)) : beatOf(i));
   /** With a drag in it, so the steps after it stay joined while a finger moves. */
   const now = live && beatOf(live.i) < count[live.i] ? withMove(b, live.i, beatOf(live.i), live.move) : b;
+  /** A delay's own dot, which shows its seconds. */
+  const timed = (d: Dot) => d.k === 'ab' && !!mine.shots[d.n]?.secs;
   /** What the message over the field says when nothing new has happened. */
   const note = !editing ? '' : drags.held >= 0 ? `Let go to edit step ${setStep(drags.held)}` : slot < 0 ? '' : edit ? `Editing ${b.slots[slot].label} step ${at[slot]}` : hint(slot) ?? '';
   /** A hold in progress comes before what just happened. */
@@ -317,7 +342,7 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
     const picked = editing && i === slot;
     return (
       <Group key={i + ':' + k} opacity={playing ? 0.45 : faint ? 0.35 : 1}>
-        {m.path.length > 1 && <RunLine path={m.path} picked={picked && !faint} dash={!!st?.shooting && !st.burst && !st.shots} />}
+        {m.path.length > 1 && (m.marks ? <MarkedRun path={m.path} marks={m.marks} picked={picked && !faint} /> : <RunLine path={m.path} picked={picked && !faint} dash={!!st?.shooting && !st.burst && !st.shots} />)}
         {!faint && m.path.length > 1 && m.shots.map((s, n) => (s.still && !picked ? null : <ShootingFrom key={n} path={m.path} a={s.a} b={s.b} />))}
         {!faint && looking(st) && <LookLine from={end} to={[st.tx, st.ty]} />}
         {!faint && !playing && m.shots.map((s, n) => (teach && s.fan ? <Fan key={'l' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} wide={s.fan} picked={picked && !faint} sel={picked && sel?.n === n} /> : <ShotLine key={'l' + n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />))}
@@ -358,8 +383,15 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
               );
             })}
             {editing && !live && !locked(slot) && mine.path.length > 1 && <Circle x={mine.path[0][0]} y={mine.path[0][1]} radius={6 / fit.scale} fill="#fff" stroke={RUN} strokeWidth={3 / fit.scale} />}
-            {editing && !live && drags.dots().map((d) => <Circle key={d.n + d.k} x={d.at[0]} y={d.at[1]} radius={8 / fit.scale} fill={PAINT} stroke={SHOT} strokeWidth={2 / fit.scale} />)}
-            {editing && !live && sel && (
+            {editing && !live && drags.dots().filter((d) => !timed(d)).map((d) => <Circle key={d.n + d.k} x={d.at[0]} y={d.at[1]} radius={8 / fit.scale} fill={PAINT} stroke={SHOT} strokeWidth={2 / fit.scale} />)}
+            {editing && !live && slot >= 0 && dotsOf(mine, spots, fit.scale).filter(timed).map((d) => (
+              <Group key={'t' + d.n} x={d.at[0]} y={d.at[1]} rotation={upright} scaleX={1 / fit.scale} scaleY={1 / fit.scale}>
+                <Rect x={-19} y={-10} width={38} height={20} cornerRadius={10} fill={PAINT} stroke={SHOT} strokeWidth={2} />
+                <Label text={`${mine.shots[d.n].secs} s`} size={12.5} color={SHOT} bold w={60} />
+              </Group>
+            ))}
+            {on !== undefined && <Circle x={sel!.at[0]} y={sel!.at[1]} radius={14 / fit.scale} stroke={SHOT} strokeWidth={3 / fit.scale} />}
+            {editing && !live && sel?.cross && (
               <>
                 <Circle x={sel.at[0]} y={sel.at[1]} radius={12 / fit.scale} stroke="#dc2626" strokeWidth={3 / fit.scale} />
                 <Group x={sel.cross[0]} y={sel.cross[1]} scaleX={1 / fit.scale} scaleY={1 / fit.scale}>
@@ -422,7 +454,15 @@ export default function BreakoutEditor({ layoutId, id, library, look, teach, onB
               </QuickButton>
             ))}
           </div>
-          {editing && fan ? (
+          {on !== undefined ? (
+            <div className="bk-row bk-acts bk-how">
+              <QuickButton className={'btn' + (delay ? ' on' : '')} onTap={delayHere}>{delay ? `Delay ${standFor(delay)} s` : 'Delay'}</QuickButton>
+              <QuickButton className={'btn' + (marked('slide') ? ' on' : '')} onTap={() => markHere('slide')}>Slide</QuickButton>
+              <QuickButton className={'btn' + (marked('dive') ? ' on' : '')} onTap={() => markHere('dive')}>Dive</QuickButton>
+              <QuickButton className={'btn' + (marked('crawl') ? ' on' : '')} disabled={on === 1} onTap={() => markHere('crawl')}>Crawl</QuickButton>
+              <QuickButton className={'btn' + (marked('run') ? ' on' : '')} disabled={on === 1} onTap={() => markHere('run')}>Run</QuickButton>
+            </div>
+          ) : editing && fan ? (
             <div className="bk-row bk-acts">
               <QuickButton className="btn" disabled={!fan.fan} onTap={() => widen(-FAN.step)}>Narrower</QuickButton>
               <QuickButton className="btn" disabled={(fan.fan ?? 0) >= FAN.most} onTap={() => widen(FAN.step)}>Wider</QuickButton>

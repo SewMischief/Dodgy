@@ -283,7 +283,7 @@ export default function OwnField({ p, over, layout, tags, library, placed, state
             {/* Over the circles: after a short run, theirs would hide the arrow. */}
             {slot >= 0 && arrows(slot, shown)}
             {slot >= 0 && !live && !locked(slot) && mine.path.length > 1 && <Circle x={mine.path[0][0]} y={mine.path[0][1]} radius={px(6)} fill="#fff" stroke={colors[men[slot].team]} strokeWidth={px(3)} />}
-            {!live && sel && (
+            {!live && sel?.cross && (
               <Group x={sel.cross[0]} y={sel.cross[1]} scaleX={px(1)} scaleY={px(1)}>
                 <Circle radius={15} fill="#dc2626" stroke="#fff" strokeWidth={2} />
                 <Line points={[-5, -5, 5, 5]} stroke="#fff" strokeWidth={3} lineCap="round" />

@@ -13,6 +13,8 @@ export interface Shot {
   ty: number;
   /** They stood there to shoot, so Play has them wait. At the start of a run, that's a delay. */
   still?: boolean;
+  /** How many seconds they stand there, on a `still` shot. Unset = STAND_FOR, as every one was before v5.17. */
+  secs?: number;
   /** Scout: only which way they shot is known, so tx, ty is where its mark is drawn, never a target. */
   way?: Way;
   /** Play's bots: how wide a fan this shot stands for, in degrees. Unset = a lane, right where it's drawn. */
@@ -23,10 +25,22 @@ export const FAN = { usual: 50, least: 20, most: 110, step: 15 };
 /** Which way someone shoots, as they face up the field: around their bunker's left or right, or straight. */
 export type Way = 'L' | 'S' | 'R';
 
-/** What one player does in one step: a drawn route, first point first (empty = they stay put), and their shots. */
+/**
+ * How Play's bots do part of a run (Goldy, Jan 1: "let's be able to specify where to dive, and where to crawl"), from `at` along it (0 to 1).
+ * A dive lands in a crawl, and a crawl lasts until a `run`, or the end. A slide always ends the run, so its `at` is 1. None = they run it all.
+ */
+export interface Mark {
+  k: MarkKind;
+  at: number;
+}
+export type MarkKind = (typeof MARKS)[number];
+export const MARKS = ['slide', 'dive', 'crawl', 'run'] as const;
+
+/** What one player does in one step: a drawn route, first point first (empty = they stay put), their shots, and how they go. */
 export interface Move {
   path: Pt[];
   shots: Shot[];
+  marks?: Mark[];
 }
 
 const { hypot, min, max, round } = Math;
@@ -150,6 +164,56 @@ export function startFrom(P: Pt[], from: Pt): Pt[] {
   return P.map(([x, y], i) => [x + dx * (1 - c[i] / L), y + dy * (1 - c[i] / L)]);
 }
 
+// ---- How they go ----
+/** Whether they're crawling at `f` along the run, or were just before it. */
+export const downAt = (marks: Mark[] = [], f: number, before = false) => marks.reduce((d, m) => (m.k === 'slide' || m.at > f || (before && m.at === f) ? d : m.k !== 'run'), false);
+
+/** In order, with only the ones that change something: nobody dives lying down, runs when they're up, or slides in from a crawl. Unset when none are left. */
+export function tidy(marks: Mark[] = []): { marks?: Mark[] } {
+  let down = false;
+  const out = marks.filter((m) => m.k !== 'slide').sort((p, q) => p.at - q.at).filter((m) => {
+    const go = m.k !== 'run';
+    if (go === down || m.at >= 1) return false;
+    down = go;
+    return true;
+  });
+  if (!down && marks.some((m) => m.k === 'slide')) out.push({ k: 'slide', at: 1 });
+  return out.length ? { marks: out } : {};
+}
+
+/** About how many feet a dive takes them. */
+export const DIVE = 9;
+/** A button for how they go, tapped for the spot `f` along the run: the same one again takes it off. A slide is always at the end. */
+export function putMark(m: Move, f: number, k: MarkKind): Move {
+  const { marks = [], ...rest } = m;
+  const here = marks.find((q) => (k === 'slide' ? q.k === k : q.k !== 'slide' && q.at === f));
+  return { ...rest, ...tidy([...marks.filter((q) => q !== here), ...(here?.k === k ? [] : [{ k, at: k === 'slide' ? 1 : f }])]) };
+}
+
+/** Seconds a delay can last, in the order taps on Delay go through them. After the last, it's gone. */
+export const DELAYS = [1.5, 2, 3, 1];
+/** The delay at the spot `f` along the run. */
+export const delayAt = (m: Move, f: number) => m.shots.find((s) => s.still && s.a === f);
+/** Delay, tapped for that spot: they stop there and shoot, then go on. */
+export function putDelay(m: Move, f: number, taken: Pt[] = []): Move {
+  const was = delayAt(m, f);
+  if (!was) {
+    const [tx, ty] = firstTarget(spot(m.path, f), taken);
+    return { ...m, shots: [...m.shots, { a: f, b: f, tx, ty, still: true, secs: DELAYS[0] }] };
+  }
+  const secs = DELAYS[DELAYS.indexOf(was.secs ?? 0) + 1];
+  return { ...m, shots: secs ? m.shots.map((s) => (s === was ? { ...s, secs } : s)) : m.shots.filter((s) => s !== was) };
+}
+
+/** The same ones on a run that changed. Past the end, they're gone. */
+const moved = (marks: Mark[] | undefined, at: (f: number) => number) => tidy(marks?.map((m) => (m.k === 'slide' ? m : { ...m, at: at(m.at) })));
+
+/** The part of them on a to b of the run, as its own run. */
+export function marksIn(marks: Mark[] | undefined, a: number, b: number): { marks?: Mark[] } {
+  const on = (marks ?? []).filter((m) => (m.k === 'slide' ? b >= 1 : m.at >= a && m.at < b)).map((m) => (m.k === 'slide' ? m : { ...m, at: (m.at - a) / (b - a) }));
+  return tidy([...(downAt(marks, a, true) && !on.some((m) => m.at === 0) ? [{ k: 'crawl' as const, at: 0 }] : []), ...on]);
+}
+
 // ---- Runs ----
 /** Where a new shot aims until its dot is dragged: straight across the field, clear of the targets already there. */
 export function firstTarget(from: Pt, taken: Pt[]): Pt {
@@ -174,7 +238,7 @@ function fire(m: Move, took: number[], reuse: Shot[], taken: Pt[]): Move {
   return { ...m, shots };
 }
 
-/** A whole new run. A standing shot stays where they stood. Shots taken on it replace the old run's, and use its targets. */
+/** A whole new run, with nothing marked on it yet. A standing shot stays where they stood. Shots taken on it replace the old run's, and use its targets. */
 export function newRun(m: Move, path: Pt[], took: number[] = [], taken: Pt[] = []): Move {
   const gone = took.length ? m.shots.filter((s) => !s.still) : [];
   return fire({ path, shots: m.shots.filter((s) => !gone.includes(s)) }, took, gone, taken);
@@ -185,7 +249,7 @@ export function runOn(m: Move, more: Pt[], took: number[] = [], taken: Pt[] = []
   if (!m.path.length) return newRun(m, more, took, taken);
   const A = lengthOf(m.path);
   const u = A / (A + lengthOf(more) || 1);
-  return fire({ path: [...m.path, ...more.slice(1)], shots: m.shots.map((s) => ({ ...s, a: s.a * u, b: s.b * u })) }, took.map((f) => u + f * (1 - u)), [], taken);
+  return fire({ path: [...m.path, ...more.slice(1)], shots: m.shots.map((s) => ({ ...s, a: s.a * u, b: s.b * u })), ...moved(m.marks, (f) => f * u) }, took.map((f) => u + f * (1 - u)), [], taken);
 }
 
 /** Shoot, tapped: a shot from where they are now. */
@@ -215,7 +279,7 @@ export function redraw(m: Move, f: number, drawn: Pt[], scale: number): Move {
   const L = lengthOf(path) || 1;
   const [La, Lm] = [a * L0, lengthOf(mid)];
   const at = (x: number) => (x < a ? (x * L0) / L : x > b ? 1 - ((1 - x) * L0) / L : (La + Lm * (b > a ? (x - a) / (b - a) : 0)) / L);
-  return { path, shots: m.shots.map((s) => ({ ...s, a: at(s.a), b: at(s.b) })) };
+  return { path, shots: m.shots.map((s) => ({ ...s, a: at(s.a), b: at(s.b) })), ...moved(m.marks, at) };
 }
 
 /** The player dragged from the end of their run. Follows the finger until it lifts. */
@@ -281,12 +345,12 @@ export function endTail(m: Move, t: Tail, press: Press[], scale: number, taken: 
       while (i < c.length - 1 && c[i] < d) i++;
       return (n[i - 1] + ((n[i] - n[i - 1]) * (d - c[i - 1])) / (c[i] - c[i - 1] || 1)) / (n[n.length - 1] || 1);
     };
-    return { move: { path, shots: m.shots.map((s) => ({ ...s, a: at(s.a), b: at(s.b) })) }, did: 'end' };
+    return { move: { path, shots: m.shots.map((s) => ({ ...s, a: at(s.a), b: at(s.b) })), ...moved(m.marks, at) }, did: 'end' };
   }
   const kept = t.cut < 1 ? part(P, 0, max(0.02, t.cut)) : P;
   const La = lengthOf(kept) || 1;
   const cutTo = (f: number) => min(f * L, La) / La;
-  const short: Move = { path: kept, shots: m.shots.map((s) => ({ ...s, a: cutTo(s.a), b: cutTo(s.b) })) };
+  const short: Move = { path: kept, shots: m.shots.map((s) => ({ ...s, a: cutTo(s.a), b: cutTo(s.b) })), ...moved(m.marks, cutTo) };
   if (t.back || t.pts.length < 2) return { move: short, did: 'short' };
   return { move: runOn(short, smooth(t.pts, scale), marks(t.pts, press), taken), did: 'on' };
 }
@@ -347,7 +411,13 @@ export function dotsOf(m: Move, men: Pt[], scale: number): Dot[] {
     };
     if (s.a === s.b) {
       const p = spot(m.path, s.a, c);
-      out.push({ n, k: 'ab', at: s.a * L * scale < 30 || men.some((q) => gap(q, p) * scale < 30) ? side(s.a, 26) : p });
+      /** A delay's seconds are wider than a dot, so they go wherever is clearest around it, off the line too. */
+      const around = (): Pt => {
+        const line = even(m.path);
+        const room = (q: Pt) => min(...men.map((x) => gap(x, q)), ...out.map((o) => gap(o.at, q)), 1.5 * min(...line.map((x) => gap(x, q)))) - (q[0] < 1 || q[1] < 1 || q[0] > FIELD_LENGTH - 1 || q[1] > FIELD_WIDTH - 1 ? 1000 : 0);
+        return Array.from({ length: 16 }, (_, i): Pt => [p[0] + (34 / scale) * Math.cos((i * Math.PI) / 8), p[1] + (34 / scale) * Math.sin((i * Math.PI) / 8)]).sort((q, r) => room(r) - room(q))[0];
+      };
+      out.push({ n, k: 'ab', at: s.a * L * scale < 30 || men.some((q) => gap(q, p) * scale < 30) ? (s.secs ? around() : side(s.a, 26)) : p });
     } else {
       const [a, b] = [side(s.a, 24), side(s.b, 24)];
       out.push({ n, k: 'a', at: a }, { n, k: 'b', at: b });
@@ -366,20 +436,32 @@ export function dragDot(m: Move, d: Pick<Dot, 'n' | 'k'>, p: Pt): Move {
   return { ...m, shots: m.shots.map((s, i) => (i === d.n ? change(s) : s)) };
 }
 
-/** The shot under a tap: one of its dots, its yellow part of the run, or the shot's own line, up to `reach` pixels away. */
-export function shotAt(m: Move, start: Pt, p: Pt, dots: Dot[], scale: number, reach: number): { n: number; at: Pt } | undefined {
-  let best: { n: number; at: Pt } | undefined;
+/** The spot on the run under a tap, up to 14 pixels away: a mark, a delay, or the start when one is close, so it can be changed. `off` is how far, in pixels. */
+export function spotAt(m: Move, p: Pt, scale: number): { f: number; off: number } | undefined {
+  if (!m.path.length) return undefined;
+  const f = along(p, m.path);
+  const off = gap(spot(m.path, f), p) * scale;
+  if (off > 14) return undefined;
+  const L = lengthOf(m.path) * scale;
+  const near = [0, ...(m.marks ?? []).filter((q) => q.k !== 'slide').map((q) => q.at), ...m.shots.filter((s) => s.still).map((s) => s.a)].sort((a, b) => Math.abs(a - f) - Math.abs(b - f))[0];
+  // Saved to four places, so it's the same spot afterwards.
+  return { f: Math.abs(near - f) * L < 18 ? near : round(f * 1e4) / 1e4, off };
+}
+
+/** The shot under a tap: one of its dots, its yellow part of the run, or the shot's own line, up to `reach` pixels away. `f` is where on the run, when it was tapped there. */
+export function shotAt(m: Move, start: Pt, p: Pt, dots: Dot[], scale: number, reach: number): { n: number; at: Pt; f?: number } | undefined {
+  let best: { n: number; at: Pt; f?: number } | undefined;
   let bd = Infinity;
-  const see = (n: number, at: Pt, r: number) => {
+  const see = (n: number, at: Pt, r: number, f?: number) => {
     const d = gap(at, p) * scale;
     if (d < r && d < bd) {
       bd = d;
-      best = { n, at };
+      best = { n, at, ...(f !== undefined && { f }) };
     }
   };
-  for (const d of dots) see(d.n, d.at, 22);
+  for (const d of dots) see(d.n, d.at, 22, d.k === 'to' || !m.path.length ? undefined : d.k === 'b' ? m.shots[d.n].b : m.shots[d.n].a);
   if (best) return best;
-  if (m.path.length) m.shots.forEach((s, n) => see(n, spot(m.path, max(s.a, min(s.b, along(p, m.path)))), 12));
+  if (m.path.length) m.shots.forEach((s, n) => { const f = max(s.a, min(s.b, along(p, m.path))); see(n, spot(m.path, f), 12, f); });
   if (best) return best;
   m.shots.forEach((s, n) => {
     const l: Pt[] = [shotFrom(m, s, start), [s.tx, s.ty]];

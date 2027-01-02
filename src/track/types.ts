@@ -2,7 +2,7 @@
 // (x along the 150 ft length, 0 = left back line; y across the 120 ft width).
 
 import type { Split } from './iconShape';
-import type { Shot, Way } from './runs';
+import type { Mark, Shot, Way } from './runs';
 
 export type Side = 'left' | 'right';
 export type TeamKey = 'A' | 'B';
@@ -299,6 +299,8 @@ export interface BreakoutStep {
   path?: number[];
   /** Their shots. Once a step has these, `fire`, `burst`, and their target are gone from it. */
   shots?: Shot[];
+  /** Where Play's bots slide, dive, crawl, and run again. Unset = they run it all. */
+  marks?: Mark[];
   /** An aim line. Without `fire` or `burst` it can mean only looking, so it never becomes a shot. */
   tx?: number;
   ty?: number;
