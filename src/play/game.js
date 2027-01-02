@@ -559,7 +559,8 @@ function findHomes(){let left=HOME.each;while(left-->0&&homeQ.length){const q=ho
 // this player's, if they go for one from here, and no teammate is at that bunker
 function homeOf(p){const A=p.ai,n=A.node;if(!n||A.post||A.passive||alive(0)+alive(1)<3)return null;if(A.homey!==n.b){A.homey=n.b;A.safe=Math.random()<A.slip.home}
  const h=A.safe?homeFor(p.side,n):null;return h&&!allBy(h).some(b=>b!==n.b&&taken(p,b))?h:null}
-const walkTo=(p,n)=>{p.ai.slide=findPath(p.x,p.y,n.x,n.y);p.ai.walkT=0};
+// there, or back out again, unless it's a long way around: then they stay, or think again
+const walkTo=(p,n)=>{const w=findPath(p.x,p.y,n.x,n.y);if(wayLeft(p,w)>HOME.far*2)return false;p.ai.slide=w;p.ai.walkT=0;return true};
 const INSIDE=.35; // how often they go back in after a look with no paint coming. With paint coming, they always do, and with few players left, only then
 // Bumping up in pairs: somebody keeps the other team's heads down while one goes
 function cover(p,far=70){let m=null,bd=far;for(const q of P)if(q!==p&&q.side===p.side&&q.ai&&!q.out&&q.ai.state==='cover'&&!q.ai.passive&&q.ai.mem&&q.rl<=0&&!(q.ai.sup>0)){const d=hyp(q.x-p.x,q.y-p.y);if(d<bd){bd=d;m=q}}if(m){m.ai.sup=rnd(1.8,2.8);m.ai.hide=0;m.ai.peek=m.ai.sup}return m}
@@ -626,11 +627,11 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    const g=A.gun;if(g){if((g.t-=dt)<=0){g.t=.1;g.clear=sees(p.x,p.y,4.9,g.x,g.y,3.4)}if(g.clear&&p.hop>12)target=g}}}
  if(A.state==='cover'){const sm=small(),free=A.press&&(team||one&&sm)&&!last&&A.pin<.05,few=sm&&alive(0)+alive(1)<=PRESS.few,h=D?null:homeOf(p);A.hold-=dt;
   // at the safer spot they stay while paint is landing, and then work their way back out to shoot
-  if(A.in&&(!h||A.sup>0)){A.in=false;if(A.node)walkTo(p,A.node)}
+  if(A.in&&(!h||A.sup>0)){A.in=false;if(A.node&&!walkTo(p,A.node))A.state='think'}
   p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck||A.in);p.auto=true;
-  const goIn=()=>{if(h&&!A.in&&!(A.sup>0)){A.in=true;walkTo(p,h)}},walking=!!A.slide&&A.walkT!=null;if(walking&&((A.walkT+=dt)>3||!A.slide.length))A.slide=null;if(!A.slide)A.walkT=null;
+  const goIn=()=>{if(h&&!A.in&&!(A.sup>0))A.in=walkTo(p,h)},walking=!!A.slide&&A.walkT!=null;if(walking&&((A.walkT+=dt)>3||!A.slide.length))A.slide=null;if(!A.slide)A.walkT=null;
   // keep the bunker between you as the opponent moves. Where other bunkers block the way, like along the snake, the other side can be a long walk past teammates: then they stay, and leave if they're in the open
-  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=[1,-1].map(k=>coverPos(A.node.b,A.mem,k*A.node.e)).find(n=>n&&!allBy(n).some(b=>b!==A.node.b&&taken(p,b))&&!(team&&foes(p).some(q=>{const k=tm[q.i];return q!==e&&k&&T-k.t<5&&sees(k.x,k.y,5.2,n.x,n.y,tallAt(p,HT)*.85)})));if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(A.in||walking)A.node=n;else if(wayLeft(p,w)<A.node.b.r*2.5+6&&(!H||hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1))){A.node=n;A.slide=w}}}
+  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=[1,-1].map(k=>coverPos(A.node.b,A.mem,k*A.node.e)).find(n=>n&&!allBy(n).some(b=>b!==A.node.b&&taken(p,b))&&!(team&&foes(p).some(q=>{const k=tm[q.i];return q!==e&&k&&T-k.t<5&&sees(k.x,k.y,5.2,n.x,n.y,tallAt(p,HT)*.85)})));if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(wayLeft(p,w)<A.node.b.r*2.5+6&&(!H||hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1))){A.node=n;if(!A.in&&!walking)A.slide=w}}}
   // slower while they're leaned out, so a step around the bunker doesn't pull them back in
   if(A.slide){const w=A.slide[0];if(!w)A.slide=null;else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<.5)A.slide.shift();else{const k=clamp(d/2,p.snap&&!p.st?.25:.35,!p.snap?.7:p.st?.45:.3);c.mx=dx/d*k;c.my=dy/d*k}}}
   const exposed=see&&p.lx*p.lx+p.ly*p.ly<.1&&A.peek<=0;A.ex=exposed?A.ex+dt:0;
@@ -639,7 +640,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
   else if(A.hold<=0&&p.rl<=0&&!(A.sup>0)&&!(F&&A.pin>.05&&A.hold>-8)){if(A.go2<=0){A.go2=cover(p)?.45:.02;if(A.go2>.1&&!p.side)call(p,'Bumping up, cover me!')}else if((A.go2-=dt)<=0){A.go2=0;A.state='think'}}
   if(p.hop<p.m.hop*.18&&p.pods>0)c.reload=true;
   if(walking){A.peek=0;A.hide=Math.max(A.hide,.05);if(!A.in&&danger&&Math.random()<A.dodge*.05)goIn()}
-  else if(A.in){if((A.hide-=dt*(A.pin>.05?.2:1))<=0){A.in=false;A.hide=.05;walkTo(p,A.node)}}
+  else if(A.in){if((A.hide-=dt*(A.pin>.05?.2:1))<=0){A.in=false;A.hide=.05;if(!walkTo(p,A.node))A.state='think'}}
   else if(A.hide>0){A.hide-=dt*(A.pin>.6&&!F&&!D?.35:1);if(A.hide<=0){
    // mostly short snaps from a new side or height, sometimes a long look to hold a lane
    A.peek=A.sup>0?A.sup:D?rnd(5,2.5):free?rnd(...(few?PRESS.peekF:PRESS.peek)):F?team?rnd(...TEAMPLAY.peek):rich?rnd(3.2,1.6):rnd(1,.5):Math.random()<(A.style==='back'?.45:.18)?rnd(.9,1.8):rnd(.32,.62);if(A.pour&&!D&&!F&&!(A.sup>0))A.peek*=A.pour;if(Math.random()<.55)p.pref*=-1;if(A.node&&A.node.b.h>=5.7)A.tuck=Math.random()<.4;
