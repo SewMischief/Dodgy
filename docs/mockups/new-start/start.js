@@ -1,10 +1,13 @@
 // mockup only: the start line-up, posed on top of the game's own players
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),RC=new THREE.Raycaster();layoutG.updateMatrixWorld(true);
-const CX=1.2,CZ=60;
+let CX=1.2;const CZ=60; // the box's middle; 148.8 for theirs, with th turned half way round
 const rest=(()=>{const g=fig(P[0]).who.mesh.geometry,pos=g.getAttribute('position'),si=g.getAttribute('skinIndex'),inv=fig(P[0]).who.mesh.skeleton.boneInverses[15],o=[];for(let i=0;i<pos.count;i++)if(si.getX(i)===15)o.push(V().fromBufferAttribute(pos,i).applyMatrix4(inv));return o})();
+// just the start box's own triangles, so the rays are quick
+const BOXES={},boxMesh=()=>BOXES[CX]??=(()=>{const o=[],v=[V(),V(),V()];layoutG.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;const p=m.geometry.getAttribute('position'),ix=m.geometry.index,n=ix?ix.count:p.count;for(let i=0;i<n;i+=3){v.forEach((q,k)=>q.fromBufferAttribute(p,ix?ix.getX(i+k):i+k).applyMatrix4(m.matrixWorld));if(v.every(q=>Math.abs(q.x-CX)<1.8&&Math.abs(q.z-CZ)<4.6))v.forEach(q=>o.push(q.x,q.y,q.z))}});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o,3));return new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}))})();
 const frameOf=c=>new THREE.Matrix4().makeRotationY(c.th).setPosition(CX,0,CZ);
-const faceOf=C=>{const d=V(-1,0,0).transformDirection(C),Ci=C.clone().invert();return(y,z)=>{RC.set(V(7.5,y,z).applyMatrix4(C),d);RC.far=12;const h=RC.intersectObject(layoutG,true).filter(h=>Math.abs(h.point.x-CX)<1.8&&Math.abs(h.point.z-CZ)<4.6);return h.length?h[0].point.clone().applyMatrix4(Ci).x:-99}};
-globalThis.solveStart=(CFG)=>CFG.map(c=>{const C=frameOf(c),face=faceOf(C),F0=face(c.ty,c.tz),a=c.turn;
+const faceOf=C=>{const d=V(-1,0,0).transformDirection(C),Ci=C.clone().invert();return(y,z)=>{RC.set(V(7.5,y,z).applyMatrix4(C),d);RC.far=12;const h=RC.intersectObject(boxMesh());return h.length?h[0].point.clone().applyMatrix4(Ci).x:-99}};
+globalThis.solveStart=(CFG,theirs)=>CFG.map(c=>{CX=theirs?148.8:1.2;if(theirs)c={...c,th:c.th+Math.PI};const C=frameOf(c),face=faceOf(C),F0=face(c.ty,c.tz),a=c.turn;
  const fm=new THREE.Matrix4().makeRotationY(-a).setPosition(F0+c.out,0,c.z),inv=fm.clone().invert();
  const L=Math.hypot(1.832,.0625),dx=c.gx,dz=c.gz-c.tz,gy=c.ty+Math.sqrt(L*L-dx*dx-dz*dz),tip=V(F0,c.ty,c.tz),grip=V(F0+dx,gy,c.gz);
  const X=tip.clone().sub(grip).normalize(),hx=c.hop??a*.6,Y=V(Math.cos(hx),0,Math.sin(hx));Y.addScaledVector(X,-Y.dot(X)).normalize();const Z=V().crossVectors(X,Y),G=new THREE.Matrix4().makeBasis(X,Y,Z);G.setPosition(tip.clone().sub(V(1.832,.0625,0).applyMatrix4(G)));

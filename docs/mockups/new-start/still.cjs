@@ -1,4 +1,4 @@
-const fs=require('fs');const { launch } = require('../../../scripts/e2e/play/open.cjs');const {CFG}=require('./cfg.js');
+const fs=require('fs');const { launch } = require('../../../scripts/e2e/play/open.cjs');const {CFG}=require('./cfg.cjs');
 fs.mkdirSync('/tmp/w',{recursive:true});
 (async()=>{const b=await launch();const page=await b.page({viewport:{width:1280,height:720},deviceScaleFactor:+(process.argv[2]||1),hasTouch:true});
 await page.addInitScript(()=>{const r=requestAnimationFrame;let k=0;window.requestAnimationFrame=f=>k++<1?r(f):0});
