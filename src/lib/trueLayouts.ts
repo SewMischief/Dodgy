@@ -8,6 +8,7 @@ import type { Breakout } from '../track/types';
 import lonestar1 from './trueLayouts/nxl-2026-lonestar-1.json' with { type: 'json' };
 import midAtlantic1 from './trueLayouts/nxl-2026-mid-atlantic-1.json' with { type: 'json' };
 import midwest1 from './trueLayouts/nxl-2026-midwest-1.json' with { type: 'json' };
+import tampaBay1 from './trueLayouts/nxl-2026-tampa-bay-1.json' with { type: 'json' };
 import worldCup1 from './trueLayouts/worldcup-2026-1.json' with { type: 'json' };
 import { bunkerFor, type BunkerSpot } from '../track/bunkerSpots.ts';
 
@@ -17,6 +18,7 @@ export const FIXED: Record<string, PlacedBunker[][]> = {
   'nxl-2026-lonestar': [lonestar1 as PlacedBunker[]],
   'nxl-2026-midwest': [midwest1 as PlacedBunker[]],
   'nxl-2026-mid-atlantic': [midAtlantic1 as PlacedBunker[]],
+  'nxl-2026-tampa-bay': [tampaBay1 as PlacedBunker[]],
 };
 
 /** One bunker swapped for another kind stands about where the old one did. */
