@@ -23,7 +23,7 @@ import PlayIcon from '../components/PlayIcon';
 import ShoePrints from '../components/ShoePrints';
 import { MODE_ICON, type FieldList } from './FieldChips';
 import { loadFieldView } from './fieldView';
-import { SOLO } from '../lib/solo';
+import { LANES_ONLY, SLIDE, SOLO } from '../lib/solo';
 import { failWords } from '../lib/notSaved';
 import { used } from '../lib/usage';
 import { isTeamCopy } from '../lib/teamCopy';
@@ -140,7 +140,7 @@ export default function SandboxScreen({
     history.replaceState(null, '', location.pathname + location.search);
     void fieldFor(spot.key).then((id) => {
       if (id) go(id, 'walk', spot);
-      else setLinkNote("That slide's layout isn't on this device yet. Tap New field, then Import, and pick the pack's files.");
+      else setLinkNote(SOLO ? "That picture's field isn't on this device yet. Tap New field, then Import, and pick the file that came with it." : "That slide's layout isn't on this device yet. Tap New field, then Import, and pick the pack's files.");
     });
     // Once, at startup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -152,7 +152,7 @@ export default function SandboxScreen({
       <>
         <Shelf fields={lists.free} eventFields={lists.inEvents} onOpen={go} onSent={(id, spot) => void goSent(id, spot)} refresh={refresh} onRemove={remove} examples={examples} />
         {linkNote && (
-          <Sheet title="Open a slide" onClose={() => setLinkNote('')}>
+          <Sheet title={`Open a ${SLIDE.toLowerCase()}`} onClose={() => setLinkNote('')}>
             <p>{linkNote}</p>
             <div className="sheet-actions">
               <button className="btn primary" onClick={() => setLinkNote('')}>OK</button>
@@ -356,7 +356,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
       ) : (
         <button className="fh-first" onClick={() => setStarting(true)}>
           <b>Start your first field</b>
-          <span className="muted">{SOLO ? 'A blank NXL field, lanes only, or one someone sent you.' : 'A blank NXL field, lanes only, a copy of an event field, or one someone sent you.'}</span>
+          <span className="muted">{SOLO ? `A blank field,${LANES_ONLY ? ' lanes only,' : ''} or one someone sent you.` : 'A blank NXL field, lanes only, a copy of an event field, or one someone sent you.'}</span>
         </button>
       )}
 
@@ -415,12 +415,14 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
           <div className="fh-starts">
             <button className="sb-start" onClick={start(() => void newField().then((id) => onOpen(id, 'make')))}>
               <span className="sb-start-icon">{SECTION_ICON.plan}</span>
-              <span><b>Blank field</b><span className="muted">Empty NXL field, start placing</span></span>
+              <span><b>Blank field</b><span className="muted">Empty {SOLO ? 'regulation' : 'NXL'} field, start placing</span></span>
             </button>
-            <button className="sb-start" onClick={start(() => void newField('Lanes only').then((id) => onOpen(id, 'plan')))}>
-              <span className="sb-start-icon">{LINE_ICON.lanes}</span>
-              <span><b>Lanes only</b><span className="muted">No bunkers, just draw</span></span>
-            </button>
+            {LANES_ONLY && (
+              <button className="sb-start" onClick={start(() => void newField('Lanes only').then((id) => onOpen(id, 'plan')))}>
+                <span className="sb-start-icon">{LINE_ICON.lanes}</span>
+                <span><b>Lanes only</b><span className="muted">No bunkers, just draw</span></span>
+              </button>
+            )}
             {!SOLO && (
               <button className="sb-start" onClick={start(() => setCopying(true))}>
                 <span className="sb-start-icon">{LINE_ICON.copy}</span>
@@ -429,7 +431,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
             )}
             <button className="sb-start" onClick={start(() => { setImportError(''); setImporting(true); })}>
               <span className="sb-start-icon">{LINE_ICON.import}</span>
-              <span><b>Import</b><span className="muted">A pack, slide, or layout someone sent you</span></span>
+              <span><b>Import</b><span className="muted">{SOLO ? 'A field or a picture someone sent you' : 'A pack, slide, or layout someone sent you'}</span></span>
             </button>
           </div>
         </Sheet>
@@ -493,7 +495,7 @@ function Shelf({ fields, eventFields, onOpen, onSent, refresh, onRemove, example
       {importing && (
         <Sheet title="Import" onClose={() => setImporting(false)}>
           <button className="btn primary sb-choose" onClick={() => fileRef.current?.click()}>Choose files…</button>
-          <p className="muted small">A whole pack (slides and the layout file), one slide, or a layout file. A slide opens right where it was taken.</p>
+          <p className="muted small">{SOLO ? 'The file someone sent you, and any pictures with it. A picture opens right where it was taken.' : 'A whole pack (slides and the layout file), one slide, or a layout file. A slide opens right where it was taken.'}</p>
           {importError && <p className="error">{importError}</p>}
           <details className="ss-more">
             <summary>Paste a layout code</summary>

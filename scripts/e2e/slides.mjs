@@ -8,8 +8,8 @@ import { chromium, devices, dist, fieldDist, serveDist, spotOnGlass } from './se
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
 const shots = arg('shots');
 const APPS = [
-  { key: 'field', app: 'Field Day', dir: fieldDist },
-  { key: 'dodgy', app: 'Dodgy', dir: dist },
+  { key: 'field', app: 'Field Day', dir: fieldDist, slide: 'picture' },
+  { key: 'dodgy', app: 'Dodgy', dir: dist, slide: 'slide' },
 ].filter((a) => !arg('app') || a.key === arg('app'));
 const DEVICES = ['iPhone 15', 'iPhone SE (3rd gen)', 'iPhone 15 landscape', 'iPhone SE (3rd gen) landscape', 'iPad Pro 11', 'iPad Mini', 'iPad Pro 11 landscape', 'iPad Mini landscape'].filter((d) => !arg('device') || d === arg('device'));
 let failures = 0;
@@ -46,7 +46,7 @@ const redOnSlide = (page) => page.locator('.st-thumb img').first().evaluate(asyn
   return [left, red.length - left];
 });
 
-async function check({ app, key, url }, device) {
+async function check({ app, key, url, slide }, device) {
   const flat = device.replace(' landscape', ''), { width, height } = devices[flat].viewport;
   const ctx = await browser.newContext({ ...(devices[device] ?? { ...devices[flat], viewport: { width: height, height: width } }), deviceScaleFactor: 1, serviceWorkers: 'block' });
   await ctx.route((u) => /^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1', (r) => r.abort());
@@ -81,11 +81,11 @@ async function check({ app, key, url }, device) {
   await btn('Set').click();
   await menu();
   await page.locator('.fm-one button', { hasText: 'Save or send' }).click();
-  await page.getByRole('button', { name: /^Take a slide/ }).click();
-  await page.getByText('Slide 1 added').waitFor();
+  await page.getByRole('button', { name: new RegExp('^Take a ' + slide) }).click();
+  await page.getByText(slide + ' 1 added').waitFor();
   await page.waitForTimeout(100);
   const [said, card] = await Promise.all(['.editor > .toast', '.fc-slides'].map((q) => page.locator(q).boundingBox()));
-  ok(said.y + said.height < card.y || said.y > card.y + card.height || said.x + said.width < card.x || said.x > card.x + card.width, `${name}: “Slide 1 added” isn't on the tray`);
+  ok(said.y + said.height < card.y || said.y > card.y + card.height || said.x + said.width < card.x || said.x > card.x + card.width, `${name}: “${slide} 1 added” isn't on the tray`);
   await shut();
   /** The tray as it starts, and opened or folded. */
   const tray = async (where) => {

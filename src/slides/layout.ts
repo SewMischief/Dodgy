@@ -1,5 +1,6 @@
 // Field slides for meeting decks (list item C2, Dec 15). The sizes and where each part goes on a slide:
 // kept apart from the drawing so they can be tested without a browser.
+import { SLIDE } from '../lib/solo.ts';
 
 /** A 16:9 slide, the size Keynote, PowerPoint, and Google Slides use. */
 export const SLIDE_W = 1920;
@@ -64,10 +65,10 @@ export function miniRect(mw: number, mh: number): Rect {
   return { x: SLIDE_W - EDGE - MINI_W, y: SLIDE_H - EDGE - h, w: MINI_W, h };
 }
 
-/** File names for a set of slides: "World-Cup-2026-slide-1.jpg" and so on. */
+/** File names for a set of slides: "World-Cup-2026-slide-1.jpg" and so on ("picture" in Field Day). */
 export function slideNames(base: string, count: number): string[] {
   const clean = (base || 'field').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'field';
-  return Array.from({ length: count }, (_, i) => `${clean}-slide-${i + 1}.jpg`);
+  return Array.from({ length: count }, (_, i) => `${clean}-${SLIDE.toLowerCase()}-${i + 1}.jpg`);
 }
 
 /** Words for the layers key on a slide. */

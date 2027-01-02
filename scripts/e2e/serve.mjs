@@ -126,6 +126,13 @@ export async function openPractice(page) {
   await openMenuItem(page, 'Practice game');
 }
 
+/** Goes to 3D from a field's Walk, unless it's there: Field Day's opens in 3D, and Dodgy's on the flat field. */
+export async function in3D(page) {
+  await page.locator('.fm-dim:visible').first().waitFor();
+  const button = page.getByRole('button', { name: 'Switch to 3D' });
+  if (await button.isVisible()) await button.click();
+}
+
 /** On Review › Games, opens the first bracket or round that has a replay. */
 /** Opens New field: the + on Dodgy's Fields, and on Field Day's Home, New in the row (iPad) or the Switch layout list (phone). */
 export async function openNewField(page) {

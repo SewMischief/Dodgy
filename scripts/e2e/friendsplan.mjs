@@ -13,13 +13,13 @@ import { chromium, devices, dist, fieldDist, openNewField, serveDist } from './s
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
 const shots = arg('shots');
 const APPS = [
-  { app: 'Field Day', key: 'field', dir: fieldDist, db: 'dodgy-field' },
-  { app: 'Dodgy', key: 'dodgy', dir: dist, db: 'keyval-store', event: 'worldcup-2026' },
+  { app: 'Field Day', key: 'field', dir: fieldDist, db: 'dodgy-field', slide: 'picture', pack: 'Send it all to a friend' },
+  { app: 'Dodgy', key: 'dodgy', dir: dist, db: 'keyval-store', event: 'worldcup-2026', slide: 'slide', pack: 'Send a pack' },
 ].filter((a) => !arg('app') || a.key === arg('app'));
 let failures = 0;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
-for (const { app, key, dir, db, event } of APPS) {
+for (const { app, key, dir, db, event, slide, pack: PACK } of APPS) {
   const server = await serveDist(undefined, { dir });
   const ok = (v, m) => {
     console.log(`${v ? 'PASS' : 'FAIL'}: ${app}: ${m}`);
@@ -124,11 +124,11 @@ for (const { app, key, dir, db, event } of APPS) {
   await a.page.mouse.up();
   await a.page.getByRole('button', { name: 'Set', exact: true }).click();
   await a.page.waitForTimeout(900);
-  await send(a.page, /^Take a slide/);
-  await a.page.getByText('Slide 1 added').waitFor();
+  await send(a.page, new RegExp('^Take a ' + slide));
+  await a.page.getByText(slide + ' 1 added').waitFor();
   const got = [];
   a.page.on('download', (d) => got.push(d));
-  await send(a.page, /^Send a pack/);
+  await send(a.page, new RegExp('^' + PACK));
   await a.page.waitForTimeout(2500);
   const folder = mkdtempSync(join(tmpdir(), 'pack-'));
   const pack = [];
@@ -137,7 +137,7 @@ for (const { app, key, dir, db, event } of APPS) {
     await d.saveAs(pack.at(-1));
   }
   const file = pack.find((f) => f.endsWith('.json'));
-  ok(file && pack.length === 2, `the pack is a slide and the layout (${pack.map((f) => f.split('/').at(-1)).join(', ')})`);
+  ok(file && pack.length === 2, `the pack is a ${slide} and the layout (${pack.map((f) => f.split('/').at(-1)).join(', ')})`);
   const sent = JSON.parse(readFileSync(file, 'utf8'));
   ok(sent.notes.length === (event ? 1 : 0), event ? 'with the team’s note' : 'without a hidden team note that was on the field');
   writeFileSync(file, JSON.stringify({ ...sent, notes: [NOTE] })); // as Dodgy sends it
@@ -165,7 +165,7 @@ for (const { app, key, dir, db, event } of APPS) {
   ok(after.length === now.list.length, 'the whole pack opens the same one, not another copy');
   if (event) ok(after.find((l) => l.id === theirs?.id)?.breakouts === 'Fast snake', 'with its breakout in there once');
   await menu(page);
-  ok((await page.locator('.fm-sheet').innerText()).includes(theirs?.name), `the slide opens on their layout (${theirs?.name})`);
+  ok((await page.locator('.fm-sheet').innerText()).includes(theirs?.name), `the ${slide} opens on their layout (${theirs?.name})`);
   await shot(page, 'pack');
 
   // On a field opened from a slide, the first tap on Build could land back in Plan (Dec 29).
@@ -177,8 +177,8 @@ for (const { app, key, dir, db, event } of APPS) {
 
   // Build shows the field in 3D, with no flat field behind it: both of these said they couldn't.
   const says = (text) => page.getByText(text).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
-  await send(page, /^Take a slide/);
-  ok(await says('Slide 1 added'), 'Take a slide works in Build');
+  await send(page, new RegExp('^Take a ' + slide));
+  ok(await says(slide + ' 1 added'), `Take a ${slide} works in Build`);
   await shot(page, 'build-slide');
   await menu(page);
   await page.locator('.fm-one button', { hasText: 'Save or send' }).click();

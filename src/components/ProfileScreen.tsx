@@ -5,7 +5,7 @@ import { palette } from '../lib/library';
 import { ThemeContext } from './PageTools';
 import PageHead from './PageHead';
 import BackupPanel, { type Restore } from './BackupPanel';
-import { SOLO } from '../lib/solo';
+import { SHADOW_SWITCHES, SOLO, WEATHER } from '../lib/solo';
 import { SIZES, loadSize, miniOn, saveMiniSize, setMiniOn } from './MiniFrame';
 import { setSoundOn, soundOn } from '../sandbox/sound';
 import { DEFAULT_SETTINGS as D } from '../lib/types';
@@ -165,10 +165,12 @@ export default function ProfileScreen({ settings, onSettings, onEditInfo }: {
           {SHOWS.map(([k, label]) => (
             <Check key={k} label={label} on={shows(settings, k)} def={SHOW_DEFAULTS[k]} set={(on) => onSettings({ show: { ...settings.show, [k]: on } })} />
           ))}
-          <Check label="Sun shadows on the 2D field" on={!!settings.sunShadows2d} def={false} set={(sunShadows2d) => onSettings({ sunShadows2d })} />
-          <Row label="Sun" def={!settings.sun}>
-            {settings.sun ? <button className="btn" onClick={() => onSettings({ sun: undefined })}><Ic n="reset" /> Use the theme's sun</button> : <span className="muted">The theme's own</span>}
-          </Row>
+          {SHADOW_SWITCHES && <Check label="Sun shadows on the 2D field" on={!!settings.sunShadows2d} def={false} set={(sunShadows2d) => onSettings({ sunShadows2d })} />}
+          {WEATHER && (
+            <Row label="Sun" def={!settings.sun}>
+              {settings.sun ? <button className="btn" onClick={() => onSettings({ sun: undefined })}><Ic n="reset" /> Use the theme's sun</button> : <span className="muted">The theme's own</span>}
+            </Row>
+          )}
         </section>
 
         <section className="lib-panel pf-play">
@@ -180,7 +182,7 @@ export default function ProfileScreen({ settings, onSettings, onEditInfo }: {
               <button className="btn" aria-label="Taller" onClick={() => onSettings({ personHeight: height(settings.personHeight + 1 / 12) })}>+</button>
             </span>
           </Row>
-          <Check label="Bunker shadows" on={settings.shadows} def={D.shadows} set={(shadows) => onSettings({ shadows })} />
+          {SHADOW_SWITCHES && <Check label="Bunker shadows" on={settings.shadows} def={D.shadows} set={(shadows) => onSettings({ shadows })} />}
           <Check label="Minimap" on={mini} def={true} set={(on) => { setMiniOn(on); setMini(on); }} />
           <Row label="Minimap size" def={miniSize === 0}>
             <span className="row gap">

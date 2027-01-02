@@ -22,7 +22,7 @@ import { GUN_HEIGHT, LAYERS, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
 import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, setAngleStops, touchNeighbor } from '../lib/edit';
 import { edgeFade, linedUp } from '../lib/linedUp';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, logosItem, nameSideItem, peopleItems, shotItem, simItem } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, logosItem, nameSideItem, peopleItems, shotItem, simItem, slideItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import ShotSimCard, { SimButtons } from './ShotSimCard';
 import SimHandles from './SimHandles';
@@ -39,7 +39,7 @@ import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
 import { addSlide } from '../slides/store';
 import { layoutKey, spotLink, spotWords, type Spot } from '../slides/spot';
-import { APP_NAME, SHOT_SIM } from '../lib/solo';
+import { APP_NAME, OPPS, SHOT_DYNAMICS, SHOT_SIM, SLIDE, WEATHER } from '../lib/solo';
 
 import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
@@ -306,7 +306,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
   const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[]; heights?: number[] } | null>(null);
-  const [busy, setBusy] = useState(walkSpot && !back ? "You're standing where the slide was taken. Walk anywhere to see the rest." : '');
+  const [busy, setBusy] = useState(walkSpot && !back ? `You're standing where the ${SLIDE.toLowerCase()} was taken. Walk anywhere to see the rest.` : '');
   useEffect(() => {
     if (!walkSpot) return;
     const t = setTimeout(() => setBusy(''), 4500);
@@ -318,7 +318,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const [person, setPerson] = useState<{ height: number; pose: Pose; shown: boolean }>({ height: settings.personHeight, pose: 'standing', shown: false });
 
   // Opps ("opponent paintball player", sight cones): up to five players on the field whose light shows what they see.
-  const [opps, setOppsState] = useState<Opp[]>(() => loadOpps(layout.id));
+  const [opps, setOppsState] = useState<Opp[]>(() => (OPPS ? loadOpps(layout.id) : []));
   const [oppsOpen, setOppsOpen] = useState(false);
   // The picked opp on the 3D field (Goldy, Dec 20): its bubbles turn it or take it off; dragging it moves it.
   const [oppPick, setOppPick] = useState<string | null>(null);
@@ -1669,15 +1669,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const takeSlide = async () => {
     const url = shotRef.current();
     if (!url) return;
-    setBusy('Making slide…');
+    setBusy(`Making ${SLIDE.toLowerCase()}…`);
     try {
       const { title, sub } = slideHeading(layout);
       const keys = slideKeys(layout, (id) => !!shown[id]);
       const blob = await drawSlide(url, miniOn ? miniRef.current : null, { title, sub, keys, fit: 'fill', spot: hereSpot() });
       const n = addSlide(blob, title);
-      setBusy(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
+      setBusy(n < 0 ? 'The tray is full: share or clear it first' : `${SLIDE} ${n} added`);
     } catch {
-      setBusy('Could not make the slide');
+      setBusy(`Could not make the ${SLIDE.toLowerCase()}`);
     }
     setTimeout(() => setBusy(''), 1600);
   };
@@ -1869,7 +1869,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const viewExtraName = wxPanel ? 'weather' : oppPanel ? 'Opps' : 'player';
   const miniItem = { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini };
   const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
-              {
+              ...(WEATHER ? [{
                 key: 'weather',
                 label: 'Weather',
                 icon: WALK_ICON.weather,
@@ -1880,15 +1880,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   setOppsOpen(false);
                   setPlayerOpen(false);
                 },
-              },
+              }] : []),
               // On Fields, Walk has Opps only while the field has some (Goldy, Dec 22: Walk stays simple). They're saved
               // with the field, so without the tile saved sight cones couldn't be turned off (Dodgy's review).
-              ...(review && !oppsOpen && opps.length === 0 ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setSimOpen(false), setWxOpen(false), setPlayerOpen(false)) }]),
+              ...(!OPPS || (review && !oppsOpen && opps.length === 0) ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setSimOpen(false), setWxOpen(false), setPlayerOpen(false)) }]),
               ...(review
                 ? [{ key: 'player', label: 'Player', icon: WALK_ICON.player, on: playerOpen || person.shown, onClick: () => (setPlayerOpen(!playerOpen), setSimOpen(false), setWxOpen(false), setOppsOpen(false)) }]
                 : []),
               miniItem,
-              { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
+              slideItem(() => void takeSlide()),
   ];
   // From where you stand, as your own player. Overhead you don't stand anywhere, and a picked line has its own Shoot.
   const shootItem = onShoot && !build && !birdsEye && !pickedObj && { key: 'add-shoot', label: 'Shoot', icon: WALK_ICON.shoot, onClick: () => onShoot.from(startHere(here().x, here().y, state.current.yaw, opps, onShoot.save)) };
@@ -1971,7 +1971,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   }),
                   ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings)] : []),
                   ...laneItems(settings, onSettings, !!shown.lane),
-                  shotItem(settings, shotOpen, () => (setShotOpen(!shotOpen), setSimOpen(false))),
+                  ...(SHOT_DYNAMICS ? [shotItem(settings, shotOpen, () => (setShotOpen(!shotOpen), setSimOpen(false)))] : []),
                   // Minimap is a layer (Goldy, Dec 19).
                   miniItem,
                 ],

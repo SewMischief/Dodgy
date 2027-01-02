@@ -1,8 +1,8 @@
-// Opps' fog and lit safe ground in the 3D walk (Goldy, Dec 29), on the built apps (run after `npm run build` and `npm run build:field`):
+// Opps' fog and lit safe ground in the 3D walk (Goldy, Dec 29), on the built app (run after `npm run build`):
 //   node scripts/e2e/oppfog.mjs [folder for screenshots]
-// In Dodgy on an iPad and Field Day on an iPhone: adds an opp where you stand, picks each look from the Opps card, crouches,
-// looks from above, reloads, and checks that nothing draws while you hold still.
-import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
+// On an iPad and an iPhone: adds an opp where you stand, picks each look from the Opps card, crouches, looks from above,
+// reloads, and checks that nothing draws while you hold still. Field Day hides Opps (Goldy, Jan 2; fieldhides.mjs).
+import { chromium, devices, in3D, serveDist } from './serve.mjs';
 
 const shots = process.argv[2];
 let failures = 0;
@@ -12,8 +12,9 @@ const check = (ok, m) => {
 };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
-async function run(app, dir, device) {
-  const server = await serveDist(undefined, dir ? { dir } : {});
+async function run(device) {
+  const app = device;
+  const server = await serveDist();
   const page = await (await browser.newContext({ ...devices[device], deviceScaleFactor: 1, serviceWorkers: 'block' })).newPage();
   page.setDefaultTimeout(30000);
   const errors = [];
@@ -29,18 +30,14 @@ async function run(app, dir, device) {
     };
   });
   await page.goto(server.url);
-  if (dir) await page.waitForSelector('.field-start'); // its example field is made on the first visit
-  await page.evaluate((field) => {
-    if (!field) localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: { id: 'worldcup-2026', mode: 'plan' } }));
+  await page.evaluate(() => {
+    localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: { id: 'worldcup-2026', mode: 'plan' } }));
     sessionStorage.setItem('dodgy:open', '1');
-    for (const id of ['worldcup-2026', 'example-world-cup-2026']) localStorage.setItem('dodgy:opps:' + id, JSON.stringify([56, 60, 64].map((y, i) => ({ id: 'o' + i, x: 146, y, dir: 180, width: 120, pose: 'standing', on: true, color: '#ffd84a' }))));
-  }, !!dir);
+    localStorage.setItem('dodgy:opps:worldcup-2026', JSON.stringify([56, 60, 64].map((y, i) => ({ id: 'o' + i, x: 146, y, dir: 180, width: 120, pose: 'standing', on: true, color: '#ffd84a' }))));
+  });
   const walk = async () => {
     await page.reload();
-    // Field Day opens on its shelf, or on the last field.
-    if (dir) await page.locator('.fh-hero, .field-start, .sandbox .dm-btn').first().waitFor();
-    if (await page.locator(':is(.fh-hero, .field-start)').count()) await page.locator('.start-mode', { hasText: 'Walk' }).first().click();
-    await page.getByRole('button', { name: 'Switch to 3D' }).click();
+    await in3D(page);
     await page.waitForSelector('.view3d .hstick');
     await page.waitForTimeout(2500);
   };
@@ -98,6 +95,6 @@ async function run(app, dir, device) {
   await page.waitForTimeout(1500);
   await shot('fog-high');
 }
-await Promise.all([run('Dodgy', null, 'iPad Pro 11 landscape'), run('Field Day', fieldDist, 'iPhone 15')]);
+await Promise.all(['iPad Pro 11 landscape', 'iPhone 15'].map(run));
 await browser.close();
 process.exit(failures ? 1 : 0);

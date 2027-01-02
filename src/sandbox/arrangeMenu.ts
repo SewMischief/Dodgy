@@ -22,8 +22,9 @@ const has = (s: WalkSection, key: string) => s.items.some((i) => i.key === key);
  */
 export function arrangeMenu(raw: WalkSection[], mode: SandboxMode): ArrangedMenu {
   const top = raw.flatMap((s) => s.items).find((i) => i.key === 'birdseye');
-  const layers = raw.find((s) => has(s, 'shot'));
-  const options = raw.find((s) => has(s, 'weather'));
+  // Found by a tile each always has: Field Day hides some of the others (lib/solo.ts).
+  const layers = raw.find((s) => has(s, 'zones'));
+  const options = raw.find((s) => has(s, 'slide'));
   const weatherOpen = !!options?.extra && options.extraName === 'weather';
   const weatherItem = options?.items.find((i) => i.key === 'weather');
 

@@ -6,6 +6,7 @@
  * A list tries each in turn. Spots that aren't on screen right now are left out, so the guide
  * only ever shows what is actually on the page.
  */
+import { LANES_ONLY, LANE_HEIGHTS, SEND_LAYERS, SHADOW_SWITCHES, SHOOT, SHOT_DYNAMICS, SHOT_SIM, SOLO } from './solo.ts';
 
 export type GuidePage =
   | 'home'
@@ -62,17 +63,14 @@ const COMMON = [LOGO];
 const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Takes back your last change. Redo next to it puts it back.' };
 
 // Fields' own.
-const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, for lanes, opps, and Shot sim.' };
-const SHOOT: GuideSpot = { find: '.mark-shoot', name: 'Shoot', text: 'Stand there as the player and shoot it: the drop, the speed, and how far. Save the shot as a lane, or make a slide. A plan someone sent never changes.' };
+const DYNAMICS: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, for lanes, opps, and Shot sim.' };
+const SHOOT_IT: GuideSpot = { find: '.mark-shoot', name: 'Shoot', text: 'Stand there as the player and shoot it: the drop, the speed, and how far. Save the shot as a lane, or make a slide. A plan someone sent never changes.' };
 const HEIGHTS: GuideSpot = { find: '.mark-heights', name: 'Heights', text: 'Slide each end of a lane or bounce, and the spot it bounces off, up or down. A bounce goes only as high as its bunker. Lanes start at Shot Dynamics’ height until you slide Barrel.' };
 const SIM: GuideSpot = { find: 'btn:Shot sim', name: 'Shot sim', text: 'In the logo menu’s Options. Puts a shot on the field, from our blue player to their red one: drag Start and Target, then set the barrel height, target height, speed, and spread. The count is how many of 60 balls hit a standing player at the target. Red lines hold 95 of 100 balls. The X closes the card and keeps the shot.' };
 const STICKS: GuideSpot[] = [
   { find: '.stick', name: 'Move stick', text: 'Push to walk. A small push creeps, a full push runs.' },
   { find: '.hstick', name: 'Height stick', text: 'Tap the up or down arrow for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go. To set your own heights, move the sticks to the right, or invert looking around: logo menu, App settings, Controls.' },
 ];
-
-/** Field Day's build, as in solo.ts. Read here so this file also runs on its own in the unit tests. */
-const SOLO = import.meta.env?.MODE === 'field';
 
 /** The pages both apps have. */
 const BOTH = {
@@ -85,7 +83,8 @@ const BOTH = {
       { find: 'btn:Team plans', name: 'Team plans', text: 'In the logo menu, in Plan. Everyone’s plans, the Game plan first, and where you send yours.' },
       { find: '.tp-bar', name: 'Whose plan', text: 'This is a teammate’s plan: who saved it, when, and whether there’s a newer one. Tap it for Team plans.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
-      HEIGHTS, SHOOT,
+      ...(LANE_HEIGHTS ? [HEIGHTS] : []),
+      ...(SHOOT ? [SHOOT_IT] : []),
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom. Pick a bunker and Color shows there too, for that bunker alone.' },
       { find: '.bb-turn', name: 'Turn', text: 'Drag the blue bubble around the bunker to turn it. With 45° checked it clicks onto each 45° mark; unchecked, it turns freely.' },
       { find: '.bb-stake', name: 'Stake it down', text: 'The hammer locks the bunker in place. Picked again, a staked bunker shows only the yellow hammer, to pull up the stakes.' },
@@ -93,8 +92,8 @@ const BOTH = {
       UNDO,
       ...STICKS,
       { find: '.fm-dim', name: '2D / 3D', text: 'Bottom right. In Build it switches to Overhead View, straight down over the field; one more tap up on the height stick past Sky does the same.' },
-      SHOT,
-      SIM,
+      ...(SHOT_DYNAMICS ? [DYNAMICS] : []),
+      ...(SHOT_SIM ? [SIM] : []),
     ],
   },
   profile: {
@@ -471,29 +470,33 @@ const forFieldDay = (g: PageGuide, title: string, leave: string[] = [], own: Rec
     .map((s) => (own[s.name] ? { ...s, text: own[s.name] } : s)),
 });
 
+/** What New field does there. */
+const STARTS = `starts a blank field${LANES_ONLY ? ', or lanes only with no bunkers' : ''}, or opens one someone sent you`;
+
 const FIELD_DAY_SHELF: PageGuide = {
   section: 'sandbox',
   title: 'Your fields',
   about: 'Pick a layout, then Build, Walk, Plan, or Play on it. Everything stays on this device.',
   spots: [
     { find: '.start-field', name: 'The layout', text: 'The one you picked. Until you pick, it’s your default layout, or the field you used last. Tap it to walk it.' },
-    { find: '.field-strip', name: 'Your layouts', text: 'Yours first, then the 2026 NXL ones. Tap one to put it up top. New, at the end, has a blank field, lanes only with no bunkers, and one someone sent you.' },
-    { find: '.field-switch', name: 'Switch layout', text: 'Every layout: yours first, then the 2026 NXL ones. New field, at the top, has a blank field, lanes only with no bunkers, and one someone sent you. The three dots rename, share, duplicate, or delete one.' },
+    { find: '.field-strip', name: 'Your layouts', text: `Yours first, then the 2026 NXL ones. Tap one to put it up top. New, at the end, ${STARTS}.` },
+    { find: '.field-switch', name: 'Switch layout', text: `Every layout: yours first, then the 2026 NXL ones. New field, at the top, ${STARTS}. The three dots rename, share, duplicate, or delete one.` },
     { find: '.start-modes', name: 'The five buttons', text: 'Build, Walk, Plan, and Play open the layout up top. Settings has the theme, the controls, this guide, and more.' },
     { find: '.dm-btn', name: 'The logo', text: 'Rename, share, duplicate, or delete the layout up top, or make it the default.' },
   ],
 };
 
 export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
-  sandbox: forFieldDay(BOTH.sandbox, 'A field', ['Team plans', 'Whose plan']),
+  sandbox: forFieldDay({ ...BOTH.sandbox, about: 'Make a field, walk it, and plan on it. Everything saves on this device by itself; Save or send › Save a copy keeps one for good.' }, 'A field', ['Team plans', 'Whose plan']),
   library: forFieldDay(BOTH.library, 'Bunker library', [], { '‹ Back': 'Back to your fields.' }),
   rules: forFieldDay(BOTH.rules, 'Rulebook', [], { 'Rulebook picker': 'Pro, Divisional, or WNXL rules.' }),
   profile: forFieldDay({ ...BOTH.profile, about: 'Your name and how the app looks and works for you. It stays on this device only.' }, 'Your profile', ['No internet', 'Import', 'Ready check', 'Storage', 'Undo a data move'], {
-    You: 'Your name. It goes on the lines you send.',
+    You: SEND_LAYERS ? 'Your name. It goes on the lines you send.' : 'Your name. It stays on this device.',
     'Back up everything': 'One file with everything on this device. Save it to Files or iCloud Drive.',
     Restore: 'Puts this device back exactly as a backup file was. You can undo it.',
     Theme: 'Changes the colors and scenery. Your fields stay the same.',
     Version: 'Which Field Day this device runs. Update now appears when a new one is waiting.',
+    ...(!SHADOW_SWITCHES && { '3D': 'Your height, the minimap, and the click when a turn lands on 45°.' }),
   }),
   'sandbox-shelf': FIELD_DAY_SHELF,
 };
@@ -503,7 +506,7 @@ export const FIELD_DAY_SETUP: string[] = [
   'Build: tap or drag bunkers onto the field, then stake each one down.',
   'Walk: look around, and walk the field at player height.',
   'Plan: draw a lane, a bounce, or a breakout.',
-  'Tap the logo, top left, for your other fields, Save or send, and Make slide.',
+  'Tap the logo, top left, for your other fields, Save or send, and Take a picture.',
 ];
 
 /** The guide for a page: Field Day's own words where it has them. */

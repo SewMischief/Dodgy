@@ -16,9 +16,11 @@ test('the sections are Show Layers and Options', () => {
 
 test('renamed items', () => {
   assert.match(walk, /label: 'Shot Dynamics'/);
+  // Field Day's own name for it, in 2D and 3D alike (Jan 2: Save or send has Take a picture too).
+  assert.match(walk, /label: SOLO \? 'Take a picture' : 'Make slide'/);
   for (const src of [editor, v3]) {
     assert.match(src, /\['names', 'Labels', WALK_ICON\.names\]/);
-    assert.match(src, /label: 'Make slide'/);
+    assert.match(src, /slideItem\(\(\) => void takeSlide\(\)\)/);
     assert.match(src, /bounce: 'Bounce Shots', lane: 'Shooting Lanes', breakout: 'Breakout Plan'/);
   }
   assert.match(v3, /label: 'Overhead View'/);

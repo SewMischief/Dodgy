@@ -2,7 +2,7 @@
 //   node scripts/e2e/logos.mjs [--field] [--device="iPhone 15"] [--shots=/some/folder]
 // Checked in the list, mixed over the field, picked for one bunker by a tap, undone, added from a picture, worn in Play, and
 // kept after a reload. --field checks Field Day (after `npm run build:field`): our set logos only, no + Add.
-import { chromium, devices, dist, fieldDist, gameIn, serveDist } from './serve.mjs';
+import { chromium, devices, dist, fieldDist, gameIn, in3D, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const shots = arg('shots');
@@ -46,7 +46,7 @@ if (!fieldDay) {
 }
 await page.waitForSelector(':is(.fh-hero, .field-start)');
 await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
-await page.click('.fm-dim');
+await in3D(page);
 await page.waitForSelector('.view3d canvas');
 await page.waitForTimeout(1500);
 ok(!asked.some((p) => /logos\//.test(p)), 'no logo loads on a field without any');
@@ -147,7 +147,7 @@ await page.reload();
 // Field Day opens right on the field you left.
 await page.waitForSelector('.fh-hero, .field-start, .sandbox .dm-btn');
 if (await page.locator(':is(.fh-hero, .field-start)').isVisible()) await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
-if (await page.locator('.fm-dim').isVisible()) await page.click('.fm-dim');
+await in3D(page);
 await page.waitForTimeout(2500);
 ok((await picks()).on.length >= 11, 'the logos are still there after a reload');
 await snap('reload');

@@ -2,7 +2,7 @@
 //   node scripts/e2e/controlspage.mjs [--field] [--device="iPhone 15"] [--shots=/some/folder]
 // Your own viewing heights move the walk as you set them and are where the height stick stops; look speed turns more or less for
 // the same drag; the sticks go to the right with nothing under them; all of it is kept after a reload, and Reset puts it back.
-import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
+import { chromium, devices, fieldDist, in3D, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = arg('device', 'iPhone 15');
@@ -31,7 +31,7 @@ const walk = async () => {
     await page.reload();
   }
   await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
-  await page.locator('.fm-dim').click();
+  await in3D(page);
   await page.waitForSelector('.nipple-zone .front', { state: 'attached' });
   await page.waitForTimeout(1500);
 };
@@ -146,7 +146,7 @@ await page.reload();
 // Dodgy comes back to the walk or to Home, and Field Day to the layout from above.
 await page.locator('.stick, .fm-dim, .fh-hero, .field-start').first().waitFor();
 if (await page.locator(':is(.fh-hero, .field-start)').count()) await walk();
-else if (!(await page.locator('.stick').count())) await page.locator('.fm-dim').click();
+else await in3D(page);
 await page.locator('.stick').waitFor();
 await page.waitForTimeout(1500);
 ok((await page.locator('.minimap').isVisible()) && !(await overlaps()).length, `sticks on the right with the minimap: ${(await overlaps()).join(', ') || 'nothing overlaps'}`);

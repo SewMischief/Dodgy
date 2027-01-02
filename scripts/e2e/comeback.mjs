@@ -3,7 +3,7 @@
 //   node scripts/e2e/comeback.mjs [folder for screenshots]
 // In Dodgy on an iPad and Field Day on an iPhone: the walk, then a paused game, look just like they did without a touch,
 // nothing keeps drawing afterward, and the game plays on. Leaving the walk while the 3D is gone doesn't leave Fields a black picture.
-import { chromium, devices, fieldDist, gameIn, serveDist } from './serve.mjs';
+import { chromium, devices, fieldDist, gameIn, in3D, serveDist } from './serve.mjs';
 
 const shots = process.argv[2];
 let failures = 0;
@@ -84,7 +84,7 @@ async function run(app, dir, device) {
   if (dir) await page.locator('.fh-hero, .field-start, .sandbox .dm-btn').first().waitFor();
   if (await page.locator(':is(.fh-hero, .field-start)').count()) await page.locator('.start-mode', { hasText: 'Walk' }).first().click();
   const walk = async () => {
-    await page.getByRole('button', { name: 'Switch to 3D' }).click();
+    await in3D(page);
     await page.waitForSelector('.view3d .hstick');
     await page.waitForTimeout(2500);
   };

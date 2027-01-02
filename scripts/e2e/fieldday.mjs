@@ -1,6 +1,6 @@
-// Field Day has everything Dodgy's Fields has (Goldy, Dec 22), on the built app (run after `npm run build:field`):
+// What Field Day shares with Dodgy's Fields, on the built app (run after `npm run build:field`):
 //   node scripts/e2e/fieldday.mjs [--shots=/some/folder]
-// Play, the Player tile, a default layout to pick, lanes that bend with the wind, and the same App settings. Play's large
+// Play, the Player tile, a default layout to pick, and App settings. What it leaves out is in fieldhides.mjs. Play's large
 // files load only when Play opens, but are stored for offline from the start, and nothing from Dodgy's teams, events, or scouting is in Field Day's files.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -70,11 +70,11 @@ async function run(device) {
   ok(!!box && box.x >= 0 && box.x + box.width <= page.viewportSize().width, 'the Play bubble is on screen');
   await shot('menu');
   ok(asked.length === 0, `none of Play's files load before Play (${asked.length})`);
-  // App settings has what Dodgy's has, less what's only for a team, and its pages open and come back.
+  // App settings has what Dodgy's has, less the Library and what's only for a team, and its pages open and come back.
   if ((await page.locator('.dm-other').getAttribute('aria-expanded')) !== 'true') await page.click('.dm-other');
   const settings = (await page.locator('.dm-more .fm-li').allInnerTexts()).map((t) => t.trim());
-  ok(settings.join() === 'Library,Rules,Profile,Theme,Controls,Guide,Refresh site', 'App settings: ' + settings.join(', '));
-  for (const [tile, on, team] of [['Library', '.lib-card', /roster/i], ['Rules', '.reader', null], ['Profile', '.arc-backup', /team notes|events|voice|Dodgy|Jersey/i]]) {
+  ok(settings.join() === 'Rules,Profile,Theme,Controls,Guide,Refresh site', 'App settings: ' + settings.join(', '));
+  for (const [tile, on, team] of [['Rules', '.reader', null], ['Profile', '.arc-backup', /team notes|events|voice|Dodgy|Jersey/i]]) {
     if (!(await page.locator('.dm-more').count())) {
       await page.click('.dm-btn:visible');
       await page.click('.dm-other');
@@ -113,10 +113,7 @@ async function run(device) {
   await game.locator('#leave').click();
   await page.waitForSelector('.play-game', { state: 'detached' });
   await page.waitForTimeout(1200);
-  ok(await page.getByText('3D', { exact: true }).isVisible(), 'Close goes back to the flat field it was opened from');
-  await page.getByText('3D', { exact: true }).click();
-  await page.waitForSelector('.view3d canvas');
-  await page.waitForTimeout(600);
+  ok(await page.locator('.view3d-canvas canvas').isVisible(), 'Close goes back to the walk it was opened from');
 
   // The Player tile, in the menu's Options.
   await menu();
@@ -130,7 +127,7 @@ async function run(device) {
   await ctx.close();
 }
 
-/** The same lane with and without the field's wind: the blue wind path is drawn only with it. */
+/** A field with a wind from before Weather was hidden draws its lanes straight. When Weather is back (solo.ts), its blue wind path is too: blue > 50. */
 async function wind(device) {
   const ctx = await browser.newContext({ ...devices[device], serviceWorkers: 'block' });
   const page = await ctx.newPage();
@@ -159,7 +156,7 @@ async function wind(device) {
     }
     return n;
   });
-  check(blue > 50, `${device}: the lane bends with the wind (${blue} blue pixels)`);
+  check(blue < 50, `${device}: a lane doesn't bend with a wind nobody can see or change now (${blue} blue pixels)`);
   if (shots) await page.screenshot({ path: `${shots}/wind.jpg`, type: 'jpeg', quality: 80 });
   await ctx.close();
 }

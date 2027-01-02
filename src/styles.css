@@ -1958,6 +1958,8 @@ html.tablet .fm-one.fm-sheet { padding-top: 18px; } /* The bigger logo hangs ove
 .fm-one .fm-top { margin-bottom: 8px; }
 .fm-one .fm-top:not(.on) { background: var(--panel-2); }
 .fm-one .fm-icons { gap: 6px; }
+/* Three tiles fill their row too. */
+.fm-one .fm-icons:where(:has(> :nth-child(3):last-child)) { grid-template-columns: repeat(3, 1fr); }
 .fm-one[data-mode='plan'] .fm-icons { grid-template-columns: repeat(3, 1fr); }
 .fm-one .fm-icons .fm-tile { min-height: 58px; font-size: 11px; }
 .fm-one .fm-icons .fm-tile:not(.on) { background: var(--panel-2); box-shadow: none; }
