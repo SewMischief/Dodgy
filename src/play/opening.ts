@@ -15,6 +15,12 @@ const NEAR = 34, FAR = 58;
 /** Which avenue a bunker is in: 0 snake, 1 middle, 2 Dorito. God and Dallas are on their sides, and home is always the middle. */
 export const avenue = (y: number, home = false) => (home || (y > 42 && y < 74) ? 1 : y < 60 ? 2 : 0);
 
+/** True when two of these are already on the same side as `b`, so it would be a third one there. The middle and home never count. */
+export function thirdThere(b: Spot, others: readonly Spot[], home?: Spot | null): boolean {
+  const side = (q: Spot) => avenue(q.y, q === home), a = side(b);
+  return a !== 1 && others.filter((q) => side(q) === a).length > 1;
+}
+
 /** The split for a team of five. `you`: if you're one of them, the avenue your spot on the box faces. From the middle, there's room left for you on both sides. */
 export function splitOf(you: number | null, random: () => number): Split {
   if (you === 1) return [1, 2, 1];

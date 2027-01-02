@@ -4,7 +4,7 @@
 // In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays; shooting a lane.
 import * as THREE from 'three';
 import { isBack } from './back';
-import { opening, splitOf } from './opening';
+import { opening, splitOf, thirdThere } from './opening';
 import { plant, stride, take } from './gait';
 import { COUNT, countAt, fromOldRow, inOrder, INTO, spotAt, spotHere, spotsFor, STANCES } from './start';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
@@ -389,8 +389,8 @@ function coverPos(b,m,e){const d=hyp(b.x-m.x,b.y-m.y)||1,ux=(b.x-m.x)/d,uy=(b.y-
   const c=freeCell(cell(x,y));return reach[c]&&hyp((c%GW+.5)*GS-x,((c/GW|0)+.5)*GS-y)<1.8?{x,y,b,e}:null}}return null}
 const roll=A=>{A.oops=Math.random()<A.slip.odds;A.early=Math.random()<.5;return A}; // how the next run goes: see SLIPS
 function brain(div,style){const k=Object.keys(STY);return roll({...DIVS[div],late:DIVS[div].slip.late*rnd(1.3,.7),style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:null,passive:false,post:null,way:null,spot:null})}
-function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>p.mem[e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has);
- for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||allBy(n).some(b=>taken(p,b,M)))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;const st=restStance(n.b);
+function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>p.mem[e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has),going=matesAt(p);
+ for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M)||crowded(p.side,b,going))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||allBy(n).some(b=>taken(p,b,M)))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;const st=restStance(n.b);
   let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(f(n.x)-want)*.6-Math.abs(n.y-S.y)*(A.stage>2?.15:.4);
   if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;(A.stage>0&&d>62?far:L).push([s,n,st])}}
  // with none free close by, a farther one will do
@@ -563,10 +563,14 @@ function*lookOver(s){const L=[],m={x:s?4:146,y:60};for(const b of B){if(b.type==
   L.push({...c,risk:risk+Math.max(0,hyp(c.x-(s?146:4),c.y-60)-WAY.near)*WAY.run,sees:see})}}return L}
 // your usual side of the field counts for more, when they've learned it
 const yourWay=s=>s&&HAB?entry[s].concat(HAB.cross.filter(q=>q.s>.4).flatMap(q=>{const c=squareOf(q.x,q.y);return Array(Math.round(q.s*3)).fill(c)})):entry[s];
-const planKey=(s,n,k)=>s+' '+n+' '+k,holders=s=>opt.size-(s?0:1)||1;
+// a full Pro team never has three on a side, holding too. On your team, you're one of them, on the side your spot on the box faces
+const wideTeam=()=>opt.size>4&&DIVS[pointLv].far!=null,crowded=(s,b,L)=>wideTeam()&&thirdThere(b,L,homes[s]),yourSide=()=>Math.sign(opt[boxKey()]-2);
+// the bunkers their teammates are at, or on the way to
+const matesAt=p=>wideTeam()?mates(p).map(q=>{const A=q.ai,n=A&&(A.node||A.next||!A.stage&&(A.spot||A.open));return n?n.b:bunkerBy(q,3)}).filter(Boolean):[];
+const planKey=(s,n,k)=>s+' '+n+' '+k+(wideTeam()?' s'+(s?'':yourSide()):''),holders=s=>opt.size-(s?0:1)||1;
 const looked=function*(s){return HS[s]||(HS[s]=yield*lookOver(s))};
 // a team holding this point first, then the rest, and the next point's while this one is played
-function*planning(){for(;;){let did=false;for(const k of[pts,pts+1])for(const s of[0,1].sort((a,b)=>(wayFor(b)==='hold')-(wayFor(a)==='hold'))){const n=holders(s),K=planKey(s,n,k);if(SET.has(K))continue;SET.set(K,yield*setUp(yield*looked(s),n,k+1+luck,goalOf(s),walls(),yourWay(s)));did=true;if(k===pts)late0(s)}if(!did)yield}}
+function*planning(){for(;;){let did=false;for(const k of[pts,pts+1])for(const s of[0,1].sort((a,b)=>(wayFor(b)==='hold')-(wayFor(a)==='hold'))){const n=holders(s),K=planKey(s,n,k);if(SET.has(K))continue;SET.set(K,yield*setUp(yield*looked(s),n,k+1+luck,goalOf(s),walls(),yourWay(s),(q,L)=>{const o=L.map(q=>q.b);if(!s)o.push({x:4,y:60+30*yourSide()});return crowded(s,q.b,o)}));did=true;if(k===pts)late0(s)}if(!did)yield}}
 function prepare(){if(phase==='demo'||mode!=='match'&&!placed()||play&&!placed()||LANE||paused)return;if(mode==='match'&&!opt.race&&opt.way0==='auto'&&opt.way1==='auto')return;job||(job=planning());for(let i=phase==='live'?1:WAY.steps;i-->0;)job.next()}
 // hands this point's spots out, each to whoever plays closest to that side of the field
 function handOut(s){const S=SET.get(planKey(s,holders(s),pts));if(!S)return false;const Q=P.filter(p=>p.side===s&&p.ai&&p.ai.way==='hold');for(const n of[...S].sort((a,b)=>Math.abs(b.y-60)-Math.abs(a.y-60))){if(!Q.length)break;Q.sort((a,b)=>Math.abs(STY[a.ai.style].y-n.y)-Math.abs(STY[b.ai.style].y-n.y));Q.shift().ai.spot=n}return true}
@@ -578,18 +582,18 @@ function spotBy(s,x,y,far=9){let o=null,m=far;for(const q of HS[s]||[]){const d=
 const spotGoing=q=>{const n=q.ai&&(q.ai.node||q.ai.next);return n?spotBy(q.side,n.x,n.y):spotBy(q.side,q.x,q.y)};
 const inSight=(L,x,y)=>L.reduce((n,k)=>n+(sees(k.x,k.y,5.2,x,y,2.9)?1:0),0);
 /* A better spot to hold, by what the team's spots are worth with this one in place of theirs, and with the opps they know about. Crossing open ground to get there counts against it. */
-function better(p,all){const s=p.side,L=HS[s];if(!L)return null;const K=knownTo(s),M=mates(p).map(has),base=mates(p).map(spotGoing).filter(Boolean),from=[...yourWay(s),...K.flatMap(k=>{const c=squareOf(k.x,k.y);return[c,c,c]})],here=spotBy(s,p.x,p.y),shot=new Float32Array(HN);
+function better(p,all){const s=p.side,L=HS[s];if(!L)return null;const K=knownTo(s),M=mates(p).map(has),going=matesAt(p),base=mates(p).map(spotGoing).filter(Boolean),from=[...yourWay(s),...K.flatMap(k=>{const c=squareOf(k.x,k.y);return[c,c,c]})],here=spotBy(s,p.x,p.y),shot=new Float32Array(HN);
  const val=n=>{const H=n?[...base,n]:base;return worth(waysIn(goalOf(s),walls(),together(H,shot)),from,H)-(n?WAY.hot*inSight(K,n.x,n.y):0)};
  const open=n=>[.25,.5,.75].reduce((a,t)=>a+Math.min(2,inSight(K,p.x+(n.x-p.x)*t,p.y+(n.y-p.y)*t)),0)*4,far=n=>hyp(n.x-p.x,n.y-p.y);
- let best=null,bs=all?-1e9:val(here)+WAY.better;for(const n of L.filter(n=>n!==here&&far(n)>4&&far(n)<WAY.range+(all?40:0)&&!taken(p,n.b,M)&&!allBy(n).some(b=>taken(p,b,M))).sort((a,b)=>far(a)-far(b)).slice(0,9)){const v=val(n)-far(n)*.25-open(n);if(v>bs){bs=v;best=n}}return best}
-function holdPick(p){const A=p.ai,n=A.spot;if(n&&hyp(n.x-p.x,n.y-p.y)>4&&!taken(p,n.b)&&!allBy(n).some(b=>taken(p,b))&&inSight(knownTo(p.side),n.x,n.y)<2)return n;
+ let best=null,bs=all?-1e9:val(here)+WAY.better;for(const n of L.filter(n=>n!==here&&far(n)>4&&far(n)<WAY.range+(all?40:0)&&!taken(p,n.b,M)&&!allBy(n).some(b=>taken(p,b,M))&&!crowded(s,n.b,going)).sort((a,b)=>far(a)-far(b)).slice(0,9)){const v=val(n)-far(n)*.25-open(n);if(v>bs){bs=v;best=n}}return best}
+function holdPick(p){const A=p.ai,n=A.spot;if(n&&hyp(n.x-p.x,n.y-p.y)>4&&!taken(p,n.b)&&!allBy(n).some(b=>taken(p,b))&&inSight(knownTo(p.side),n.x,n.y)<2&&!crowded(p.side,n.b,matesAt(p)))return n;
  // lower levels don't always see the best one
  return A.spot=Math.random()<Math.max(.3,A.slip.home)?better(p,true):null}
 // what the opps they know of can shoot, and the cheapest way to their buzzer
 function wayOver(p){const o=1-p.side,K=knownTo(p.side),H=K.map(k=>spotBy(o,k.x,k.y,16)).filter(Boolean),next=new Int32Array(HN).fill(-1),shot=together(H),cost=waysIn(goalOf(o),walls(),shot,next);return{K,shot,cost,next,goal:goalOf(o)}}
 /* Moving up: the bunker that gets them closest to the buzzer for the least open ground. */
-function pushPick(p){const A=p.ai;if(!A.stage||!HS[1-p.side])return null;const{K,cost}=wayOver(p),s=p.side,m=A.mem||{x:s?4:146,y:60},M=mates(p).map(has),now=cost[squareOf(p.x,p.y)];let best=null,bs=3;
- for(const b of B){if(b.type==='start'||A.node&&b===A.node.b||hyp(b.x-p.x,b.y-p.y)>WAY.range+b.r||(s?p.x-b.x:b.x-p.x)<-4||taken(p,b,M))continue;for(const e of[-1,1]){const n=coverPos(b,m,e);if(!n||allBy(n).some(b=>taken(p,b,M)))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;
+function pushPick(p){const A=p.ai;if(!A.stage||!HS[1-p.side])return null;const{K,cost}=wayOver(p),s=p.side,m=A.mem||{x:s?4:146,y:60},M=mates(p).map(has),going=matesAt(p),now=cost[squareOf(p.x,p.y)];let best=null,bs=3;
+ for(const b of B){if(b.type==='start'||A.node&&b===A.node.b||hyp(b.x-p.x,b.y-p.y)>WAY.range+b.r||(s?p.x-b.x:b.x-p.x)<-4||taken(p,b,M)||crowded(s,b,going))continue;for(const e of[-1,1]){const n=coverPos(b,m,e);if(!n||allBy(n).some(b=>taken(p,b,M)))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;
   const gain=Math.min(WAY.reach,now-cost[squareOf(n.x,n.y)]);if(gain<4)continue;const v=gain-d*.15-Math.abs(n.y-STY[A.style].y)*.12-inSight(K,n.x,n.y)*12-[.35,.7].reduce((a,t)=>a+Math.min(2,inSight(K,p.x+(n.x-p.x)*t,p.y+(n.y-p.y)*t)),0)*4+rnd(7);if(v>bs){bs=v;best=n}}}return best}
 /* The buzzer: one of them goes as soon as the way is open enough, by what the team knows. Nobody throws themselves at it, and with time running out, or more players left than the other team, they chance more. */
 function forBuzzer(p){const A=p.ai;if(mode!=='match'||play||!HS[1-p.side]||mates(p).some(q=>q.ai&&q.ai.box&&q.ai.state==='move'))return false;const W=wayOver(p),c=squareOf(p.x,p.y);if(W.cost[c]>1e8)return false;const L=wayFrom(c,W.goal,W.next),left=alive(1-p.side),open=L.reduce((n,i)=>n+W.shot[i]*HC,0),far=L.length*HC,lost=left-W.K.length;

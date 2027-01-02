@@ -32,6 +32,17 @@ test('a team takes a different gap each, and never two spots at one bunker', () 
   assert.ok(all > none);
 });
 
+test('with a limit on a side, the next best spot somewhere else is held instead', () => {
+  const spots = [gap(3, {}), gap(3, {}, 40), gap(20, {}), gap(20, {}, 40), gap(12, {}, 60)], held = (crowds?: (s: { y: number }, L: readonly { y: number }[]) => boolean) => {
+    const job = setUp(spots, 3, 1, goal, block, from, crowds);
+    let r = job.next();
+    while (!r.done) r = job.next();
+    return r.value.map((s) => s.y).sort((a, b) => a - b);
+  };
+  assert.ok(!held().includes(60), 'without it, the gaps come first');
+  assert.deepEqual(held((s, L) => L.some((q) => q.y === s.y)), [15, 60, 100]);
+});
+
 test('a spot more bunkers can shoot is worth less, and far shots are worse', () => {
   const s = gap(3, {}), cost = waysIn(goal, block, together([s]));
   assert.ok(worth(cost, from, [{ ...s, risk: 5 }]) < worth(cost, from, [s]));

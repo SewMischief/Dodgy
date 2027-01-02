@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { avenue, opening, splitOf } from './opening.ts';
+import { avenue, opening, splitOf, thirdThere } from './opening.ts';
 
 // each layout's bunkers up to its 50, from a team's own end
 const at = (t: string) => t.split(' ').map((q) => { const [x, y] = q.split(',').map(Number); return { x, y }; });
@@ -36,4 +36,13 @@ test('with you on the team, there is room for you: never a third on your side', 
     assert.equal(split[0] + split[1] + split[2], 4);
     for (const go of you === 1 ? [0, 2] : [you]) assert.ok(split[go] <= 1, `you ${you}: ${split}`);
   }
+});
+
+test('a third one on a side is one too many, but never in the middle or at home', () => {
+  const home = { x: 12, y: 41 }, d = (y: number) => ({ x: 30, y });
+  assert.ok(thirdThere(d(20), [d(10), d(40), d(60)], home));
+  assert.ok(thirdThere(d(90), [d(80), d(104), home], home));
+  assert.ok(!thirdThere(d(20), [d(10), home, d(60)], home), 'home is on no side, wherever it is');
+  assert.ok(!thirdThere(d(60), [d(50), d(70), d(65)], home));
+  assert.ok(!thirdThere(home, [d(10), d(40)], home));
 });
