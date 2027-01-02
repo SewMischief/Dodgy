@@ -26,12 +26,13 @@ export interface Kind {
   p: Array<[number, number]>;
   /** The tip, for the sloped ones that only hide you behind it. */
   k?: [number, number];
-  geometry: () => THREE.BufferGeometry;
+  geometry: THREE.BufferGeometry;
 }
 interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string]; logo?: string; dbsLogo?: string }
 interface GameField {
   key: string;
   name: string;
+  /** Worked out the first time the field is picked. */
   bunkers: GameBunker[];
   startBoxes?: StartBoxes;
   /** Picked for it in Build: 0 normal, 1 worn, 2 Worn DBS. With none, it's Play's setting. */
@@ -85,11 +86,10 @@ export function kind(key: string): Kind {
 export const poseOf = (key: string) => poses.get(key)!;
 
 function makeKind({ t, o, over }: { t: BunkerType; o: Orientation; over: boolean }): Kind {
-  const geometry = () => {
-    const g = bunkerGeometry(t, o, over);
-    // The game reads triangles three corners at a time. A bunker without a model of its own comes with shared corners.
-    return g.index ? g.toNonIndexed() : g;
-  };
+  const shape = bunkerGeometry(t, o, over);
+  // The game reads triangles three corners at a time. A bunker without a model of its own comes with shared corners.
+  const geometry = shape.index ? shape.toNonIndexed() : shape;
+  geometry.computeBoundingBox();
   const drawn = t.shape === 'plus' ? footprint(t, o) : null;
   const peak = /triangle|pyramid/.test(t.shape) ? modelOf(t)?.peak : undefined;
   const mid = (from: 0 | 1, size: number) => {
@@ -105,7 +105,7 @@ function makeKind({ t, o, over }: { t: BunkerType; o: Orientation; over: boolean
     h: placedHeight(t, o),
     o,
     // The clover is the only one with deep corners, so it keeps its drawn outline.
-    p: slim(drawn?.kind === 'poly' ? pairs(drawn.pts) : wrap(geometry())),
+    p: slim(drawn?.kind === 'poly' ? pairs(drawn.pts) : wrap(geometry)),
     k: peak && [mid(0, t.length), mid(1, t.width)],
     geometry,
   };
@@ -117,7 +117,6 @@ const pairs = (flat: number[]) => Array.from({ length: flat.length / 2 }, (_, i)
 function wrap(g: THREE.BufferGeometry): Array<[number, number]> {
   const a = g.getAttribute('position');
   const p = Array.from({ length: a.count }, (_, i): [number, number] => [a.getX(i), a.getZ(i)]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  g.dispose();
   const half = (q: Array<[number, number]>) => {
     const out: Array<[number, number]> = [];
     for (const c of q) {
@@ -169,7 +168,7 @@ function onStart(k: Kind, b: PlacedBunker, f: PlayField) {
   );
 }
 
-function toGame(f: PlayField): GameField {
+function bunkersOf(f: PlayField): GameBunker[] {
   const bunkers: GameBunker[] = [];
   // The built-in fields have no picks of their own.
   const dbs = f.dbsLogos ? {} : wornLogos(f.bunkers, NO_PICKS, () => true, 'dbs');
@@ -184,7 +183,23 @@ function toGame(f: PlayField): GameField {
     const c = colorsOf(b);
     bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap], logo: f.logos?.[b.id], dbsLogo: (f.dbsLogos ?? dbs)[b.id] });
   }
-  return { key: f.id, name: f.name, bunkers, startBoxes: f.startBoxes, kit: f.kit && Object.keys(KITS).indexOf(f.kit) };
+  return bunkers;
+}
+
+function toGame(f: PlayField): GameField {
+  let bunkers: GameBunker[] | undefined;
+  return {
+    key: f.id,
+    name: f.name,
+    get bunkers() {
+      return (bunkers ??= bunkersOf(f));
+    },
+    set bunkers(b) {
+      bunkers = b;
+    },
+    startBoxes: f.startBoxes,
+    kit: f.kit && Object.keys(KITS).indexOf(f.kit),
+  };
 }
 
 export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach, lane?: { shot: typeof onShot; slide: typeof onSlide }) {

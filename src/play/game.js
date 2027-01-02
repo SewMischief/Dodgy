@@ -26,6 +26,7 @@ import { CELL as HC, cellAt, middle, N as HN, setUp, shotAt, together, W as HW, 
 import { anyHabits, forget, habitsOn, learn, remember, Watch } from './habits';
 import { STAND_FOR } from '../track/breakoutPlay';
 import { KITS } from '../lib/logos';
+import { fieldTurf, groundPicture, plainGrass } from '../lib/turf';
 import { faded, WEAR_GLSL, wearAt, wearFrom, wearMap, WORN_LOGO, wrapWear } from '../lib/wear';
 
 const FF = uiFont();
@@ -137,7 +138,7 @@ const kitNow=()=>LAYOUTS[opt.layout].kit??opt.kit;
    The size you had is kept as `full` until you're back on another layout. */
 const duel=()=>!!LAYOUTS[opt.layout].startBoxes,sizes=()=>duel()?[1,2]:[1,3,5];
 function fitSize(picked){if(duel()){if(picked||!opt.full){opt.full=opt.full||opt.size;opt.size=1}}else if(opt.full){opt.size=opt.full;opt.full=0}if(!sizes().includes(opt.size))opt.size=duel()?1:5}
-function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutName=LAYOUTS[i].name;layoutKey=LAYOUTS[i].key;setBoxes(LAYOUTS[i]);B=[];
+function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutName=LAYOUTS[i].name;layoutKey=LAYOUTS[i].key;setBoxes(LAYOUTS[i]);if(!MATS)setup();B=[];
  for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo,dbsLogo:b.dbsLogo}));
  for(const s of[0,1])B.push(place('start',...boxAt(s,kind('start').w/2),90,false));
  homeAt=new Map();homeQ=[];hitAt=[];guns=[];noPlans();grid=new Uint8Array(GW*GH);occ=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let k=0;k<GW;k++){const x=(k+.5)*GS,y=(j+.5)*GS;let bad=x<1||x>149||y<1||y>119;for(const b of B)if(hyp(x-b.x,y-b.y)<b.r+1.2){const d=pip(b.p,x,y)?0:near(b.p,x,y)[0];if(d<1.15)occ[j*GW+k]=1;if(d<1.02)bad=true}grid[j*GW+k]=bad?1:0}
@@ -1226,7 +1227,7 @@ function crouch(){const p=P[0];if(p&&p.box&&!p.ai&&!paused&&(phase==='look'||pha
 /* ---------- the 3D field ---------- */
 // field x, y, height -> 3D x, z, y
 const COL=['#ffd21a','#ff3d9a'],INK='#0e2818',V3=(x,y,z)=>new THREE.Vector3(x,z,y);
-const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+const canvas=(w,h,f,solid)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d',{alpha:!solid}),w,h);return c};
 const tex=(c,rx,ry)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry||rx)}return t};
 let seed=7;const R=()=>(seed=seed*16807%2147483647)/2147483647;
 
@@ -1234,23 +1235,31 @@ let seed=7;const R=()=>(seed=seed*16807%2147483647)/2147483647;
    One shape does it all: looks, paint, sight, and peeking. */
 const SHAPE={};
 function shapeOf(type){if(SHAPE[type])return SHAPE[type];
- const K=kind(type),o=K.o,tall=K.shape,band=tall==='giantwedge'||tall==='wall',g=K.geometry();g.computeBoundingBox();const bb=g.boundingBox;
+ const K=kind(type),o=K.o,tall=K.shape,band=tall==='giantwedge'||tall==='wall',g=K.geometry,bb=g.boundingBox;
  const H=bb.max.y-bb.min.y,cap=K.plain||tall==='triangle'||tall==='beam'?0:band&&o!=='onEnd'?3:tall==='box'&&o==='lying'?2:4,end=o!=='onEnd'&&(tall==='wall'||tall==='box'&&K.length>=8)?K.length/2-Math.min(1.4,K.length*.15):1e6;
- // corners that share a spot and a direction become one again. Here the order is x, y, height.
- const P=g.attributes.position,N=g.attributes.normal,pos=[],nor=[],idx=[],at=new Map();for(let i=0;i<P.count;i++){const v=[P.getX(i),P.getZ(i),P.getY(i)],n=[N.getX(i),N.getZ(i),N.getY(i)],k=v.concat(n).map(e=>Math.round(e*500)).join();let j=at.get(k);if(j===undefined){at.set(k,j=pos.length/3);pos.push(...v);nor.push(...n)}idx.push(j)}
- for(let i=0;i<idx.length;i+=3)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]]; // y and height swapped places, so the triangles turn the other way
- const A=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]],xs=pos.filter((_,i)=>i%3===0),ys=pos.filter((_,i)=>i%3===1),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ // corners that share a place and a direction become one again. Here the order is x, y, height. skin is the same shape with each place only once, for its shadow.
+ const P=g.attributes.position.array,N=g.attributes.normal.array,n5=v=>Math.round(v*500),pos=[],nor=[],idx=[],skin={pos:[],idx:[],edges:[]},places=new Map(),at=new Map();
+ for(let i=0;i<P.length;i+=3){const p=((n5(P[i])+32768)*65536+n5(P[i+2])+32768)*65536+n5(P[i+1])+32768;let q=places.get(p);if(q===undefined){places.set(p,q=places.size);skin.pos.push(P[i],P[i+2],P[i+1])}skin.idx.push(q);
+  const k=((q*1024+n5(N[i])+512)*1024+n5(N[i+2])+512)*1024+n5(N[i+1])+512;let j=at.get(k);if(j===undefined){at.set(k,j=at.size);pos.push(P[i],P[i+2],P[i+1]);nor.push(N[i],N[i+2],N[i+1])}idx.push(j)}
+ for(const l of[idx,skin.idx])for(let i=0;i<l.length;i+=3)[l[i+1],l[i+2]]=[l[i+2],l[i+1]]; // y and height swapped places, so the triangles turn the other way
+ // each edge: where it starts and ends, the triangle on it, and the one on the other side
+ {const l=skin.idx,half=new Map();for(let i=0;i<l.length;i++){const a=l[i],b=l[i%3===2?i-2:i+1],t=i/3|0,e=half.get(b*65536+a);if(e===undefined){half.set(a*65536+b,skin.edges.length);skin.edges.push(a,b,t,-1)}else skin.edges[e+3]=t}}
+ const A=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<pos.length;i+=3){x0=Math.min(x0,pos[i]);x1=Math.max(x1,pos[i]);y0=Math.min(y0,pos[i+1]);y1=Math.max(y1,pos[i+1])}
  // the top and the underside of the shape at every spot it covers. Some lean out over the ground, like a giant wedge lying down.
  const d=.15,mx0=x0-.45,my0=y0-.45,w=Math.ceil((x1-x0+.9)/d),h=Math.ceil((y1-y0+.9)/d),z=new Float32Array(w*h),lo=new Float32Array(w*h).fill(99);for(let i=0;i<idx.length;i+=3){const a=A(idx[i]),b=A(idx[i+1]),e=A(idx[i+2]),D=(b[1]-e[1])*(a[0]-e[0])+(e[0]-b[0])*(a[1]-e[1]);if(Math.abs(D)<1e-7)continue;
   const i0=Math.max(0,Math.floor((Math.min(a[0],b[0],e[0])-mx0)/d)),i1=Math.min(w-1,Math.ceil((Math.max(a[0],b[0],e[0])-mx0)/d)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1],e[1])-my0)/d)),j1=Math.min(h-1,Math.ceil((Math.max(a[1],b[1],e[1])-my0)/d));
   for(let q=j0;q<=j1;q++)for(let r=i0;r<=i1;r++){const X=mx0+r*d,Y=my0+q*d,u=((b[1]-e[1])*(X-e[0])+(e[0]-b[0])*(Y-e[1]))/D,v=((e[1]-a[1])*(X-e[0])+(a[0]-e[0])*(Y-e[1]))/D;if(u<-.02||v<-.02||u+v>1.02)continue;const Z=u*a[2]+v*b[2]+(1-u-v)*e[2];if(Z>z[q*w+r])z[q*w+r]=Z;if(Z<lo[q*w+r])lo[q*w+r]=Z}}
- return SHAPE[type]={pos,idx,nor,look:[cap,H,end],map:{x0:mx0,y0:my0,d,w,h,z,lo:lo.map(v=>v<.4?0:v)}}}
-function buildBunkers(list,mat){const P3=[],N3=[],K=[],I=[],C1=[],C2=[],WA=[],WD=[];for(const b of list){const s=shapeOf(b.type),w=s.wear??=wrapWear(s.pos,s.nor,s.idx),u1=new THREE.Color(b.col[0]),pu=new THREE.Color(b.col[1]),o=P3.length/3,f=b.flip?-1:1,from=wearFrom(b.x,b.y);
- w.at.forEach((q,j)=>{const i=q*3,u=s.pos[i],v=s.pos[i+1]*f,z=s.pos[i+2],nu=s.nor[i],nv=s.nor[i+1]*f,nz=s.nor[i+2],x=b.x+u*b.c-v*b.s,y=b.y+u*b.s+v*b.c,[k,...dirt]=wearAt(x,z,y,Math.max(0,nz)),fade=kitNow()?k:0;
-  P3.push(x,z,y);N3.push(nu*b.c-nv*b.s,nz,nu*b.s+nv*b.c);K.push(...topsAt(s.look,nu,nz,s.nor[i+1],z/s.look[1],u));WA.push(w.uv[j*2]+from,w.uv[j*2+1]);WD.push(...dirt);C1.push(...faded(u1.r,u1.g,u1.b,fade));C2.push(...faded(pu.r,pu.g,pu.b,fade))});
+ return SHAPE[type]={pos,idx,nor,skin,look:[cap,H,end],map:{x0:mx0,y0:my0,d,w,h,z,lo:lo.map(v=>v<.4?0:v)}}}
+// The worn picture laid over a kind of bunker, and where its tops color goes: the same for every one of them.
+function dressed(s){if(!s.wear){s.wear=wrapWear(s.pos,s.nor,s.idx);s.tops=new Float32Array(s.wear.at.length*4);s.wear.at.forEach((q,j)=>s.tops.set(topsAt(s.look,s.nor[q*3],s.nor[q*3+2],s.nor[q*3+1],s.pos[q*3+2]/s.look[1],s.pos[q*3]),j*4))}return s}
+function buildBunkers(list,mat){const S=list.map(b=>dressed(shapeOf(b.type))),sum=f=>S.reduce((n,s)=>n+f(s).length,0),n=sum(s=>s.wear.at),g=new THREE.BufferGeometry(),F=(name,k)=>{const a=new Float32Array(n*k);g.setAttribute(name,new THREE.BufferAttribute(a,k));return a},
+ P3=F('position',3),N3=F('normal',3),K=F('aTops',4),C1=F('aBody',3),C2=F('aCap',3),WA=F('aWear',2),WD=F('aDirt',3),I=new(n>65535?Uint32Array:Uint16Array)(sum(s=>s.wear.idx)),worn=kitNow()?1:0;let o=0,q=0;
+ list.forEach((b,l)=>{const s=S[l],w=s.wear,{pos,nor}=s,u1=new THREE.Color(b.col[0]),pu=new THREE.Color(b.col[1]),f=b.flip?-1:1,from=wearFrom(b.x,b.y),N=w.at.length;K.set(s.tops,o*4);
+  for(let j=0,c=o*3;j<N;j++,c+=3){const i=w.at[j]*3,u=pos[i],v=pos[i+1]*f,z=pos[i+2],nu=nor[i],nv=nor[i+1]*f,nz=nor[i+2],x=b.x+u*b.c-v*b.s,y=b.y+u*b.s+v*b.c,d=wearAt(x,z,y,Math.max(0,nz)),e=faded(u1.r,u1.g,u1.b,d[0]*worn),t=faded(pu.r,pu.g,pu.b,d[0]*worn);
+   P3[c]=x;P3[c+1]=z;P3[c+2]=y;N3[c]=nu*b.c-nv*b.s;N3[c+1]=nz;N3[c+2]=nu*b.s+nv*b.c;WA[(o+j)*2]=w.uv[j*2]+from;WA[(o+j)*2+1]=w.uv[j*2+1];for(let k=0;k<3;k++){WD[c+k]=d[k+1];C1[c+k]=e[k];C2[c+k]=t[k]}}
   // field axes are mirrored in 3D, so triangles turn the other way unless the bunker is mirrored too
-  for(let i=0;i<w.idx.length;i+=3)f<0?I.push(o+w.idx[i],o+w.idx[i+1],o+w.idx[i+2]):I.push(o+w.idx[i],o+w.idx[i+2],o+w.idx[i+1])}
- const g=new THREE.BufferGeometry(),F=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));F('position',P3,3);F('normal',N3,3);F('aTops',K,4);F('aBody',C1,3);F('aCap',C2,3);F('aWear',WA,2);F('aDirt',WD,3);g.setIndex(I);return new THREE.Mesh(g,mat)}
+  for(let i=0;i<w.idx.length;i+=3){I[q++]=o+w.idx[i];I[q++]=o+w.idx[i+(f<0?1:2)];I[q++]=o+w.idx[i+(f<0?2:1)]}o+=N});
+ g.setIndex(new THREE.BufferAttribute(I,1));return new THREE.Mesh(g,mat)}
 
 // Field Day's vinyl: body color on the sides, tops color on top and on the long bunkers' ends (patchBunkerMaterial in Dodgy)
 // Where the tops color goes is worked out at each corner (topsAt): either the first two numbers or the last two have to be above 0. Each seam blends from 0 to 1.
@@ -1275,25 +1284,15 @@ function cheer(len){if(typeof sfx==='function')sfx('cheer',null,null,len)}
 function alive3(dt){for(const w of WB)w.w+=dt}
 const scene=new THREE.Scene(),PAD=10,SUN=new THREE.Vector3().setFromSphericalCoords(1,(90-LOOK.sunElevation)*Math.PI/180,LOOK.sunAzimuth*Math.PI/180);let layoutG=null,MATS=null,ground=null;
 function shadowMap(){const s=8,M=PAD,c=canvas((FW+2*M)*s,(FH+2*M)*s,(x)=>{x.setTransform(s,0,0,s,M*s,M*s);x.fillStyle='#fff';x.fillRect(-M,-M,FW+2*M,FH+2*M);
-  const sh=canvas(x.canvas.width,x.canvas.height,y=>{y.setTransform(s,0,0,s,M*s,M*s);y.fillStyle=y.strokeStyle='#000';y.lineWidth=.12;for(const b of B){const{pos,idx}=shapeOf(b.type),f=b.flip?-1:1,X=[],Y=[];
+  const sh=canvas(x.canvas.width,x.canvas.height,y=>{y.setTransform(s,0,0,s,M*s,M*s);y.fillStyle=y.strokeStyle='#000';y.lineWidth=.12;y.lineJoin='round';for(const b of B){const{pos,idx,edges}=shapeOf(b.type).skin,f=b.flip?-1:1,X=[],Y=[],away=[],to=[];
    for(let i=0;i<pos.length;i+=3){const u=pos[i],v=pos[i+1]*f,h=pos[i+2];X.push(b.x+u*b.c-v*b.s-h*SUN.x/SUN.y);Y.push(b.y+u*b.s+v*b.c-h*SUN.z/SUN.y)}
-   // only the sides that face away from the sun: they cover the same ground, and they're all wound one way, so overlaps don't cancel
-   y.beginPath();for(let i=0;i<idx.length;i+=3){const[p,q,r]=[idx[i],idx[i+1],idx[i+2]];if(((X[q]-X[p])*(Y[r]-Y[p])-(X[r]-X[p])*(Y[q]-Y[p]))*f<0){y.moveTo(X[p],Y[p]);y.lineTo(X[q],Y[q]);y.lineTo(X[r],Y[r]);y.closePath()}}y.fill();y.stroke()}});
+   // only the sides that face away from the sun: they cover the same ground. They end in loops, wound so that where two of them overlap they don't cancel, and a loop fills in a tenth of the time all its triangles take.
+   for(let i=0;i<idx.length;i+=3){const p=idx[i],q=idx[i+1],r=idx[i+2];away.push(((X[q]-X[p])*(Y[r]-Y[p])-(X[r]-X[p])*(Y[q]-Y[p]))*f<0)}
+   for(let i=0;i<edges.length;i+=4){const t=away[edges[i+2]];if(t!==!!away[edges[i+3]])(to[edges[i+!t]]??=[]).push(edges[i+!!t])}
+   y.beginPath();to.forEach((l,p)=>{while(l.length){y.moveTo(X[p],Y[p]);for(let q=l.pop();q!==p&&to[q]?.length;q=to[q].pop())y.lineTo(X[q],Y[q]);y.closePath()}});y.fill();y.stroke()}});
   // soft contact shade, then the sun shadow
   x.save();x.setTransform(1,0,0,1,0,0);x.filter='none';x.globalAlpha=.42;x.drawImage(sh,0,0);x.restore();
-  x.strokeStyle='rgba(0,0,0,.10)';for(const b of B)for(const w of[1.6,1,.5]){x.lineWidth=w;x.beginPath();b.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke()}});return c}
-// Turf, grid, and numbers, painted the way Field Day paints them (fieldTexture and grassDetail in Dodgy)
-function blades(x,W,H,k){let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0,n=Math.round(W*H/(k*k*40));i<n;i++){const X=r()*W,Y=r()*H,q=(2+r()*5)*k,g=x.createRadialGradient(X,Y,0,X,Y,q);g.addColorStop(0,r()<.5?'rgba(220,235,170,0.07)':'rgba(10,40,10,0.08)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(X-q,Y-q,q*2,q*2)}
- const n=Math.round(W*H/70),l=Math.max(2,k*.35);x.lineWidth=Math.max(1,k*.06);x.lineCap='round';for(const c of['rgba(255,255,220,0.10)','rgba(0,30,0,0.12)','rgba(180,220,120,0.08)']){x.strokeStyle=c;x.beginPath();for(let i=0;i<n/3;i++){const X=r()*W,Y=r()*H,a=-Math.PI/2+(r()-.5)*1.2,q=l*(.5+r());x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*q,Y+Math.sin(a)*q)}x.stroke()}}
-function grain(x,W,H,r,b){const m=x.getImageData(0,0,W,H),d=m.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*LOOK.grain;d[i]+=n*r;d[i+1]+=n;d[i+2]+=n*b}x.putImageData(m,0,0)}
-function turf(){const k=16,cut=canvas((FW/2+PAD)*k,(FH/2+PAD)*k,(x,W,H)=>{x.fillStyle=LOOK.turf;x.fillRect(0,0,W,H);x.fillStyle=`rgba(255,255,255,${LOOK.stripe})`;for(let i=0;i<FW/2;i+=20)x.fillRect((i+PAD)*k,0,10*k,H);grain(x,W,H,.5,.35);blades(x,W,H,k)});
- return canvas((FW+PAD*2)*k,(FH+PAD*2)*k,(x,W,H)=>{const X=v=>(v+PAD)*k,line=(...a)=>{x.beginPath();for(const[p,q,r,s]of a){x.moveTo(X(p),X(q));x.lineTo(X(r),X(s))}x.stroke()};
-  // the grass itself is painted once, for a quarter of the field, and flipped over for the rest
-  for(const a of[1,-1])for(const b of[1,-1]){x.setTransform(a,0,0,b,a<0?W:0,b<0?H:0);x.drawImage(cut,0,0)}x.setTransform(1,0,0,1,0,0);
-  x.globalAlpha=.5;x.strokeStyle=LOOK.lineColor;x.lineWidth=.12*k;const L=[];for(let i=10;i<FW;i+=10)L.push([i,0,i,FH]);for(let i=10;i<FH;i+=10)L.push([0,i,FW,i]);line(...L);
-  x.globalAlpha=.72;x.strokeStyle='#f2f2ec';x.lineWidth=.26*k;x.strokeRect(X(0),X(0),FW*k,FH*k);x.setLineDash([.01,1.1*k]);x.lineCap='round';x.lineWidth=.4*k;line([FW/2,0,FW/2,FH],[0,FH/2,FW,FH/2]);x.setLineDash([]);x.globalAlpha=1;
-  x.fillStyle='rgba(255,255,255,0.8)';x.textAlign='center';x.textBaseline='middle';const num=(t,a,b,flip,s)=>{x.save();x.translate(X(a),X(b));if(flip)x.rotate(Math.PI);x.font=LOOK.numberFont.replace('{s}',s*k).replace('{f}',FF);x.fillText(t,0,0);x.restore()};
-  for(let i=10;i<FW;i+=10){num(i,i,FH-5,false,3.2);num(FW-i,i,5,true,3.2)}num('75',75,FH-5,false,4.2);num('75',75,5,true,4.2)})}
+  x.strokeStyle='rgba(0,0,0,.10)';for(const b of B)for(const w of[1.6,1,.5]){x.lineWidth=w;x.beginPath();b.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke()}},true);return c}
 /* The field around the bunkers, from Field Day (buildFieldScene in Dodgy), in the look it starts with. The sky is
    drawn once and kept, instead of on every frame. Bunker shadows are painted on the turf, so they cost nothing. */
 function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=LOOK.exposure;
@@ -1316,11 +1315,11 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
 vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*normal;vFace*=-sign(dot(vFace,vEye));vec3 sun=uSun*max(0.,dot(vFace,uDir));vGlare=textureLod(tSky,vFace,20.).rgb*uSky;vLit=vGlare+sun+mix(uDown,uUp,.5*vFace.y+.5);vGlare+=.6*sun;`);
   s.fragmentShader='uniform sampler2D tSh;varying vec3 vLit,vGlare,vFace,vEye;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb*=texture2D(tSh,vMapUv).rgb;\n#endif').replace('#include <opaque_fragment>','{float g=1.-abs(dot(normalize(vEye),vFace));outgoingLight=mix(outgoingLight*vLit,vGlare,.016+.063*g*g*g);}\n#include <opaque_fragment>')};return m};
  const flat=(w,h,m,x,y,z,r)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);q.rotation.y=r;scene.add(q);return q};
- const gm=even({map:tex(turf())},ground={value:null});
+ const turf=groundPicture(),grass=groundPicture(),gm=even({map:turf},ground={value:null});grass.wrapS=grass.wrapT=THREE.RepeatWrapping;grass.repeat.set(60,60);
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(FW+PAD*2,FH+PAD*2),gm);gr.rotation.x=-Math.PI/2;gr.position.set(75,0,60);scene.add(gr);
  // plainer grass around it, with a hole where the field goes
  const S=600,out=new THREE.Shape([[-S,-S],[S,-S],[S,S],[-S,S]].map(q=>new THREE.Vector2(...q))),hx=FW/2+PAD,hy=FH/2+PAD;out.holes.push(new THREE.Path([[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy]].map(q=>new THREE.Vector2(...q))));const og=new THREE.ShapeGeometry(out),uv=og.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/S/2+.5,uv.getY(i)/S/2+.5);
- const far=new THREE.Mesh(og,even({map:tex(canvas(512,512,(x,w)=>{x.fillStyle=LOOK.turf;x.fillRect(0,0,w,w);grain(x,w,w,.6,.4);blades(x,w,w,6)}),60),color:LOOK.outerTurf}));far.rotation.x=-Math.PI/2;far.position.set(75,0,60);scene.add(far);
+ const far=new THREE.Mesh(og,even({map:grass,color:LOOK.outerTurf}));far.rotation.x=-Math.PI/2;far.position.set(75,0,60);scene.add(far);
  // safety net on poles, 10 ft out
  const net=canvas(64,64,x=>{x.strokeStyle='rgba(20,20,20,0.85)';x.lineWidth=3;x.strokeRect(0,0,64,64)}),D=(a,b)=>[[75,60-b,a,0],[75,60+b,a,0],[75-a/2,60,b*2,Math.PI/2],[75+a/2,60,b*2,Math.PI/2]];
  const pole=new THREE.CylinderGeometry(.2,.2,18,8,1,true).toNonIndexed(),steel=even({color:new THREE.Color(LOOK.poleColor).multiplyScalar(.8),side:2});pole.computeVertexNormals();
@@ -1329,6 +1328,9 @@ vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*
  // curtain walls, low boards, and the banners on them
  const wall=even({color:LOOK.walls,side:2}),board=even({color:LOOK.boards,side:2});for(const[x,z,w,r]of D(FW+60,FH/2+30))flat(w,26,wall,x,13,z,r);
  for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q);EDGE.push([q,x,z,r])}
+ // The graphics chip gets every shader ready now, while the rest of this, the bunkers, and their shadows are worked out. Asked for later, it would all wait for them.
+ const vin=new THREE.Mesh(gr.geometry,MATS[kitNow()?1:0]);scene.add(vin);gl.compile(scene,cam);scene.remove(vin);gl.getContext().flush();
+ turf.image=fieldTurf(LOOK);grass.image=plainGrass(LOOK);
  const bg=bannerGeometry();
  const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,even({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
 /* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. They are a little dusty and dull too, like the vinyl. */
@@ -1336,8 +1338,8 @@ const logoOf=b=>kitNow()===2?b.dbsLogo:b.logo;
 let logoG=null,logoM=null;async function dressBunkers(){if(!logoG&&!B.some(logoOf))return;const{logoLayer}=await import('../lib/logoPaint');logoM=logoM||wobbly(new THREE.MeshStandardMaterial({envMapIntensity:LOOK.envMap}));
  logoM.color.set(kitNow()?WORN_LOGO.color:'#fff');logoM.roughness=LOOK.roughness+(kitNow()?WORN_LOGO.dull:0);logoG=logoG||logoLayer(scene,logoM,()=>{still3=0});
  return logoG.set(B.filter(logoOf).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:logoOf(b),at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
-function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[kitNow()?1:0])));scene.add(layoutG);dressBunkers();
- if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
+function buildField(){if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[kitNow()?1:0])));scene.add(layoutG);dressBunkers();
+ if(ground.value)ground.value.dispose();ground.value=groundPicture(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
 
 /* ---------- paint ---------- */
 /* Marks ride the same wobble as the bunker they're on, or the vinyl swells over them while you shoot it up close.
@@ -1557,7 +1559,7 @@ function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT
  limb(w,...A[+!R],[SH[0],SH[1],SH[2]*q],load?holdPod(w,!R,PODM):hold(w,!R,'fore',OWNG),L1,L2,...(load?[.2,.8,-q]:[-.2,-1,-.8*q]))
  // that sleeve ends at the shoulder, and a bent arm would show its open end on an upright phone, so it runs on out of sight
  if(load)w.mesh.skeleton.bones[A[+!R][0]].matrix.multiply(mG.makeScale(1,2,1).setPosition(0,-L1,0))}
-function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty();placeBtns();if(ctl)ctlUI()}
+function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setDrawingBufferSize(W,H,ptScale);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty();placeBtns();if(ctl)ctlUI()}
 /* Width is saved apart for each view, so a narrow third person leaves your own view alone. Zoomed in from third person, it's your own view's. */const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch,crossY=()=>third()?lerp(CROSSY,.5,ease(zoomK)):.5,widen=()=>third()?lerp(opt.vw,opt.vw1,ease(zoomK)):opt.vw1;let zoomK=0,hs=1,rush=0,lined=0,upK=0,bare=0,ownT=1;
 const lerp=(a,b,k)=>a+(b-a)*k;
 const EDGE=[];function edges(){const c=cam.position;for(const[o,x,z,r]of EDGE)o.visible=tpK<=0||(r?(c.x-x)*(75-x)>0:(c.z-z)*(60-z)>0)}
