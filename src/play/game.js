@@ -606,7 +606,7 @@ function setLanes(led){for(const s of[0,1]){if(P.some(p=>p.side===s&&led.has(p))
    you are now, and nobody's aim gets better. On from D3 up, and off for Rookie and Rec, until it's switched at that level. Forget starts them over. SHARP is how well each level picks it up.
    skip: how often they don't play you that way, so it isn't a sure thing. gap: feet between two of their lanes, if there's another place on your way. hold: seconds someone with a drawn part
    shoots before they run it. scripts/e2e/play/habits.cjs */
-const LEARN={from:2,sharp:[.6,.65,.8,.9,1],skip:.15,gap:9,hold:[2,.8],look:.5};let HAB=null,eye=null;
+const LEARN={from:2,sharp:[.6,.65,.8,.9,1],skip:.15,gap:9,hold:[2.6,1.6],look:.5};let HAB=null,eye=null;
 const learnsAt=i=>opt.learn[i]??i>=LEARN.from,learning=()=>mode==='match'&&!play&&!LANE&&learnsAt(pointLv);
 // the first of these places they can shoot from the box, from a step or two to the side if need be, and never on top of a teammate who's doing the same
 function hotLane(p,L,on=[]){for(const l of L)for(const k of[0,3.5,-3.5,7,-7,10,-10]){const sx=144-rnd(3),sy=p.y+k+rnd(-.6,.6);if(!on.some(o=>hyp(o.sx-sx,o.sy-sy)<3)&&sees(sx,sy,4.9,l.x,l.y,3.4))return{sx,sy,x:l.x,y:l.y,z:3.4,t:p.ai.press?rnd(...PRESS.laneT):rnd(1.7,3.1),hot:true}}return null}
