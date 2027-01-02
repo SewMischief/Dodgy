@@ -9,6 +9,9 @@ import type { BunkerType } from './types';
 /** The starter tournaments that the move to events sorts. */
 const STARTERS = ['worldcup-2021', 'worldcup-2021-tour', 'worldcup-2026-tour', 'worldcup-2026-divisions'];
 
+/** How many times Goldy's true layouts (trueLayouts.ts) have changed. Raise it with each new one, so every device gets it once. */
+export const TRUE_LAYOUTS = 5;
+
 /** Drops sizes typed on this device for these bunkers, keeping their names. */
 const measuredSizes = (library: BunkerType[], ids: string[]): BunkerType[] =>
   library.map((t) => (t.edited && ids.includes(t.id) ? { ...DEFAULT_LIBRARY.find((d) => d.id === t.id)!, name: t.name } : t));
@@ -139,12 +142,28 @@ export const STARTUP_STEPS: StartupStep[] = [
       return { settings: withFlags(settings, ['ids-v1']) };
     },
   },
-  // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar).
+  // The 2026 NXL layouts: Tampa Bay, Mid-Atlantic, Midwest, Europe, and Lonestar.
   {
     label: 'Adding the 2026 NXL layouts',
     once: 'nxl-2026-layouts',
     run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1')),
   },
+  // The European Championships (Goldy, Jan 1), on a device that got the others before it was built.
+  {
+    label: 'Adding the European Championships layout',
+    once: 'nxl-2026-europe',
+    after: ['nxl-2026-layouts'],
+    run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1'), 'nxl-2026-european-championships'),
+  },
   // Closing a tournament keeps its layouts in Fields now (Goldy, Dec 28): the ones closed before come back too.
   { label: 'Bringing back closed tournaments’ layouts', once: 'closed-layouts-out', run: async () => (await import('../archive/store')).closedLayoutsOut() },
+  // Goldy's true 2026 NXL layouts, on copies whose bunkers nobody changed. Breakouts and lanes stay at their bunkers. After
+  // the closed tournaments' layouts are back, or theirs would be missed.
+  {
+    label: 'Updating the 2026 NXL layouts',
+    once: `true-layouts-${TRUE_LAYOUTS}`,
+    after: ['nxl-2026-layouts', 'worldcup-2026-goldy-build', 'closed-layouts-out'],
+    when: () => TRUE_LAYOUTS > 0,
+    run: async ({ library }) => (await import('./trueLayoutsStep')).trueLayouts(library),
+  },
 ];
