@@ -36,6 +36,8 @@ export const fromBox = (side: number, x: number) => (side ? 150 - x + moved[1][0
 export const fit = (x: number, y: number): Pt => (SCALE === 1 ? [x, y] : [boxAt(0, 0)[0] + x * SCALE, boxAt(0)[1] + (y - 60) * SCALE]);
 /** And back: how far up a normal layout someone at x would be, from their own end. */
 export const upField = (side: number, x: number) => fromBox(side, x) / SCALE;
+/** The same across the field: where y would be on a normal layout. */
+export const across = (y: number) => (SCALE === 1 ? y : 60 + (y - boxAt(0)[1]) / SCALE);
 
 /** Spot 0 to 4, in order across the field, on your own box or theirs. Theirs is yours turned around. */
 export const spotAt = (side: number, spot: number): Pt => atEnds(side, spot).map((v, i) => v + moved[side][i]) as Pt;

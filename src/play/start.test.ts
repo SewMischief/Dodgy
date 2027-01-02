@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hormesis2023 } from '../lib/duelLayouts.ts';
-import { boxAt, countAt, fit, fromBox, fromOldRow, inOrder, setBoxes, spotAt, spotHere, spotsFor, STANCES, upField } from './start.ts';
+import { across, boxAt, countAt, fit, fromBox, fromOldRow, inOrder, setBoxes, spotAt, spotHere, spotsFor, STANCES, upField } from './start.ts';
 
 test('two quiet seconds, then 3, 2, 1, a second each, and go at 5', () => {
   assert.deepEqual([0, 1.99, 2, 2.99, 3, 4, 4.99, 5, 6].map(countAt), [4, 4, 3, 3, 2, 1, 1, 0, 0]);
@@ -45,8 +45,9 @@ test('on a layout with its own start boxes, everyone starts at them, and a norma
   assert.deepEqual([boxAt(0, 0)[0], boxAt(1, 0)[0], fromBox(0, 45), fromBox(1, 105)].map((v) => Math.round(v * 1e6) / 1e6), [35, 115, 10, 10]);
   // the far end of a normal layout is the far box here, and its middle is the middle
   assert.ok(Math.abs(fit(75, 60)[0] - 75) < 1e-9 && Math.abs(upField(1, 75) - 75) < 1e-9);
+  assert.ok(Math.abs(across(fit(20, 98)[1]) - 98) < 1e-9 && Math.abs(upField(0, fit(20, 98)[0]) - 20) < 1e-9);
   assert.deepEqual(fromOldRow(0, [4, 56.2]), ends[0][0]);
   setBoxes({});
   assert.deepEqual([0, 1].map((side) => [0, 1, 2, 3, 4].map((s) => spotAt(side, s))), ends);
-  assert.deepEqual([fit(48, 98), boxAt(0), boxAt(1), upField(1, 146)], [[48, 98], [4, 60], [146, 60], 4]);
+  assert.deepEqual([fit(48, 98), boxAt(0), boxAt(1), upField(1, 146), across(98)], [[48, 98], [4, 60], [146, 60], 4, 98]);
 });
