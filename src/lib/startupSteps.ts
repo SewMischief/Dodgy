@@ -82,6 +82,13 @@ export const STARTUP_STEPS: StartupStep[] = [
     after: ['sizes-dec22-wedges'],
     run: ({ library }) => ({ library: measuredSizes(library, ['dorito']) }),
   },
+  // The mini wedge is a foot longer front to back (Goldy, Jan 1).
+  {
+    label: 'Setting the mini wedge to 4 ft 6 in',
+    once: 'mini-wedge-4ft6',
+    after: ['sizes-dec22-wedges'],
+    run: ({ library }) => ({ library: measuredSizes(library, ['wedge']) }),
+  },
   // Retired themes, quick to check every launch: a saved old theme (Standard, Linen, Blaze, and older names, retired
   // Dec 11 and Dec 20) switches to its new one (src/lib/renames.ts) with that theme's bunker colors.
   {
