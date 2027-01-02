@@ -115,7 +115,7 @@ export class Room extends DurableObject<Env> {
     }
     heard(this.r, w.seat, now);
     if (typeof m !== 'string') {
-      if (m.byteLength <= 2000) this.tell(1 - w.seat, m);
+      if (m.byteLength <= 8000) this.tell(1 - w.seat, m);
       if (now >= this.check) {
         this.check = now + 250;
         this.go();

@@ -192,10 +192,10 @@ const only = process.argv[2], checks = {
 
   'the two choices are shared, and rubbish does no harm': async ({ two }) => {
     const [a, b] = await two();
-    for (const m of ['{', '[]', 'null', '{"t":"out"}', '{"t":"set","decide":"x"}', '{"t":"out","seat":7,"k":1,"f":1,"point":1}', new Uint8Array(3000)]) a.say(m);
+    for (const m of ['{', '[]', 'null', '{"t":"out"}', '{"t":"set","decide":"x"}', '{"t":"out","seat":7,"k":1,"f":1,"point":1}', new Uint8Array(9000), new Uint8Array(5000)]) a.say(m);
     a.say({ t: 'set', decide: 'shooter', look: 'late' });
     await b.until((q) => q.room.set.decide === 'shooter' && q.room.set.look === 'late');
-    assert.equal(b.bytes.length, 0);
+    assert.deepEqual(b.bytes.map((m) => m.byteLength), [5000], 'all that waited behind a stuck link fits, and nothing much bigger');
   },
 
   'the numbers the phones send can be read later': async ({ phone, numbers }) => {

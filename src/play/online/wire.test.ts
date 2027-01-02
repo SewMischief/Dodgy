@@ -7,7 +7,7 @@ const move = (m: Partial<Move> = {}): Move => ({
   dive: 0.42, slide: 1.1, glide: 31.4, sT: 1.3, rise: 0.2, l0: 1, air: 0.6, arc: 1.5, rl: 1.7, st: 1, out: false, left: true, gun: true, full: false, hk: 3, ...m,
 });
 const shot = (s: Partial<Shot> = {}): Shot => ({ id: 65535, k: 1000, x: 34.123, y: 61.987, z: 5.011, vx: 288.11, vy: -11.47, vz: 9.99, paint: 2, ...s });
-const call = (c: Partial<Call> = {}): Call => ({ id: 7, k: 1001, out: true, x: 36.5, y: 58.25, z: 4.4, ...c });
+const call = (c: Partial<Call> = {}): Call => ({ id: 7, k: 1001, out: true, own: false, x: 36.5, y: 58.25, z: 4.4, ...c });
 const update = (u: Partial<Update> = {}): Update => ({ gen: 3, seq: 40000, k: 1003, point: 9, clear: false, move: move(), shots: [], calls: [], ...u });
 const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not within ${by} of ${b}`);
 
@@ -48,10 +48,10 @@ test('a shot flies the same on both phones: what’s sent is what comes back', (
 });
 
 test('shots and calls keep their order, and their own times', () => {
-  const u = update({ shots: [shot({ id: 1, k: 998 }), shot({ id: 2, k: 1003 })].map(asSent), calls: [call(), call({ id: 8, out: false, k: 1003 })] });
+  const u = update({ shots: [shot({ id: 1, k: 998 }), shot({ id: 2, k: 1003 })].map(asSent), calls: [call(), call({ id: 8, out: false, own: true, k: 1003 })] });
   const [back] = unpack(pack(u));
   assert.deepEqual(back.shots.map((s) => [s.id, s.k]), [[1, 998], [2, 1003]]);
-  assert.deepEqual(back.calls.map((c) => [c.id, c.k, c.out]), [[7, 1001, true], [8, 1003, false]]);
+  assert.deepEqual(back.calls.map((c) => [c.id, c.k, c.out, c.own]), [[7, 1001, true, false], [8, 1003, false, true]]);
 });
 
 test('several updates in one packet all come out', () => {

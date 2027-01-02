@@ -16,8 +16,8 @@ export interface Move {
 }
 /** One ball, after its scatter: when, where from, and how fast. Both phones fly it from here, and get the same flight. */
 export interface Shot { id: number; k: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; /** Which of the four paints. */ paint: number }
-/** What became of a ball that reached someone: they're out, or it bounced. */
-export interface Call { id: number; k: number; out: boolean; x: number; y: number; z: number }
+/** What became of a ball that reached someone: they're out, or it bounced. own: the ball is the caller's own, so the shooter decided. */
+export interface Call { id: number; k: number; out: boolean; own: boolean; x: number; y: number; z: number }
 /** One update. k is the game's tick, 60 a second, on the room's clock. gen is which visit to the room this is, so updates from before a reload don't count.
     clear says the direct road brings nearly everything here, so the relay can rest (roads.ts). */
 export interface Update { gen: number; seq: number; k: number; point: number; clear: boolean; move: Move; shots: Shot[]; calls: Call[] }
@@ -90,7 +90,7 @@ export function pack(u: Update): Uint8Array {
   for (const c of u.calls) {
     head(CALL, c.id, c.k);
     place(c);
-    d.setUint8(at++, +c.out);
+    d.setUint8(at++, +c.out | (+c.own << 1));
   }
   return out;
 }
@@ -113,7 +113,7 @@ export function unpack(b: Uint8Array): Update[] {
       for (let i = 0; i < n; i++) {
         const kind = d.getUint8(at), e = { id: d.getUint16(at + 1), k: k - d.getUint8(at + 3), x: d.getInt16(at + 4) * PLACE, y: d.getInt16(at + 6) * PLACE, z: d.getInt16(at + 8) * PLACE };
         if (kind === SHOT) u.shots.push({ ...e, vx: d.getInt16(at + 10) * SPEED, vy: d.getInt16(at + 12) * SPEED, vz: d.getInt16(at + 14) * SPEED, paint: d.getUint8(at + 16) });
-        else if (kind === CALL) u.calls.push({ ...e, out: !!d.getUint8(at + 10) });
+        else if (kind === CALL) u.calls.push({ ...e, out: !!(d.getUint8(at + 10) & 1), own: d.getUint8(at + 10) > 1 });
         else return out;
         at += kind === SHOT ? SHOTS : CALLS;
       }
