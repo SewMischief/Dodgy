@@ -498,7 +498,8 @@ function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return f
    A.path=wayAlong(p,d.path,d.n);d.near=d.far=wayLeft(p,A.path)||1;let most=d.far;const long=wayLeft(p,d.path);d.moves=slipped(p,d,(d.marks||[]).map(m=>({k:m.k,left:m.k==='slide'?0:most=leftAt(p,A.path,aheadOn(p,d.path,m.at*long),most)})))}
   else{const own=d.t!==STAND_FOR;A.path=null;if(p.todo.length<2){if(A.node)return on();if(!own)d.left=rnd(3,1.8)}else if(own)p.todo[1].first=d;if(own)d.left*=A.slip.odds?A.oops?A.slip.wait[0]:1:A.slip.wait[A.early?0:1]}}
  let s=d;
- if(d.halt){p.todo=[];A.node=null;rest(p);return null}
+ // in at the first bunker they get to, and there they stay
+ if(d.halt){const n=hideNear(p.side,p.x,p.y,14);p.todo=n&&!taken(p,n.b)?[{k:'run',path:[[n.x,n.y]],shots:[],n}]:[];A.node=null;if(!p.todo.length)rest(p);return null}
  if(d.stand>0){d.stand-=dt;return null}
  if(d.pop>0){if((d.pop-=dt)<=0||A.pin>.05&&Math.random()<A.dodge*.1){d.pop=0;c.prone=A.flat=true}return d.pop?A.gun=d.at:A.gun=null}
  if(d.k==='run'){const L=A.path,busy=busyNow(p),[x,y]=[p.x,p.y],to=w=>hyp(w[0]-x,w[1]-y);
