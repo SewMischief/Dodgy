@@ -41,4 +41,4 @@ const w :Workerd.Worker = (modules = [(name = "worker.js", esModule = embed "wor
   stop();
   throw new Error('The relay didn’t start: ' + log);
 }
-const up = (run, host, port) => (run.length ? new Promise((r) => setTimeout(() => r(true), 800)) : fetch(`http://${host}:${port}/nothing-here`).then(() => true, () => false));
+const up = (run, host, port) => (run.length ? new Promise((r) => setTimeout(() => r(true), 800)) : fetch(`http://${host}:${port}/numbers`).then(() => true, () => false));

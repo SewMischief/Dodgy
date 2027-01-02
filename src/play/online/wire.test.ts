@@ -8,7 +8,7 @@ const move = (m: Partial<Move> = {}): Move => ({
 });
 const shot = (s: Partial<Shot> = {}): Shot => ({ id: 65535, k: 1000, x: 34.123, y: 61.987, z: 5.011, vx: 288.11, vy: -11.47, vz: 9.99, paint: 2, ...s });
 const call = (c: Partial<Call> = {}): Call => ({ id: 7, k: 1001, out: true, x: 36.5, y: 58.25, z: 4.4, ...c });
-const update = (u: Partial<Update> = {}): Update => ({ gen: 3, seq: 40000, k: 1003, point: 9, move: move(), shots: [], calls: [], ...u });
+const update = (u: Partial<Update> = {}): Update => ({ gen: 3, seq: 40000, k: 1003, point: 9, clear: false, move: move(), shots: [], calls: [], ...u });
 const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not within ${by} of ${b}`);
 
 test('a move comes back as it was, to within what the eye can’t see', () => {
@@ -24,8 +24,9 @@ test('a move comes back as it was, to within what the eye can’t see', () => {
 test('a move with nothing else is 39 bytes', () => assert.equal(pack(update()).length, 39));
 
 test('who sent it, when, and which point come along', () => {
-  const [u] = unpack(pack(update({ k: 4_000_000_123 })));
-  assert.deepEqual([u.gen, u.seq, u.k, u.point], [3, 40000, 4_000_000_123, 9]);
+  const [u] = unpack(pack(update({ k: 4_000_000_123 }))), [c] = unpack(pack(update({ clear: true, shots: [asSent(shot())] })));
+  assert.deepEqual([u.gen, u.seq, u.k, u.point, u.clear], [3, 40000, 4_000_000_123, 9, false]);
+  assert.deepEqual([c.clear, c.shots.length], [true, 1]);
 });
 
 test('numbers past the edge stop at the edge, and never wrap around', () => {

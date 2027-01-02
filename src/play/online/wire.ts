@@ -18,8 +18,9 @@ export interface Move {
 export interface Shot { id: number; k: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; /** Which of the four paints. */ paint: number }
 /** What became of a ball that reached someone: they're out, or it bounced. */
 export interface Call { id: number; k: number; out: boolean; x: number; y: number; z: number }
-/** One update. k is the game's tick, 60 a second, on the room's clock. gen is which visit to the room this is, so updates from before a reload don't count. */
-export interface Update { gen: number; seq: number; k: number; point: number; move: Move; shots: Shot[]; calls: Call[] }
+/** One update. k is the game's tick, 60 a second, on the room's clock. gen is which visit to the room this is, so updates from before a reload don't count.
+    clear says the direct road brings nearly everything here, so the relay can rest (roads.ts). */
+export interface Update { gen: number; seq: number; k: number; point: number; clear: boolean; move: Move; shots: Shot[]; calls: Call[] }
 
 const TAU = Math.PI * 2;
 type Kind = 'u8' | 'i8' | 'u16' | 'i16';
@@ -57,7 +58,7 @@ export function pack(u: Update): Uint8Array {
   d.setUint16(2, u.seq);
   d.setUint32(4, u.k);
   d.setUint8(8, u.point);
-  d.setUint8(9, u.shots.length + u.calls.length);
+  d.setUint8(9, (u.shots.length + u.calls.length) | (+u.clear << 7));
   let at = HEAD;
   for (const [f, by, kind] of MOVE) {
     const n = Math.round((m[f] as number) / by);
@@ -100,7 +101,7 @@ export function unpack(b: Uint8Array): Update[] {
   let at = 0;
   try {
     while (at < b.length && d.getUint8(at) === UPDATE) {
-      const k = d.getUint32(at + 4), u: Update = { gen: d.getUint8(at + 1), seq: d.getUint16(at + 2), k, point: d.getUint8(at + 8), move: {} as Move, shots: [], calls: [] }, n = d.getUint8(at + 9);
+      const k = d.getUint32(at + 4), u: Update = { gen: d.getUint8(at + 1), seq: d.getUint16(at + 2), k, point: d.getUint8(at + 8), clear: d.getUint8(at + 9) > 127, move: {} as Move, shots: [], calls: [] }, n = d.getUint8(at + 9) & 127;
       at += HEAD;
       for (const [f, by, kind] of MOVE) {
         (u.move[f] as number) = read(d, at, kind) * by;

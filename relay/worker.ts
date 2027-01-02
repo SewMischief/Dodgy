@@ -187,8 +187,8 @@ export class Files extends DurableObject<Env> {
     const sql = this.ctx.storage.sql, key = this.env.BUILD + name;
     let parts = sql.exec<{ bytes: ArrayBuffer }>('SELECT bytes FROM files WHERE name = ? ORDER BY part', key).toArray().map((p) => p.bytes);
     if (!parts.length) {
-      const got = await fetch(this.env.FROM + name);
-      if (!got.ok) return null;
+      const got = await fetch(this.env.FROM + name).catch(() => null);
+      if (!got?.ok) return null;
       const all = await got.arrayBuffer();
       parts = [];
       for (let at = 0; at < all.byteLength; at += 1e6) parts.push(all.slice(at, at + 1e6)); // a row holds 2 MB at most
