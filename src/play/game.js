@@ -750,7 +750,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  // Hold bunker, for opps in a match (Goldy, Jan 2: "make sure that the opponent plan also does include the hold bunker option"): once they're at the bunker they ran to, they stay, for two and a half minutes, as a defensive team does (Goldy, Jan 2), or until they're out of paint late in a point. Otherwise a point never ended if you stood still out of sight. Two at one bunker: one of them still moves on first
  if(A.state==='cover'&&ranDry(p)&&!A.passive){A.post=null;A.state='think';p.todo=[]}
  if(A.way==='post'&&A.post&&pointT>=GIVEUP){A.post=null;A.hold=rnd(8)}
- if(A.way==='post'&&!A.post&&pointT<GIVEUP&&A.state==='cover'&&A.node&&!(p.todo&&p.todo.length)&&hyp(A.node.x-p.x,A.node.y-p.y)<HOME.far+1&&!mates(p).some(q=>q.ai&&(q.ai.post||q.i<p.i)&&q.ai.state==='cover'&&q.ai.node&&q.ai.node.b===A.node.b))A.post={x:A.node.x,y:A.node.y};
+ if(A.way==='post'&&!A.post&&pointT<GIVEUP&&A.state==='cover'&&A.node&&!(p.todo&&p.todo.length)&&hyp(A.node.x-p.x,A.node.y-p.y)<HOME.far+1&&!mates(p).some(q=>q.ai&&(q.ai.post||q.i<p.i)&&q.ai.state==='cover'&&q.ai.node&&q.ai.node.b===A.node.b))A.post={x:A.node.x,y:A.node.y,a:p.side?Math.PI:0};
  const H=A.post;if(H){A.hold=99;if(A.state!=='cover'){A.state='cover';A.path=null}}
  if(A.state==='script'){target=script(p,c,dt);if(target&&target.live)e=target.e;if(target)A.lane=target;else if(A.lane)A.lane=null}
  if(A.state==='cover'&&p.todo&&p.todo.length){A.hold=9;if(canGo(p))A.state='lesson'}
