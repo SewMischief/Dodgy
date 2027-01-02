@@ -33,6 +33,3 @@ export function cleanStartBoxes(v: unknown): StartBoxes | undefined {
   const [a, b] = [spot(left), spot(right)];
   return a && b ? { left: a, right: b } : undefined;
 }
-
-/** Play still puts the start boxes at the ends, so it leaves these layouts out for now. Once it reads startBoxes(), drop this. */
-export const playable = (l: Has): boolean => !l?.startBoxes;

@@ -1,7 +1,7 @@
 // The 1v1 layout with its start boxes moved in, on the built apps (run after `npm run build` and `npm run build:field`):
 //   node scripts/e2e/duel.mjs [--shots=<folder>]
 // It's in Fields and on Field Day's home, its start boxes show in 2D, a breakout on it starts at its own box, a normal
-// layout's boxes are at the ends as always, and Play doesn't offer it until Play reads the boxes (src/lib/startBoxes.ts).
+// layout's boxes are at the ends as always, and Play opens on it and lists it once (scripts/e2e/play/duel.cjs has the game itself).
 import { chromium, devices, fieldDist, gameIn, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
@@ -74,7 +74,7 @@ async function run(app) {
   await page.waitForTimeout(1500);
   await menu();
   const bubbles = await page.locator('.dm-bubble').allInnerTexts();
-  ok(bubbles.includes('Plan') && !bubbles.includes('Play'), `${app}: Play isn't offered on it yet (${bubbles.join(', ')})`);
+  ok(bubbles.includes('Plan') && bubbles.includes('Play'), `${app}: Play is offered on it (${bubbles.join(', ')})`);
   await to('Plan');
   await flat();
   const on = [await white(page, 36.3, 60), await white(page, 113.7, 60), await white(page, 1.3, 60), await white(page, 148.7, 60)];
@@ -88,6 +88,14 @@ async function run(app) {
     await page.waitForTimeout(3000);
     await shot('build');
   }
+
+  await to('Play');
+  const duel = await gameIn(page);
+  ok((await duel.locator('#lb').innerText()).includes(NAME), `${app}: Play opens on it`);
+  await duel.locator('#lb').click();
+  ok((await duel.locator('#lays button', { hasText: 'Hormesis' }).count()) === 1, `${app}: and lists it once`);
+  await shot('play');
+  await shelf();
 
   if (app === 'Dodgy') {
     // A breakout: everyone waits at this layout's box, and that isn't saved with it.
@@ -170,7 +178,7 @@ async function run(app) {
   const game = await gameIn(page);
   await game.locator('#lb').click();
   const list = await game.locator('#lays').evaluate((e) => e.textContent);
-  ok(list.includes('World Cup 2021') && !list.includes('Hormesis'), `${app}: Play's layouts leave it out`);
+  ok(list.includes('World Cup 2021') && list.split('Hormesis').length === 2, `${app}: Play's layouts have it once from there too`);
   await ctx.close();
   server.close?.();
 }

@@ -5,7 +5,8 @@ import { canFlipOver, colorsOf, footprint, modelOf, palette, placedHeight, setPa
 import { lookById, type Look } from '../lib/look';
 import { KITS, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
 import { bunkerGeometry } from '../lib/scene3d';
-import { FIELD_LENGTH, type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
+import { outOf, type StartBoxes } from '../lib/startBoxes';
+import { type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
 import type { LaneShot, LaneStart } from '../lanes/lanes';
 import { playFields } from './builtIn';
 import { bunkerLabel } from './drill';
@@ -32,6 +33,7 @@ interface GameField {
   key: string;
   name: string;
   bunkers: GameBunker[];
+  startBoxes?: StartBoxes;
   /** Picked for it in Build: 0 normal, 1 worn, 2 Worn DBS. With none, it's Play's setting. */
   kit?: number;
 }
@@ -154,11 +156,12 @@ function slim(pts: Array<[number, number]>): Array<[number, number]> {
 }
 
 /** Does it stand where a team starts? Then it's left out, or players would begin the point shut inside it. */
-function onStart(k: Kind, b: PlacedBunker) {
+function onStart(k: Kind, b: PlacedBunker, f: PlayField) {
   const a = ((b.rot || 0) * Math.PI) / 180;
   const reach = [0, 1].map((i) => [Math.min(...k.p.map((p) => p[i])) - 1, Math.max(...k.p.map((p) => p[i])) + 1]);
-  return [4, FIELD_LENGTH - 4].some((x) =>
-    [56, 58, 60, 62, 64].some((y) => {
+  return [outOf(f, 'left', 4), outOf(f, 'right', 4)].some(({ x, y: mid }) =>
+    [-4, -2, 0, 2, 4].some((off) => {
+      const y = mid + off;
       const u = (x - b.x) * Math.cos(a) + (y - b.y) * Math.sin(a);
       const v = ((y - b.y) * Math.cos(a) - (x - b.x) * Math.sin(a)) * (b.flip ? -1 : 1);
       return u > reach[0][0] && u < reach[0][1] && v > reach[1][0] && v < reach[1][1];
@@ -172,16 +175,16 @@ function toGame(f: PlayField): GameField {
   const dbs = f.dbsLogos ? {} : wornLogos(f.bunkers, NO_PICKS, () => true, 'dbs');
   for (const b of f.bunkers) {
     const t = typeById(library, b.typeId);
-    // The game puts its own start box at each end.
+    // The game puts its own start boxes in.
     if (!t || t.shape === 'startbase' || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
     const over = !!b.over && canFlipOver(t, b.orientation);
     const type = [t.id, b.orientation !== 'upright' && b.orientation, over && 'over'].filter(Boolean).join('-');
     poses.set(type, { t, o: b.orientation, over });
-    if (onStart(kind(type), b)) continue;
+    if (onStart(kind(type), b, f)) continue;
     const c = colorsOf(b);
     bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap], logo: f.logos?.[b.id], dbsLogo: (f.dbsLogos ?? dbs)[b.id] });
   }
-  return { key: f.id, name: f.name, bunkers, kit: f.kit && Object.keys(KITS).indexOf(f.kit) };
+  return { key: f.id, name: f.name, bunkers, startBoxes: f.startBoxes, kit: f.kit && Object.keys(KITS).indexOf(f.kit) };
 }
 
 export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: typeof onTeach, lane?: { shot: typeof onShot; slide: typeof onSlide }) {

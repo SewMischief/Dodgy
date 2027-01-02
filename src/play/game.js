@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { isBack } from './back';
 import { plant, stride, take } from './gait';
-import { COUNT, countAt, fromOldRow, inOrder, INTO, spotAt, spotHere, spotsFor, STANCES } from './start';
+import { boxAt, COUNT, countAt, fit, fromBox, fromOldRow, inOrder, INTO, SCALE, setBoxes, spotAt, spotHere, spotsFor, STANCES, upField } from './start';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bannerGeometry } from '../lib/banners';
@@ -118,11 +118,11 @@ const loAt=(b,x,y)=>{const m=b.map,dx=x-b.x,dy=y-b.y,i=Math.round((dx*b.c+dy*b.s
 function solid(x,y,z,foot){if(x<0||y<0||x>=FW||y>=FH||!occ[(y/GS|0)*GW+(x/GS|0)])return null;for(const b of B){const dx=x-b.x,dy=y-b.y;if(z<b.h&&dx*dx+dy*dy<b.r*b.r&&pip(b.p,x,y)&&hAt(b,x,y)>z&&(foot||loAt(b,x,y)<=z))return b}return null}
 // 0 normal, 1 worn, 2 Worn DBS. A field's own pick in Build wins.
 const kitNow=()=>LAYOUTS[opt.layout].kit??opt.kit;
-function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutName=LAYOUTS[i].name;layoutKey=LAYOUTS[i].key;B=[];
+function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutName=LAYOUTS[i].name;layoutKey=LAYOUTS[i].key;setBoxes(LAYOUTS[i]);B=[];
  for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo,dbsLogo:b.dbsLogo}));
- B.push(place('start',kind('start').w/2,60,90,false),place('start',FW-kind('start').w/2,60,90,false));
+ for(const s of[0,1])B.push(place('start',...boxAt(s,kind('start').w/2),90,false));
  grid=new Uint8Array(GW*GH);occ=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let k=0;k<GW;k++){const x=(k+.5)*GS,y=(j+.5)*GS;let bad=x<1||x>149||y<1||y>119;for(const b of B)if(hyp(x-b.x,y-b.y)<b.r+1.2){const d=pip(b.p,x,y)?0:near(b.p,x,y)[0];if(d<1.15)occ[j*GW+k]=1;if(d<1.02)bad=true}grid[j*GW+k]=bad?1:0}
- reach.fill(0);const seen=reach,q=[freeCell(cell(4,60))];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%GW;for(const n of[c-GW,c+GW,x?c-1:-1,x<GW-1?c+1:-1])if(n>=0&&n<GW*GH&&!grid[n]&&!seen[n]){seen[n]=1;q.push(n)}}homes=[4,146].map(x=>B.filter(b=>b.type!=='start').sort((a,b)=>hyp(a.x-x,a.y-60)-hyp(b.x-x,b.y-60))[0]);buildField();$('ln').textContent=layoutName}
+ reach.fill(0);const seen=reach,q=[freeCell(cell(...boxAt(0)))];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%GW;for(const n of[c-GW,c+GW,x?c-1:-1,x<GW-1?c+1:-1])if(n>=0&&n<GW*GH&&!grid[n]&&!seen[n]){seen[n]=1;q.push(n)}}homes=[0,1].map(s=>{const[x,y]=boxAt(s);return B.filter(b=>b.type!=='start').sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0]});buildField();$('ln').textContent=layoutName}
 // line of sight between two points at heights
 function sees(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;for(const b of B){const t=clamp(((b.x-ax)*dx+(b.y-ay)*dy)/L,0,1);if(hyp(ax+dx*t-b.x,ay+dy*t-b.y)>b.r||b.h<Math.min(az,bz))continue;
   const p=b.p;let t0=2,t1=-1;if(pip(p,ax,ay))t0=0;if(pip(p,bx,by))t1=1;
@@ -155,7 +155,7 @@ function sink(p,dt){const to=sinkTo(p);p.sunk+=(to-p.sunk)*(1-Math.exp(-dt*12));
    KD comes from a chronograph test, 290.5 fps at the barrel and 205.7 at 50 ft (mcarterbrown.com, external ballistics thread),
    corrected from 1,000 ft up to sea level. Everyone's paint uses the same numbers, except that you can set your own marker to 300, 290, 280, or 270. */
 const vel=p=>p.ai?V0:opt.fps,flight=(d,v=V0)=>(Math.exp(KD*d)-1)/(KD*v),drop=(d,v=V0)=>G/(4*KD*KD*v*v)*(Math.exp(2*KD*d)-2*KD*d-1);
-function mk(side,ai,i=0,y=60){return{side,ai,i,bid:i,eyes:[],mem:[],x:side?146:4,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:side?146:4,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,cx:false,cr:0,sw:0,tw:0,yb:0,yto:null,sv:false,rh:0,out:false,step:0,lead:null,tall:1,sunk:0,lift:0,liftTo:0,popZ:null,aimD:110,aimZ:4,lastFire:-9,resp:0,
+function mk(side,ai,i=0,y=boxAt(side)[1],x=boxAt(side)[0]){return{side,ai,i,bid:i,eyes:[],mem:[],x,y,vx:0,vy:0,a:side?Math.PI:0,st:0,low:false,auto:false,lx:0,ly:0,tx:0,ty:0,pop:-1,cd:0,hop:0,pods:0,rl:0,dive:0,ez:5.35,rest:0,pl:0,pst:null,dir:0,sl:0,sst:0,stay:false,x0:x,y0:y,dvx:0,dvy:0,dv:25,slide:0,prone:false,pref:1,hd:1,cx:false,cr:0,sw:0,tw:0,yb:0,yto:null,sv:false,rh:0,out:false,step:0,lead:null,tall:1,sunk:0,lift:0,liftTo:0,popZ:null,aimD:110,aimZ:4,lastFire:-9,resp:0,
  stats:{shots:0,elims:0,bunk:0,run:0,long:0},seenT:0,visT:0,last:null}}
 // A dive falls and a slide drops, instead of being low at once. `low01` runs from 0, still up, to 1, all the way down.
 const fall=u=>u*(1+u)/2,ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)},airU=p=>clamp(1-p.dive/p.air,0,1),hop=p=>p.dive>0?4*p.arc*airU(p)*(1-airU(p)):0,low01=p=>p.dive>0?fall(airU(p)):p.slide>0?ease((p.sT-p.slide)/SLIDE.drop):1;
@@ -364,9 +364,11 @@ function coverPos(b,m,e){const d=hyp(b.x-m.x,b.y-m.y)||1,ux=(b.x-m.x)/d,uy=(b.y-
  const l=b.top<1?(b.k[0]-b.x)*vx+(b.k[1]-b.y)*vy+e*.3:e<0?Math.min(0,lo+1.15):Math.max(0,hi-1.15);for(let k=b.r+2;k>-b.r;k-=.12){const x=b.x+ux*k+vx*l,y=b.y+uy*k+vy*l;if(near(b.p,x,y)[0]<1.12){if(x<2||x>148||y<2||y>118)return null;for(const q of B)if(q!==b&&hyp(x-q.x,y-q.y)<q.r+1.1&&(pip(q.p,x,y)||near(q.p,x,y)[0]<1.02))return null;
   const c=freeCell(cell(x,y));return reach[c]&&hyp((c%GW+.5)*GS-x,((c/GW|0)+.5)*GS-y)<1.8?{x,y,b,e}:null}}return null}
 function brain(div,style){const k=Object.keys(STY);return{...DIVS[div],style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:null,passive:false,post:null}}
-function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},known=foes(p).map(e=>p.mem[e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has);
+// where the other team is until someone has been seen: a few steps out of their box
+const theirEnd=p=>{const[x,y]=boxAt(1-p.side,12);return{x,y}};
+function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||theirEnd(p),known=foes(p).map(e=>p.mem[e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9,L=[];const far=[],M=mates(p).map(has);
  for(const b of B){if(b.type==='start'||(A.node&&b===A.node.b)||taken(p,b,M))continue;for(const ed of[-1,1]){const n=coverPos(b,m,ed);if(!n||allBy(n).some(b=>taken(p,b,M)))continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4)continue;const st=restStance(n.b);
-  let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(f(n.x)-want)*.6-Math.abs(n.y-S.y)*(A.stage>2?.15:.4);
+  let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(upField(p.side,n.x)-want)*SCALE*.6-Math.abs(n.y-fit(0,S.y)[1])*(A.stage>2?.15:.4);
   if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;(A.stage>0&&d>62?far:L).push([s,n,st])}}
  // with none free close by, a farther one will do
  if(!L.length)L=far;
@@ -383,8 +385,10 @@ const late=()=>mode==='match'&&!play&&phase==='live'?clamp((pointT-75)/45,0,1):0
 let TL=[];
 const atB=([x,y])=>{let m=7,o=null;for(const b of B)if(b.type!=='start'){const d=pip(b.p,x,y)?0:near(b.p,x,y)[0];if(d<m){m=d;o=b}}return o};
 function readTaught(){const t=TAUGHT[layoutKey]||{lessons:[],lines:[]};TL=[t,otherEnd(t)].map(t=>({lessons:t.lessons,lines:t.lines.flatMap(l=>{const at=l.from?atB(l.from):null,b=l.k==='run'?atB(l.to):null;return l.from&&!at||l.k==='run'&&!b?[]:[{...l,at,b}]})}))}
+const atBox=(p,s=p.side)=>{const[x,y]=boxAt(s);return hyp(p.x-x,p.y-y)};
 // what's drawn from where this player is: the bunker they're at, or the start box
-function linesHere(p,k){const L=TL[p.side].lines;if(!L.length)return L;const n=p.ai.node,b=n&&hyp(p.x-n.x,p.y-n.y)<8?n.b:null;return b||hyp(p.x-(p.side?146:4),p.y-60)<12?L.filter(l=>l.k===k&&l.at===b):[]}
+function linesHere(p,k){const L=TL[p.side].lines;if(!L.length)return L;const n=p.ai.node,b=n&&hyp(p.x-n.x,p.y-n.y)<8?n.b:null;return b||atBox(p)<12?L.filter(l=>l.k===k&&l.at===b):[]}
+const backOf=(s,b)=>isBack(upField(s,b.x),b.y,b.h);
 const mates=p=>P.filter(q=>q!==p&&q.side===p.side&&!q.out);
 /* Teammates never go to the same bunker (Goldy, Dec 30). The one exception is home, "off the break. but they usually have one player leave pretty soon."
    Each snake beam counts as its own bunker. Two players put in one bunker by hand, in Plays, Practice, or a breakout, stay as they were put (asPut). */
@@ -406,7 +410,7 @@ function share(p,dt){const A=p.ai;if(p.out||A.passive||A.post)return;const d=A.s
  if(!here||!(you&&you.bAt&&both(n).includes(you.bAt)||home&&mates(p).some(q=>q.i<p.i&&q.ai&&q.ai.state==='cover'&&q.ai.node&&q.ai.node.b===b))){A.off=null;return}
  if(A.off==null)A.off=home&&offBreak()?rnd(2.5,1.5):.2;if((A.off-=dt)<=0&&(A.pin<.05||A.off<-1.5)){if(!p.side)call(p,'All yours, I’m moving!');go()}}
 // where to stand behind a bunker, as close as it gets to where the run was drawn, with room for a teammate who's there too
-function behind(p,b,x,y,used=[]){const m=p.ai.mem||{x:p.side?12:138,y:60},far=n=>hyp(n.x-x,n.y-y);return[coverPos(b,m,1),coverPos(b,m,-1)].filter(n=>n&&!used.some(u=>hyp(u.x-n.x,u.y-n.y)<2)).sort((a,b)=>far(a)-far(b))[0]||hideNear(p.side,x,y,b.r+3,used.map(u=>[u.x,u.y]))}
+function behind(p,b,x,y,used=[]){const m=p.ai.mem||theirEnd(p),far=n=>hyp(n.x-x,n.y-y);return[coverPos(b,m,1),coverPos(b,m,-1)].filter(n=>n&&!used.some(u=>hyp(u.x-n.x,u.y-n.y)<2)).sort((a,b)=>far(a)-far(b))[0]||hideNear(p.side,x,y,b.r+3,used.map(u=>[u.x,u.y]))}
 function taughtRun(p){let L=linesHere(p,'run').filter(l=>!taken(p,l.b));
  // from the box, nobody crosses the whole field
  if(L.length&&!L[0].at){const T=[p,...mates(p)],up=(v,V)=>V.filter(q=>q<v).length/Math.max(1,V.length-1),k=up(p.y,T.map(q=>q.y)),Y=L.map(l=>l.b.y);L=L.filter(l=>Math.abs(up(l.b.y,Y)-k)<=.5)}
@@ -436,7 +440,7 @@ function deal(s,led){const l=DEAL[s],q=P.filter(p=>p.side===s&&!p.out&&p.ai).sor
   if(me){me.steps=myPart(l.slots[k]||[]);held.push(...yourRuns(me))}
   q.forEach((p,i)=>{if(!W[i].length)return;led.add(p);const A=p.ai,L=W[i].map(d=>({...d})),runs=L.filter(d=>d.k==='run');
    for(const d of runs){const e=d.path[d.path.length-1],b=atB(e);d.n=b&&behind(p,b,...e,used);const g=d.n?d.n.b:b;if(g){if(held.includes(g))asPut[s].add(g);held.push(g)}if(d.n)used.push(d.n)}
-   const d=L[0],n=d.n;A.stage=0;p.waits=l.waits;A.back=!!n&&isBack(s?150-n.b.x:n.b.x,n.b.y,n.b.h);
+   const d=L[0],n=d.n;A.stage=0;p.waits=l.waits;A.back=!!n&&backOf(s,n.b);
    // to a back bunker with no shots drawn, or shot twice on the way there: as they would on their own
    const drawn=A.moves&&d.marks; // how they get there is drawn, so they do that, and shot twice on the way, they only leave out the shooting
    if(A.back&&drawn&&p.burnt>=BURNT)d.shots=[];if(A.back&&!drawn&&(p.burnt>=BURNT||!d.shots.length)){L.shift();A.next=n;plan(p,null)}else{A.state='lesson';A.stage=1;A.stateT=0;A.node=A.path=A.gun=null;A.next=runs.length?runs[runs.length-1].n:null}p.todo=L})}
@@ -485,19 +489,20 @@ function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return f
 function plan(p,e){const A=p.ai,adv=(alive(p.side)+1)/(alive(1-p.side)+1);
  let rushy=e&&A.mem&&A.stage>0&&e.rl>.5&&hyp(A.mem.x-p.x,A.mem.y-p.y)<55&&Math.random()<A.nerve*.5||(A.stage>3&&Math.random()<.22*A.nerve*adv)||Math.random()<late()*.6;
  const m=rushy&&A.mem&&{x:A.mem.x+rnd(-4,4),y:A.mem.y+(p.y>A.mem.y?4:-4)},at=m?[bunkerBy(A.mem,3),bunkerBy(m,3)].filter(Boolean):[];if(at.some(b=>taken(p,b)))rushy=false;
- if(rushy&&!A.mem&&late()){A.rush=[];A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(m&&rushy){A.rush=at;A.path=findPath(p.x,p.y,m.x,m.y);A.node=null}else{A.rush=null;const n=A.next;A.next=null;p.todo=[];const own=A.node;A.node=n||taughtRun(p)||pick(p);
+ if(rushy&&!A.mem&&late()){A.rush=[];A.path=findPath(p.x,p.y,...boxAt(1-p.side,1.5));A.node=null}else if(m&&rushy){A.rush=at;A.path=findPath(p.x,p.y,m.x,m.y);A.node=null}else{A.rush=null;const n=A.next;A.next=null;p.todo=[];const own=A.node;A.node=n||taughtRun(p)||pick(p);
   // no bunker left on the whole field: they stay at their own, and without one they run up the field instead of standing around
   if(!A.node&&!A.passive){if(own&&hyp(p.x-own.x,p.y-own.y)<8&&!taken(p,own.b))A.node=own;else A.rush=[]}
-  A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):A.rush?findPath(p.x,p.y,p.side?1.5:148.5,60):null}
+  A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):A.rush?findPath(p.x,p.y,...boxAt(1-p.side,1.5)):null}
  A.slide=A.at=null;A.state=A.path?'move':'cover';A.stateT=0;A.stage++;A.hold=rnd(opt.size>1?26:14,opt.size>1?10:5)*(teamPlay(A)?A.team:1)/A.nerve/adv/(1+late());A.hide=rnd(.3,.9);A.peek=0;backRun(p)}
 /* The break: one or two on each team (half of them on Pro) stop after a step or two, pick a gap the other team has to run through, and fill it with paint. */
-function gaps(s){const L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t;if(Math.abs(y-60)>6&&!solid(x,y,3.4))L.push({x,y,w:rnd()+Math.abs(y-60)*.012})}}return L}
-function laneFor(p,step=0){const s=p.side,sx=s?144-rnd(3):6+rnd(3),sy=p.y+step+rnd(-2.5,2.5),L=gaps(s).filter(l=>sees(sx,sy,4.9,l.x,l.y,3.4));
+function gaps(s){const L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t,[X,Y]=fit(x,y);if(Math.abs(y-60)>6&&!solid(X,Y,3.4))L.push({x:X,y:Y,w:rnd()+Math.abs(y-60)*.012})}}return L}
+// one on one on a 1v1 layout, the boxes are in the open and 77 ft apart, so nobody stands at theirs to shoot: they run
+function laneFor(p,step=0){if(SCALE<1&&!big())return null;const s=p.side,sx=boxAt(s,6)[0]+(s?-1:1)*rnd(3),sy=p.y+step+rnd(-2.5,2.5),L=gaps(s).filter(l=>sees(sx,sy,4.9,l.x,l.y,3.4));
  if(!L.length)return null;L.sort((a,b)=>b.w-a.w);return{sx,sy,x:L[0].x,y:L[0].y,z:3.4,t:p.ai.press?rnd(...PRESS.laneT):rnd(1.7,3.1)}}
 /* Whoever runs to a back bunker off the break shoots on the way, at a gap the other team has to run through (Goldy, Dec 29: "players going to god/dallas/alpha/home off the break should be shooting while going to those bunkers").
    Shot twice on the way in a match, they sprint and dive in instead, until they make it once (burnt). */
 const BURNT=2,RUNAIM=1.6; // RUNAIM: how much looser a lane gets when they run, next to standing still
-function backRun(p){const A=p.ai,n=A.node,s=p.side;A.gun=null;A.back=A.stage===1&&!A.passive&&!!A.path&&!!n&&Math.abs(p.x-(s?146:4))<12&&isBack(s?150-n.b.x:n.b.x,n.b.y,n.b.h);if(!A.back||p.burnt>=BURNT)return;
+function backRun(p){const A=p.ai,n=A.node,s=p.side;A.gun=null;A.back=A.stage===1&&!A.passive&&!!A.path&&!!n&&Math.abs(p.x-boxAt(s)[0])<12&&backOf(s,n.b);if(!A.back||p.burnt>=BURNT)return;
  // how much of the run a gap can be seen from
  const shown=l=>[.2,.5,.8].filter(k=>sees(p.x+(n.x-p.x)*k,p.y+(n.y-p.y)*k,4.9,l.x,l.y,3.4)).length,best=L=>L.filter(l=>l.n>0).sort((a,b)=>b.w-a.w)[0];
  const l=best(gaps(s).map(l=>{const n=shown(l);return{...l,n,w:l.w+n*.4}}));
@@ -623,7 +628,7 @@ function kit(p,m){p.m={...m};p.hop=m.hop;p.pods=m.pods}
 const TEAM=['center','snake','dorito','back','snake'];
 // Everyone starts standing on the start box, the outside spots too (Goldy, Dec 31: "stand them back up").
 // You can crouch or stand there yourself, from any spot, before the buzzer too: see crouch().
-const onBox=(p,more=0)=>Math.abs((p.side?150-p.x:p.x)-3.5)<2.6+more&&Math.abs(p.y-60)<6+more;
+const onBox=(p,more=0)=>Math.abs(fromBox(p.side,p.x)-3.5)<2.6+more&&Math.abs(p.y-boxAt(p.side)[1])<6+more;
 function standBox(side){for(const p of P)if((side==null||p.side===side)&&!p.gone&&onBox(p)){p.box=true;p.low=false;p.st=p.rest=0;p.spot=spotHere(p.side,p.x,p.y);if(p.ai){p.ez=tallAt(p,CE);if(p.spot!=null)p.hd=(p.side?4-p.spot:p.spot)<3?1:-1}else if(side==null)p.ez=tallAt(p,CE)}}
 /* You pick which of the five spots on the box you start from, while it counts down. It's kept for each team size, and a teammate who had it takes yours. */
 const boxKey=()=>'spot'+(drill?'D':opt.size),canSpot=()=>(phase==='look'||phase==='count')&&!play&&!watch&&!!P[0]&&P[0].box&&!P[0].ai;
@@ -633,7 +638,7 @@ function putSpot(p,k){const[x,y]=spotAt(p.side,k),A=p.ai,l=A&&A.lane;p.x=p.x0=x;
 /* Off the break, the outside spots get the widest runs, so nobody runs through a teammate (Goldy, Jan 1: "my players seem to be glitching into each other"). Whoever stays to fill a
    lane stands in the middle. Anyone with a part in a drawn breakout (led) keeps the spot it was drawn from, and you keep yours. */
 function lineUp(s,led){const q=P.filter(p=>p.side===s&&p.ai&&!p.out&&p.spot!=null&&!led.has(p)),at=p=>p.ai.node||p.ai.next;
- for(const[p,k]of inOrder(q,q.map(p=>p.spot),p=>{const n=at(p);return n?Math.atan2(n.y-60,s?150-n.x:n.x):0})){const A=p.ai,l=A.lane;putSpot(p,k);if(A.node&&A.path)A.path=findPath(p.x,p.y,A.node.x,A.node.y);
+ for(const[p,k]of inOrder(q,q.map(p=>p.spot),p=>{const n=at(p);return n?Math.atan2(n.y-boxAt(s)[1],fromBox(s,n.x)):0})){const A=p.ai,l=A.lane;putSpot(p,k);if(A.node&&A.path)A.path=findPath(p.x,p.y,A.node.x,A.node.y);
   if(l&&!sees(l.sx,l.sy,4.9,l.x,l.y,3.4)){const n=laneFor(p);if(n)A.lane=n}}}
 let spotK='';
 function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&p.spot===j)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
@@ -758,7 +763,7 @@ function tick(dt){toEye();
  if(wonT>0&&phase==='live'&&(wonT-=dt)<=0){resetDrill();return}
  T+=dt;
  if(phase==='live'){matchT+=dt;pointT+=dt;guide(dt);if($('msg').firstChild&&T>msgEnd)say('')}
- for(const p of P){if(p.safe>0)p.safe-=dt;if(p.out&&p.resp>0&&(p.resp-=dt)<=0){const st=p.stats,ai=p.ai,m=p.m;if(ai&&phase!=='demo')for(const d of DIVS)for(const k in d)ai[k]=DIVS[level()][k]; /* practice has no next point, so a new level starts here */const q=mk(p.side,ai,p.i,60);Object.assign(p,q,{stats:st,m,bid:p.bid,tall:p.tall,safe:1.2});if(p===P[0])faceField();kit(p,m);if(p.home)goHome(p);else if(ai){ai.state='think';ai.stage=0;ai.mem=null;ai.path=null}}}
+ for(const p of P){if(p.safe>0)p.safe-=dt;if(p.out&&p.resp>0&&(p.resp-=dt)<=0){const st=p.stats,ai=p.ai,m=p.m;if(ai&&phase!=='demo')for(const d of DIVS)for(const k in d)ai[k]=DIVS[level()][k]; /* practice has no next point, so a new level starts here */const q=mk(p.side,ai,p.i);Object.assign(p,q,{stats:st,m,bid:p.bid,tall:p.tall,safe:1.2});if(p===P[0])faceField();kit(p,m);if(p.home)goHome(p);else if(ai){ai.state='think';ai.stage=0;ai.mem=null;ai.path=null}}}
  {const me=P[0],sp=hyp(me.vx,me.vy);if(opt.size>1&&!me.out&&phase==='live'){if(sp<4)still+=dt;else if(sp>14&&still>.8){still=0;const m=cover(me,90);if(m)call(m,'Covering you, go!')}}}
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}ride(0);
@@ -768,9 +773,9 @@ function tick(dt){toEye();
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
  rec.push(snap());if(rec.length>RCP.len)rec.shift();if(plog&&pointT>=logAt){logAt+=.2;logSee()}
- if(mode==='match'){clock-=dt;for(const p of P)if(!p.out&&hyp(p.x-(p.side?1.35:148.65),p.y-60)<5.8){endPoint(p.side,'box');return}if(play){if(clock<=0)endPoint(-1,'time')}else if(!opt.race)clock+=2*dt;else if(clock<=0&&!extra){clock=0;if(score[0]!==score[1])endPoint(-1,'time');else{extra=true;sfx('beep');say('Time is up','Next point wins',1.8);hudTick(true)}}}
+ if(mode==='match'){clock-=dt;for(const p of P)if(!p.out&&hitsBox(p)){endPoint(p.side,'box');return}if(play){if(clock<=0)endPoint(-1,'time')}else if(!opt.race)clock+=2*dt;else if(clock<=0&&!extra){clock=0;if(score[0]!==score[1])endPoint(-1,'time');else{extra=true;sfx('beep');say('Time is up','Next point wins',1.8);hudTick(true)}}}
  else{clock+=dt;if(brk)brkTick(dt);else if(drill&&clock>=60){sfx('horn');endMatch()}}}
-let cnt=4;
+let cnt=4;const hitsBox=p=>{const[x,y]=boxAt(1-p.side,1.35);return hyp(p.x-x,p.y-y)<5.8};
 /* When you get hit: the point holds still, the view pulls back over a dark field, and the last 3 seconds play
    back fast. The last moment, with the shot that got you, runs slow. Then the point carries on from right where it stopped, so
    you miss nothing. A tap skips it. */
@@ -1877,14 +1882,14 @@ font.then(boot);
    {name, kind:'break'|'sit', layout:the field's id, or a built-in field's name, clock:seconds, goal:'out'|'hold', you:[side,number], runs, wins,
     team:[[five players],[five players]]}   each player: {at:[x,y], out:true|false, steps:[{k:'run',to:[x,y],gun:[x,y] to shoot there while running},{k:'shoot',to:[x,y],t:seconds},{k:'wait',t:seconds}]}
    shoot and wait can leave out t to go on for good, or have until:'mate' or 'opp' in its place, to go on until one of theirs, or one of the others, is out
-   x runs 0 to 150 ft from your start box to theirs, y runs 0 to 120 ft across. */
+   x runs 0 to 150 ft from your end of the field to theirs, y runs 0 to 120 ft across. */
 // where a play's field is in the list: by its id, or for a built-in field, by its name
 const layoutAt=k=>{const i=LAYOUTS.findIndex(l=>l.key===k);return i<0?LAYOUTS.findIndex(l=>l.name===k):i};
 let play=null,watch=false,wasSize=5,mine=[],PE={sel:[0,0],tool:'run',view:'list',drag:null,saved:true};
 try{mine=JSON.parse(localStorage.getItem('dodgy:fps:plays')||'[]');for(const p of mine)if(p.kind==='break')p.team.forEach((t,s)=>t.forEach(q=>q.at=fromOldRow(s,q.at)))}catch(e){mine=[]}
 const savePlays=()=>{try{localStorage.setItem('dodgy:fps:plays',JSON.stringify(mine))}catch(e){}},copy=o=>JSON.parse(JSON.stringify(o)),r1=v=>Math.round(v*10)/10;
 // the closest place to hide near a spot, on the side away from the other team
-function hideNear(side,x,y,max=99,used){let best=null,bd=max;const m={x:side?4:146,y:60};for(const b of B){if(b.type==='start'||hyp(b.x-x,b.y-y)>max+b.r+3)continue;for(const e of[-1,1]){const c=coverPos(b,m,e);if(!c)continue;const d=pip(b.p,x,y)?hyp(c.x-x,c.y-y)*.2:hyp(c.x-x,c.y-y);if(d<bd&&!(used&&used.some(u=>u[2]===b||hyp(u[0]-c.x,u[1]-c.y)<5))){bd=d;best=c}}}return best}
+function hideNear(side,x,y,max=99,used){let best=null,bd=max;const[mx,my]=boxAt(1-side),m={x:mx,y:my};for(const b of B){if(b.type==='start'||hyp(b.x-x,b.y-y)>max+b.r+3)continue;for(const e of[-1,1]){const c=coverPos(b,m,e);if(!c)continue;const d=pip(b.p,x,y)?hyp(c.x-x,c.y-y)*.2:hyp(c.x-x,c.y-y);if(d<bd&&!(used&&used.some(u=>u[2]===b||hyp(u[0]-c.x,u[1]-c.y)<5))){bd=d;best=c}}}return best}
 /* Ready-made plays, worked out for whichever layout is showing. Spots are [feet from your own box, feet across]. */
 const go=(d,y)=>({r:[d,y]}),lane=(d,y,t,until)=>({l:[d,y],t,until}),SAFE=[[go(24,96)],[lane(108,86,2),go(16,60)],[go(22,40)],[lane(108,34,2),go(24,70)],[go(24,20)]];
 const READY=[
@@ -1898,8 +1903,8 @@ const READY=[
  ['sit','15 seconds to hit their box',[[96,20],[60,96]],[[36,94],[26,60]],15,'out'],
  ['break','Hold, and fill when one’s out',[[go(50,98),lane(110,96)],[go(24,96),lane(112,84,0,'mate'),go(44,98)],[lane(110,32,2),go(20,62)],[go(24,20),lane(112,30,0,'opp'),go(48,18)],[lane(108,88,2),go(16,78)]],SAFE]];
 function fromReady(q){const[kind,name,a,b,clock,goal]=q,out={name,kind,layout:layoutKey,clock:clock||180,goal:goal||'out',you:[0,0],runs:0,wins:0,team:[]};
- for(const s of[0,1]){const L=s?b:a,used=[],X=d=>s?150-d:d;out.team.push([0,1,2,3,4].map(j=>{const w=L[j];if(kind==='break'){return{at:spotAt(s,j),out:false,steps:(w||[]).map(z=>{if(z.l)return{k:'shoot',to:[X(z.l[0]),z.l[1]],...(z.t?{t:z.t}:z.until?{until:z.until}:{})};const c=hideNear(s,X(z.r[0]),z.r[1],60,used)||{x:X(z.r[0]),y:z.r[1]};used.push([c.x,c.y,c.b]);return{k:'run',to:[r1(c.x),r1(c.y)]}})}}
-  if(!w)return{at:[X(8+j*3),s?116:4],out:true,steps:[]};const c=hideNear(s,X(w[0]),w[1],60,used)||{x:X(w[0]),y:w[1]};used.push([c.x,c.y,c.b]);return{at:[r1(c.x),r1(c.y)],out:false,steps:[]}}));
+ for(const s of[0,1]){const L=s?b:a,used=[],X=d=>s?150-d:d,here=([d,y])=>fit(X(d),y);out.team.push([0,1,2,3,4].map(j=>{const w=L[j];if(kind==='break'){return{at:spotAt(s,j),out:false,steps:(w||[]).map(z=>{if(z.l)return{k:'shoot',to:here(z.l),...(z.t?{t:z.t}:z.until?{until:z.until}:{})};const[x,y]=here(z.r),c=hideNear(s,x,y,60,used)||{x,y};used.push([c.x,c.y,c.b]);return{k:'run',to:[r1(c.x),r1(c.y)]}})}}
+  if(!w)return{at:[X(8+j*3),s?116:4],out:true,steps:[]};const[x,y]=here(w),c=hideNear(s,x,y,60,used)||{x,y};used.push([c.x,c.y,c.b]);return{at:[r1(c.x),r1(c.y)],out:false,steps:[]}}));
   // line up in the box by where each player is headed, so nobody crosses, then move any lane that a bunker blocks
   if(kind==='break'){const T=out.team[s],to=q=>where(q)[1];T.slice().sort((a,b)=>to(a)-to(b)).forEach((q,r)=>q.at=spotAt(s,r));for(const q of T)q.steps.forEach((z,i)=>{if(z.k!=='shoot'||!blockedAt(q,i))return;const[x,y]=z.to;for(let d=2;d<34;d+=2)for(const[a,b]of[[0,d],[0,-d],[d/2,d],[-d/2,-d],[d/2,-d],[-d/2,d]]){z.to=[clamp(x+a,8,142),clamp(y+b,4,116)];if(!blockedAt(q,i))return}z.to=[x,y]})}}
  return out}
@@ -2061,7 +2066,7 @@ function planDraw(){if($('plan').hidden)return;const w=pcv.clientWidth,h=pcv.cli
   const ft=you?opt.tall:tallOf(q);if(placed()&&!q.out&&(ft!==72||q.does&&!you)){const n=[ft!==72&&feet(ft),!you&&q.does&&DOES.find(z=>z[0]===q.does)[1].split(' ')[0]].filter(Boolean).join(' ');c.font=`700 11px ${FF}`;const w=c.measureText(n).width+10,b=y+R+19>pcv.clientHeight?y-R-20:y+R+4;c.fillStyle=INK;c.beginPath();c.roundRect(x-w/2,b,w,16,4);c.fill();c.fillStyle='#fff';c.fillText(n,x,b+12)}c.globalAlpha=1}}
 const tokenR=()=>clamp(PM.s*4.2,10,16);
 // players in a start box stand closer together than a thumb is wide, so spread them out
-function token(s,j){const q=play.team[s][j],[x,y]=q.at,near=play.team[s].filter(o=>hyp(o.at[0]-(s?146:4),o.at[1]-60)<10).length>2&&hyp(x-(s?146:4),y-60)<10;return p2(x+(near?(s?-1:1)*2:0),near?60+(y-60)*Math.max(1,(tokenR()*2+5)/PM.s/2.27):y)}
+function token(s,j){const q=play.team[s][j],[x,y]=q.at,from=([x,y])=>atBox({x,y},s),near=play.team[s].filter(o=>from(o.at)<10).length>2&&from(q.at)<10,mid=boxAt(s)[1];return p2(x+(near?(s?-1:1)*2:0),near?mid+(y-mid)*Math.max(1,(tokenR()*2+5)/PM.s/2.27):y)}
 const at=e=>{const r=pcv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 pcv.addEventListener('pointerdown',e=>{e.preventDefault();if(!play)return;const[X,Y]=at(e);let b=null,bd=24;
  // the ends of the picked player's lines first, then any player

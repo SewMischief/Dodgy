@@ -105,7 +105,7 @@ interface Props {
   /** Logos on the bunkers: who wears which, the bunker being picked for, and the menu's tile. */
   logos?: { kit: Kit; worn: Record<string, string>; pics: LogoPic[]; picked: string | null; open: () => void };
   /** The round Undo buttons, and Build, Walk, Plan, and Play. */
-  fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay?: () => void };
+  fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
   /** Opened from a slide (Slide-A): start exactly where the slide was taken, then walk freely. */

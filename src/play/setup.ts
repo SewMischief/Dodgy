@@ -1,5 +1,6 @@
 // What the app hands the game when it opens (PlayGame.tsx to main.ts), always as a copy.
 import type { Kit, LogoPic } from '../lib/logos';
+import type { StartBoxes } from '../lib/startBoxes';
 import type { BunkerType, PlacedBunker } from '../lib/types';
 import type { LaneShot, LaneStart } from '../lanes/lanes';
 import type { Taught } from './lessons';
@@ -8,6 +9,8 @@ export interface PlayField {
   id: string;
   name: string;
   bunkers: PlacedBunker[];
+  /** Where its start boxes are, when that isn't the ends of the field. */
+  startBoxes?: StartBoxes;
   /** Which logo each bunker wears, by bunker id, and with the Worn DBS kit. */
   logos?: Record<string, string>;
   dbsLogos?: Record<string, string>;

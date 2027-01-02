@@ -10,7 +10,6 @@ import { addSlide } from '../slides/store';
 import type { LaneShot, LaneStart } from '../lanes/lanes';
 import { listFields } from '../sandbox/store';
 import type { Taught } from './lessons';
-import { playable } from '../lib/startBoxes';
 import { COLORS, IN_APP, type AfterTeach, type FromGame, type GoTo, type OpenBreakouts, type OurRun, type PlayField, type PlaySetup, type ToGame } from './setup';
 
 // The breakouts page is Dodgy's: Field Day has no breakouts.
@@ -36,7 +35,7 @@ async function toField(l: Layout, pics: LogoPic[], used: Set<string>): Promise<P
   // Play has its own switch between the kits, so it gets both.
   const [logos, dbs] = (['normal', 'dbs'] as const).map((kit) => wornLogos(l.bunkers, picks, has, kit));
   for (const id of [...Object.values(logos), ...Object.values(dbs)]) used.add(id);
-  return { id: l.id, name: l.name, bunkers: l.bunkers, logos, dbsLogos: dbs, kit: picks.kit };
+  return { id: l.id, name: l.name, bunkers: l.bunkers, startBoxes: l.startBoxes, logos, dbsLogos: dbs, kit: picks.kit };
 }
 
 /** Your other fields, to pick from the game's menu. Read only. */
@@ -44,7 +43,7 @@ async function otherFields(id: string): Promise<Layout[]> {
   try {
     const { free, inEvents } = await listFields();
     const all = await Promise.all([...free, ...inEvents].filter((f) => f.id !== id).map((f) => loadLayout(f.id)));
-    return all.filter((l) => !!l).filter(playable);
+    return all.filter((l) => !!l);
   } catch {
     return [];
   }

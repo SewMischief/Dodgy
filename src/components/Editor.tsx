@@ -63,7 +63,7 @@ const NoteFiles = import.meta.env.MODE === 'field' ? null : lazy(() => import('.
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
 const ourBreakouts = import.meta.env.MODE === 'field' ? null : (id: string) => import('../track/ours').then((t) => t.loadOurs(id));
 // Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
-import { outOf, playable } from '../lib/startBoxes';
+import { outOf } from '../lib/startBoxes';
 import PlayGame, { type ShootLane } from '../play/PlayGame';
 import { shotMark, startOn, type LaneShot, type LaneStart } from '../lanes/lanes';
 import { loadOpps } from '../lib/oppStore';
@@ -308,10 +308,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // The newest layout, so changes made in quick succession never work on stale data.
   const layoutRef = useRef<Layout | null>(null);
   layoutRef.current = layout;
-  // A Play button opened a layout Play can't open yet: just the field, then.
-  useEffect(() => {
-    if (game && !shooting && layout && !playable(layout)) setGame(false);
-  }, [game, shooting, layout]);
   const put = (to: Layout) => {
     const l = timed(layoutRef.current, to);
     layoutRef.current = l;
@@ -695,7 +691,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setBack(here3d.current?.());
     setGame(true);
   };
-  const askPlay = layout && !playable(layout) ? undefined : () => openGame();
+  const askPlay = () => openGame();
   /** Play's shooting, as one player. Only your own plan can keep a shot: it goes in as an ordinary lane, picked, with one Undo. */
   const canDraw = !review && !sandbox.copyFirst;
   const keepShot = (s: LaneShot) => {
@@ -1462,7 +1458,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {game && (shooting || playable(layout)) && <PlayGame layout={layout} library={library} settings={settings} onClose={leaveGame} lane={shooting} />}
+      {game && <PlayGame layout={layout} library={library} settings={settings} onClose={leaveGame} lane={shooting} />}
       {(view3d || fieldMake) && !game && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D
