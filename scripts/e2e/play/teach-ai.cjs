@@ -1,5 +1,5 @@
 // The layout's breakouts: both teams run them in turns, in the drawn order, shoot the drawn lanes, and do their own thing without any. You can pick ours, and your position in it.
-// The first one is on Pro, who runs it as drawn: Rec often drops the gun on the run (bot-levels.cjs).
+// The first one is on D3: Rec often drops the gun on the run (bot-levels.cjs).
 const {teach:teachAll}=require('../../../src/play/lessons.ts');
 const teach=(l,on=()=>true)=>teachAll(l.map(b=>({b,name:b.name,on:on(b)})));
 const S=(beat,x,y,shots,path)=>({beat,x,y,...(shots&&{shots}),...(path&&{path})}),still=(tx,ty,fan)=>({a:1,b:1,tx,ty,still:true,...(fan&&{fan})}),on=(a,b,tx,ty)=>({a,b,tx,ty});
@@ -12,7 +12,7 @@ const B4=['a','b','c','d'].map((id,k)=>mk5(id,[0,1,2,3,4].map(i=>i===k?[]:i===1?
 const TWO=mk5('two',[[S(1,22,20)],[S(1,22,23)],[S(1,8,60)],[],[S(1,21,99)]],{own:true});
 const F=s=>`(async()=>{const TWO=${JSON.stringify(teach([TWO]))},B4=${JSON.stringify(teach(B4))},B3=${JSON.stringify(teach(B4,b=>b.id!=='d'))};const must=(v,s)=>{if(!v)throw Error(s)},A=${JSON.stringify(teach([A]))};loadLayout(0);${s}})()`;
 module.exports=[
-['_both teams run it',F(`const play1=N=>{const c={led:[0,0],made:[0,0],bump:[0,0],onRun:0,runners:0,peeks:0,at:0,shots:0,inside:0,secs:0,ms:0,ticks:0};for(let n=0;n<N;n++){opt.size=5;opt.mode='match';opt.div=4;startMatch();const L=P.filter(p=>p.ai&&p.todo&&(p.todo.length||p.ai.state==='lesson'));for(const s of[0,1])if(L.some(p=>p.side===s))c.led[s]++;
+['_both teams run it',F(`const play1=N=>{const c={led:[0,0],made:[0,0],bump:[0,0],onRun:0,runners:0,peeks:0,at:0,shots:0,inside:0,secs:0,ms:0,ticks:0};for(let n=0;n<N;n++){opt.size=5;opt.mode='match';opt.div=2;startMatch();const L=P.filter(p=>p.ai&&p.todo&&(p.todo.length||p.ai.state==='lesson'));for(const s of[0,1])if(L.some(p=>p.side===s))c.led[s]++;
   const X=p=>p.side?150-p.x:p.x,five=L.filter(p=>p.todo.some(d=>d.beat===2)),one=L.filter(p=>p.todo[0]&&p.todo[0].shots&&p.todo[0].shots[0]&&p.todo[0].shots[0].a<.2&&p.todo[0].shots[0].a>0);c.runners+=one.length;const shot=new Set(),got=new Set();let i=0;const t0=performance.now();
   while(phase!=='over'&&phase!=='done'&&i++<3600){const was=new Map(P.filter(p=>p.ai).map(p=>[p,[p.ai.peek,p.hop]]));tick(1/60);c.ticks++;if(phase!=='live')continue;
    for(const p of one)if(p.ai&&p.ai.state==='lesson'&&p.ai.path&&p.hop<was.get(p)?.[1])shot.add(p);
