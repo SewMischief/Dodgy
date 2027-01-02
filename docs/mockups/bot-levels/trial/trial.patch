@@ -1,0 +1,130 @@
+diff --git a/src/play/game.js b/src/play/game.js
+index 9b383be..df3a331 100644
+--- a/src/play/game.js
++++ b/src/play/game.js
+@@ -280,7 +280,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
+  let s0=sp,lead=0;if(p.lead){const l=p.lead;l.t-=dt;c={...c,prone:false,dive:false,slide:null};if(l.t<=0){p.lead=null;s0=l.sp;lead=l.f;c.go=l.a;if(l.k==='dive')c.dive=true;else c.slide=l.a}}
+  else if(!p.ai&&!p.prone&&sp<STEP.under&&(c.dive||c.slide!=null)&&!busyNow(p)){const f=1-sp/STEP.under,dive=c.slide==null,a=dive?c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a:c.slide;p.lead={k:dive?'dive':'slide',a,f,sp,t:STEP.t*f,T:STEP.t*f,d:0,v:(dive?diveV(sp):14)*lowGo(p)};p.cut=p.rise=0;p.box=p.auto=false;c={...c,dive:false,slide:null}}
+  const busy=busyNow(p),down=()=>{p.t0=topOf(p);p.e0=p.ez;p.cut=p.rise=0};if(c.prone&&!p.prone&&!busy){p.prone=p.low=true;p.auto=p.stay=false;p.st=p.rest=2;p.pop=-1;p.pst=null;if(p.ai&&sp>CRAWL){p.glide=sp;p.gd=sp*sp/2/DIVE.skid;p.dvx=p.vx/sp;p.dvy=p.vy/sp}fx.push({k:'dust',x:p.x,y:p.y,t:.4});sfx('dive',p.x)}
+- else if(!p.prone&&c.slide!=null&&!busy){down();p.can=false;p.v0=s0;p.dv=c.span?clamp((c.span-SLIDE.more)/SLIDE.t0,14,28):slideV(s0)*lowGo(p);p.slide=p.sT=2*(p.dv*SLIDE.t0+SLIDE.more*(1-lead))/p.dv;p.dvx=Math.cos(c.slide);p.dvy=Math.sin(c.slide);p.low=true;p.slid=1;p.auto=false;p.st=p.rest=1;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
++ else if(!p.prone&&c.slide!=null&&!busy){down();p.can=false;p.v0=s0;p.dv=c.span?clamp((c.span-SLIDE.more)/SLIDE.t0,8,28):slideV(s0)*lowGo(p);p.slide=p.sT=2*(p.dv*SLIDE.t0+SLIDE.more*(1-lead))/p.dv;p.dvx=Math.cos(c.slide);p.dvy=Math.sin(c.slide);p.low=true;p.slid=1;p.auto=false;p.st=p.rest=1;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
+  else if(!p.prone&&c.dive&&!busy){down();const a=c.go!=null?c.go:mag>.15?Math.atan2(c.my,c.mx):p.a;p.dv=p.ai&&!c.flat?clamp(sp+DIVE.push,24,32):diveV(s0)*lowGo(p);{const o=p.ai?null:overBeam(p,a,p.dv);p.over=o;p.dive=p.air=o?o.air:DIVE.air+STEP.air*lead;p.arc=o?o.arc:STEP.hop*lead}p.dvx=Math.cos(a);p.dvy=Math.sin(a);p.low=true;p.auto=false;p.st=2;p.prone=!p.ai||!!c.flat;p.rest=p.prone?2:1;p.glide=p.dv;p.gd=p.dv*p.dv/2/(DIVE.skid*Math.min(1,(p.dv/24)**2));p.pst=null;p.held=c.mx||c.my;fx.push({k:'dust',x:p.x,y:p.y,t:.5});sfx('dive',p.x)}
+  if(p.lead){const l=p.lead,v=lerp(l.sp,l.v,1-l.t/l.T);p.vx=Math.cos(l.a)*v;p.vy=Math.sin(l.a)*v;l.d+=v*dt;p.st=p.rest=p.low?1:0;p.step+=v*dt}
+  else if(p.dive>0||p.glide>0){const on=p.ai&&p.prone&&mag>.1?CRAWL:0;if(p.dive>0){p.dive-=dt;if(p.dive<=0&&!p.ai)sfx('step')}else p.glide=Math.max(on,p.glide-p.gd*dt);p.vx=p.dvx*p.glide;p.vy=p.dvy*p.glide;if(p.glide<=on){p.dive=p.glide=0;p.auto=!p.prone}}
+@@ -300,8 +300,9 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
+  runHand(p,c.lean,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.stats.run+=hyp(p.vx,p.vy)*dt;p.step+=hyp(p.vx,p.vy)*dt;
+  for(let n=0;n<2;n++)for(const b of B){if(hyp(p.x-b.x,p.y-b.y)>b.r+RAD+.2||p.over&&p.dive>0&&b.type==='snake')continue;const q=near(b.p,p.x,p.y),i=pip(b.p,p.x,p.y);if(i||q[0]<RAD+.05){let dx=p.x-q[1],dy=p.y-q[2];const l=hyp(dx,dy)||1,s=i?-1:1;p.x=q[1]+s*dx/l*(RAD+.06);p.y=q[2]+s*dy/l*(RAD+.06)}}
+  p.x=clamp(p.x,1,149);p.y=clamp(p.y,1,119);
+- if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
+- else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=clamp(d,-9*dt,9*dt)}
++ if(c.aim!=null){if(p.ai)p.hang=.4;const d=adiff(c.aim,p.a);p.a+=p.ai?ease2(p,d,dt,sp>4):clamp(d*14,-11,11)*dt}
++ else if(p.ai&&sp>4&&(p.hang=(p.hang??0)-dt)>0){}
++ else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=p.ai?ease2(p,d,dt,true):clamp(d,-9*dt,9*dt)}
+  const calm=hyp(p.vx,p.vy)<10&&p.dive<=0,side=!p.ai&&c.lean&&calm,pop=!p.ai&&c.pop!=null&&calm;if(!side)p.dir=0;if(!pop)p.popZ=null;sink(p,dt);p.liftTo=pop?popTo(p,c.pop):0;p.lift+=(p.liftTo-p.lift)*(1-Math.exp(-dt*15));if(Math.abs(p.lift-p.liftTo)<.002)p.lift=p.liftTo;
+  if(pop){p.tx=p.ty=0;p.pst=null;p.pop=p.prone&&c.pop>=CLEAR?1:-1}else if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire,c.edge,c.fire);else if(p.ai)snapLean(p,c,out&&(p.rl<=0||c.peek),mag,dt);else if(out&&(p.rl<=0||c.peek))setPeek(p,p.a);else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
+  if(!p.ai){const k=low01(p),z=tallAt(p,CE,p.st,p.liftTo)-LAID*laid(p);if(k<1)p.ez=p.e0+(z-p.e0)*k+hop(p);else p.ez+=(z-p.ez)*(1-Math.exp(-dt*15))}const lk=1-Math.exp(-dt*13);let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
+@@ -312,6 +313,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
+  const M=p.m;if(p.rl>0){p.rl-=dt;if(p.rl<=0){p.pods-=M.inf?0:1;p.hop=Math.min(M.hop,p.hop+M.pod)}}
+  else if((c.reload||(p.hop<=0&&c.fire))&&p.pods>0&&p.hop<M.hop-10){p.rl=1.7;sfx('pod',p.x)}
+  if(c.fire&&!c.dry&&p.cd<=0&&p.sw<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&!(c.tip&&p.pop>=0&&p.pop<p.st)&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(p.ai.on1||(T*.9+p.i*.37)%1<((p.ai.runOf||p.ai.lane)&&p.ai.runRate||p.ai.rate||1)):Math.abs(p.ez-tallAt(p,CE,p.st,p.liftTo)+LAID*laid(p))<.35))shoot(p,c)}
++function ease2(p,d,dt,go){if(!go){p.av=0;return clamp(d,-16*dt,16*dt)}const want=clamp(d*9,-7,7);p.av=(p.av||0)+clamp(want-(p.av||0),-60*dt,60*dt);return Math.abs(p.av*dt)>Math.abs(d)&&p.av*d>0?d:p.av*dt}
+ function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;if(!p.ai)pad.due.shift();
+  // opponents and teammates allow for drop, and for some of their own running
+  if(p.ai){const d=p.aimD,a=p.a-(p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a))/V0*(p.ai.runOf?1:.4);launch(p,a,Math.atan2(p.aimZ-gunZ(p)+drop(d),d),gunZ(p))}
+@@ -433,29 +435,51 @@ function rest(p){const A=p.ai,n=A.node&&hyp(p.x-A.node.x,p.y-A.node.y)<8?A.node:
+    A slide starts early enough to end where the run does. A dive close to the end does too. */
+ function leftAt(p,L,q,most){let a=[p.x,p.y],left=wayLeft(p,L),best=0,m=1e9;for(const w of L){const u=w[0]-a[0],v=w[1]-a[1],n=hyp(u,v)||1,t=clamp(((q[0]-a[0])*u+(q[1]-a[1])*v)/n,0,n),e=hyp(a[0]+u*t/n-q[0],a[1]+v*t/n-q[1]);if(e<m-.01){m=e;best=left-t}left-=n;a=w}return Math.min(best,most)}
+ function aheadOn(p,L,s){let a=[p.x,p.y];for(const w of L){const n=hyp(w[0]-a[0],w[1]-a[1]);if(n>=s)return[a[0]+(w[0]-a[0])*s/n,a[1]+(w[1]-a[1])*s/n];s-=n;a=w}return a}
++const steer=(p,L)=>{if(L.length<2||p.prone)return L[0];const n=clamp(hyp(p.vx,p.vy)*.3,2,7),q=aheadOn(p,L,n);return clearTo(p,...q)?q:L[0]},passed=(p,L)=>L.length>1&&(p.x-L[0][0])*(L[1][0]-L[0][0])+(p.y-L[0][1])*(L[1][1]-L[0][1])>0&&hyp(p.x-L[0][0],p.y-L[0][1])<7&&clearTo(p,...L[1]);
++/* late: seconds after the buzzer. wait: how much of their own delay they stand for. sway: feet off the line. gun: what shooting on the run does to them. dive, crawl, slide: how those go wrong */
++globalThis.SLIPS=[
++ {late:.9,wait:1.5,sway:2.2,gun:'none',dive:'halt',slide:'stand'},
++ {late:.45,wait:2.5,sway:1.6,gun:'slow',dive:'duck',slide:'past'},
++ {late:.15,wait:.9,sway:.8,dive:'early',pop:1.1,slide:'short',short:4,step:6},
++ {late:.07,wait:1,sway:.3,dive:'early',pop:.8,slide:'short',short:3.5,low:true,step:5,home:1,rest:1.6},
++ {late:0,wait:1,sway:0,dive:'early',pop:.5,slide:'short',short:3,low:true,step:3,home:1,rest:1.2}];
++const slip=(p,t)=>(globalThis.tsEv=globalThis.tsEv||[]).push([p.k,t]);/* each time they stop in the snake is a coin toss, unless the script says *//* Two ways to run it, a coin toss each time. 'stop' is D3's: off early, in early, up to shoot on the way, and a short slide. 'through' is Semi-pro's: as drawn, in a step late, and straight through */
++globalThis.pickWay=(S,way)=>{if(!S.step)return S;S.way=way??(Math.random()<.5?'stop':'through');if(S.way==='through'){S.wait=S.wait*1.5;S.dive='late';S.slide='ok'}return S};
++/* every place an opp could shoot from: each side of each bunker on their half, standing, or leaned out 2.5 ft either way */
++globalThis.threats=side=>{const S=[];B.forEach((b,i)=>{if(b.type==='start'||(side?b.x>75:b.x<75))return;for(const e of[-1,1]){const c=coverPos(b,{x:side?90:60,y:60},e);if(!c)continue;const a=Math.atan2(60-c.y,(side?90:60)-c.x);for(const l of[-2.5,0,2.5]){const x=c.x-Math.sin(a)*l,y=c.y+Math.cos(a)*l;if(!B.some(q=>pip(q.p,x,y)))S.push([i,x,y])}}});return S};
++/* how many opp bunkers can hit you there, lying (2) or crouched (1) */
++globalThis.hitBy=(S,x,y,st)=>{const hit=new Set();for(const[i,a,b]of S){if(hit.has(i))continue;const D=hyp(a-x,b-y)||1,u=-(b-y)/D,v=(a-x)/D;for(const k of[-.9,0,.9])for(const z of st===2?[.5,1.1]:[1,2.2,3.3])if(!hit.has(i)&&sees(a,b,4.8,x+u*k,y+v*k,z))hit.add(i)}return hit};
++/* the safest spot to crouch within a short step of n: fewest opp bunkers, and on a tie the one farther from the middle of the field */
++globalThis.homeFor=(side,n,far=8)=>{const S=threats(side),m=hitBy(S,n.x,n.y,1).size;let best=null,bs=m*1;for(let y=n.y-far;y<=n.y+far;y+=1)for(let x=n.x-far;x<=n.x+far;x+=1){const d=hyp(x-n.x,y-n.y);if(d>far||x<2||x>148||y<2||y>118||grid[cell(x,y)])continue;const hit=hitBy(S,x,y,1).size,h=hit+d*.1-.25*(Math.abs(y-60)-Math.abs(n.y-60));if(h<bs-.01&&wayLeft({x:n.x,y:n.y},findPath(n.x,n.y,x,y))<far*1.5){bs=h;best={x,y,hit,was:m}}}
++ if(!best)return null;const b=B.filter(b=>b.type!=='start').sort((a,c)=>near(a.p,best.x,best.y)[0]-near(c.p,best.x,best.y)[0])[0];return{...best,b,e:1}};
+ const FIRST=12, // after a stop with its own time, they keep shooting for this many feet
+  getUp=p=>{p.ai.flat=p.prone=false;p.auto=true};
+ function moves(p,c,d,left){const A=p.ai,m=d.moves[0],sp=hyp(p.vx,p.vy),to=q=>Math.atan2(q[1]-p.y,q[0]-p.x);if(!m)return;
+- if(m.k==='slide'){const e=A.path[A.path.length-1],D=hyp(e[0]-p.x,e[1]-p.y);if(p.prone||D>slideV(sp)*SLIDE.t0+SLIDE.more||left>D+3)return;if(D<7||!clearTo(p,...e)){if(D<7)d.moves=[];return}c.slide=to(e);c.span=D;d.slid=true}
++ if(m.say&&left<=m.left+1){slip(p,m.say);m.say=null}if(m.k==='pop'||m.k==='duck'||m.k==='halt'||m.k==='past'||m.k==='stand'){if(left>m.left)return;d.moves.shift();d.went=true;if(m.k==='duck'){p.low=true;p.auto=false;slip(p,'No dive, just ducks')}else if(m.k==='pop'){d.pop=A.slip.pop;p.prone=false;p.low=true;p.auto=false;A.flat=false;slip(p,'Up to shoot, '+A.slip.pop.toFixed(1)+' s')}else if(m.k==='halt'){d.halt=1.1;slip(p,'Stops at the first beam')}else if(m.k==='past'){const z=A.path[A.path.length-1],a=to(z);A.path.splice(-1,1,[z[0]+Math.cos(a)*4.5,z[1]+Math.sin(a)*4.5],z);d.near+=12;slip(p,'Runs past it')}else{d.stand=1.3;slip(p,'Stands in the open')}return}
++ if(m.k==='slide'){const e=A.path[A.path.length-1],D=hyp(e[0]-p.x,e[1]-p.y);if(p.prone||D>slideV(sp)*SLIDE.t0+SLIDE.more||left>D+3)return;if(D<7||!clearTo(p,...e)){if(D<7)d.moves=[];return}c.slide=to(e);c.span=D-(m.short||0);d.slid=!m.short;if(m.short){slip(p,'Slides short, then steps in');d.keepLow=!!A.slip.low}}
+  else if(m.k==='dive'){const v=diveV(sp),D=v*DIVE.air+DIVE.skid*Math.min(1,(v/24)**2),z=A.path[A.path.length-1],far=q=>hyp(q[0]-p.x,q[1]-p.y),last=left<=D+3&&far(z)<=D,e=last?z:aheadOn(p,A.path,D);
+   // it flies straight, so where the line hooks around before they'd land, they only drop to a crawl
+   const k=last?1:1-DIVE.skid/D,ok=far(e)>D-2&&clearTo(p,p.x+(e[0]-p.x)*k,p.y+(e[1]-p.y)*k);if(left>Math.max(m.left,6)&&!(last&&ok))return;if(!p.prone){if(ok){c.dive=c.flat=true;c.go=to(e)}else c.prone=true;A.flat=true}}
+  else{if(left>m.left)return;if(m.k==='run'){if(A.flat)getUp(p)}else if(!p.prone)c.prone=A.flat=true}
+  d.moves.shift();d.went=true}
+ function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return follow(p,dt,c)};if(!d||!d.on&&!canGo(p)){rest(p);return null}
+- if(!d.on){d.on=true;A.stuck=0;A.stateT=0;if(A.flat)getUp(p);else p.low=false;d.left=d.t;A.gun=null;if(d.k==='run'){A.path=wayAlong(p,d.path,d.n);d.near=d.far=wayLeft(p,A.path)||1;let most=d.far;const long=wayLeft(p,d.path);d.moves=(A.moves&&d.marks||[]).map(m=>({k:m.k,left:m.k==='slide'?0:most=leftAt(p,A.path,aheadOn(p,d.path,m.at*long),most)}))}
+-  else{const own=d.t!==STAND_FOR;A.path=null;if(p.todo.length<2){if(A.node)return on();if(!own)d.left=rnd(3,1.8)}else if(own&&A.moves)p.todo[1].first=d}}
++ if(!d.on&&A.slip&&A.late>0){A.late-=dt;if(A.slip.late>.3&&!A.saidLate){A.saidLate=true;slip(p,'Late off the break')}return null}
++ if(!d.on){d.on=true;A.stuck=0;A.stateT=0;if(A.flat)getUp(p);else p.low=false;d.left=d.t;A.gun=null;if(d.k==='run'){const S=A.slip,sw=S?S.sway:0,N=d.path.length;if(sw)d.path=d.path.map((q,i)=>{const a=d.path[Math.max(0,i-1)],b=d.path[Math.min(N-1,i+1)],u=b[0]-a[0],v=b[1]-a[1],l=hyp(u,v)||1,k=i<N-1?Math.sin(i/N*Math.PI)*Math.sin(i/N*9+p.i)*sw:0;return[q[0]-v/l*k,q[1]+u/l*k]});if(A.slip&&A.slip.home&&!A.home&&d.n){const H=globalThis.homes1??={},K=[layoutKey,p.side,d.n.x.toFixed(1),d.n.y.toFixed(1)].join();H[K]??=homeFor(p.side,d.n)||0;const h=H[K]&&{...H[K]};if(h){A.work={x:d.n.x,y:d.n.y};A.home=h;d.n=h;d.path=d.path.slice(0,-1).concat([[h.x,h.y]])}}A.path=wayAlong(p,d.path,d.n);d.near=d.far=wayLeft(p,A.path)||1;let most=d.far;const long=wayLeft(p,d.path);d.moves=((A.moves||S)&&d.marks||[]).map(m=>({k:m.k,left:m.k==='slide'?0:most=leftAt(p,A.path,aheadOn(p,d.path,m.at*long),most)}));if(S)d.moves=d.moves.flatMap(m=>m.k==='dive'?S.dive==='early'?[{k:'dive',left:m.left+9,say:'Dives in early'},...(S.pop?[{k:'pop',left:m.left-20}]:[])]:S.dive==='late'?[{k:'dive',left:m.left-S.step,say:'Dives in late'}]:S.dive==='duck'?[{k:'duck',left:m.left-6}]:S.dive==='halt'?[{k:'halt',left:m.left-8}]:[m]:m.k==='slide'?S.slide==='short'?[{...m,short:S.short}]:S.slide==='past'||S.slide==='stand'?[{k:S.slide,left:S.slide==='past'?7:1.5}]:[m]:[m])}
++  else{const own=d.t!==STAND_FOR;if(own&&A.slip){d.left*=A.slip.wait;if(A.slip.wait>1.2&&!A.slip.way)d.told=d.t;if(A.slip.wait<.9)d.early=true}A.path=null;if(p.todo.length<2){if(A.node)return on();if(!own)d.left=rnd(3,1.8)}else if(own&&A.moves)p.todo[1].first=d}}
+  let s=d;
++ if(d.k==='run'&&(d.pop>0||d.halt>0||d.stand>0)){const q=d.shots[0]||p.ai.lastShot;if(d.pop>0){if((d.pop-=dt)<=0)c.prone=A.flat=true}else if(d.halt>0){if((d.halt-=dt)<=0){p.todo=[];rest(p)}return null}else{if((d.stand-=dt)<=0){A.node=d.n;p.todo.shift();rest(p)}return null}
++  if(!q)return null;if(!A.gun||A.gun.s!==q)A.gun={...inFan(p,q),s:q};return A.gun}
++ if(d.k==='shoot'){A.lastShot=d;if(d.early&&d.left-dt<=0&&!d.said){d.said=true;slip(p,'Leaves early')}if(d.told&&d.t*A.slip.wait-d.left>d.told&&!d.said){d.said=true;slip(p,'Shoots too long')}}
+  if(d.k==='run'){const L=A.path,busy=busyNow(p),[x,y]=[p.x,p.y],to=w=>hyp(w[0]-x,w[1]-y);
+   // straight on to the next spot, in the same moment: a tick without a push is a tick of braking, and it took them off a sprint at every bend. Out of a dive they can be past one.
+   // Someone crawling can't slide off a bunker like a runner, so a spot that's the way around one stays until the way on from it is clear, and if they're stopped anyway, they find a new way
+-  while(L.length&&(to(L[0])<(L.length>1?1.7:.7)||L.length>1&&d.went&&(x-L[0][0])*(L[1][0]-L[0][0])+(y-L[0][1])*(L[1][1]-L[0][1])>0)&&(L.length<2||!(d.went||p.prone)||to(L[0])<.4||clearTo(p,...L[1])))L.shift();
++  while(L.length&&(to(L[0])<(L.length>1?1.7:.7)||L.length>1&&d.went&&(x-L[0][0])*(L[1][0]-L[0][0])+(y-L[0][1])*(L[1][1]-L[0][1])>0||!p.prone&&passed(p,L))&&(L.length<2||!(d.went||p.prone)||to(L[0])<.4||clearTo(p,...L[1])))L.shift();
+   if(d.went&&!busy&&L[0]&&A.stuck>.3&&!d.anew){d.anew=true;L.splice(0,1,...findPath(x,y,...L[0])||[L[0]])}else if(!A.stuck)d.anew=false;
+  
+   const left=wayLeft(p,L);if(left<d.near-.3||busy){d.near=left;A.stuck=0}else A.stuck+=dt; // no closer for a while: that's as far as they get
+   const w=L[0];if(!busy&&(!w||A.stuck>1.2)){A.node=d.n;if(A.back){if(!w)p.burnt=0;A.back=false}const g=on();if(d.slid&&A.state==='cover')A.hide=.05;return g}
+-  if(w){const k=to(w),v=L.length<2&&p.todo.length<2&&!p.prone?clamp(k/5,.16,1):1;c.mx=(w[0]-x)/k*v;c.my=(w[1]-y)/k*v;if(!busy)moves(p,c,d,left)}
+-  const f=1-left/d.far;s=d.shots.find(q=>f>=q.a&&f<=Math.max(q.b,q.a+.15))||d.first&&d.far-left<FIRST&&d.first;if(p.slide>0||p.dive>0||p.prone&&s&&!sees(x,y,tallAt(p,MZ),...s.to,3.4))s=null}
++  if(w){const g=steer(p,L),k=to(g),v=L.length<2&&p.todo.length<2&&!p.prone?clamp(k/5,.16,1):1;c.mx=(g[0]-x)/k*v;c.my=(g[1]-y)/k*v;if(d.keepLow&&!busy){p.low=true;p.auto=false}if(!busy)moves(p,c,d,left)}
++  const f=1-left/d.far;s=d.shots.find(q=>f>=q.a&&f<=Math.max(q.b,q.a+.15))||d.first&&d.far-left<FIRST&&d.first;if(A.slip&&s){if(A.slip.gun==='none'){s=null;if(!A.saidGun&&d.shots.length){A.saidGun=true;slip(p,'Gun down')}}else if(A.slip.gun==='slow'&&!p.low){c.mx*=.6;c.my*=.6;if(!A.saidGun&&d.shots.length){A.saidGun=true;slip(p,'Slows down to shoot')}}}if(p.slide>0||p.dive>0||p.prone&&s&&!sees(x,y,tallAt(p,MZ),...s.to,3.4))s=null}
+  else if((d.left-=dt)<=0)return on();
+  if(!s||p.hop<12){A.gun=null;return null}
+  if(!A.gun||A.gun.s!==s||(A.gun.t-=dt)<=0)A.gun={...inFan(p,s),s};return A.gun}
+@@ -518,6 +542,13 @@ function fill(p,A){const m=A.mem,s=p.side,L=gaps(s);for(const b of B)if(b.type!=
+  for(let i=0;i<8&&L.length;i++){const q=L[Math.random()*L.length|0];if(clear(q))return{x:q.x,y:q.y,z:3.4,t:rnd(1.4,1.2)}}return null}
+ // tucked in, the better ones turn to check a side for a moment, so getting around them takes some timing
+ function glance(A,dt){if((A.lookT=(A.lookT??1)-dt)<=0){const on=!A.turn&&Math.random()<A.look;A.turn=on?(Math.random()<.5?-1:1)*rnd(1.3,.8):0;A.lookT=on?rnd(.6,.35):rnd(2,.8)}return A.turn||0}
++/* 0 tucked in, 1 going out to shoot, 2 up and shooting, 3 going back */
++function homeStep(p,dt){const A=p.ai,h=A.home,n=hyp(p.x-A.work.x,p.y-A.work.y);h.k??=3;h.t=(h.t||0)+dt;A.hold=9;A.ex=0;A.slide=null;const go=(k,t)=>{h.k=k;h.t=0;if(t)slip(p,t)};
++ if(h.k!==2){A.peek=0;A.hide=9}
++ if(h.k===3&&(hyp(p.x-h.x,p.y-h.y)<.8||h.t>3)){go(0,h.been?'Back behind the mini wall':'Tucks in near L7');if(h.been)h.trips=(h.trips||0)+1;if(h.trips>=3){A.home=null;A.hold=0;A.hide=.3;return}h.been=true;h.wait=A.slip.rest*rnd(.7,1.5)}
++ else if(h.k===0&&h.t>h.wait)go(1,'Moves inside to shoot');
++ else if(h.k===1&&(n<.8||h.t>3)){go(2,'Up to shoot, '+A.slip.pop.toFixed(1)+' s');h.up=A.slip.pop+.35;A.peek=h.up;A.hide=0}
++ else if(h.k===2&&h.t>h.up)go(3,'Goes back')}
+ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,reload:false,duck:true};if(p.out)return c;
+  let e=focus(p);const tm=p.mem,see=!!e&&!!p.eyes[e.i];if(see){p.seenT+=dt;if(p.seenT>A.react*.6){tm[e.i]=spotOf(e);tell(p,e)}}else p.seenT=Math.max(0,p.seenT-dt*4);
+  const one=alive(0)+alive(1)<3;
+@@ -532,12 +563,12 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
+  A.pin=clamp(A.pin+(danger?dt*5:-dt*.8),0,1.6);A.sup-=dt;let target=null;
+  const H=A.post;if(H){A.hold=99;if(A.state!=='cover'){A.state='cover';A.path=null}}
+  if(A.state==='script'){target=script(p,c,dt);if(target&&target.live)e=target.e;if(target)A.lane=target;else if(A.lane)A.lane=null}
+- if(A.state==='cover'&&p.todo&&p.todo.length){A.hold=9;if(canGo(p))A.state='lesson'}
++ if(A.state==='cover'&&A.home&&!p.todo.length)homeStep(p,dt);if(A.state==='cover'&&p.todo&&p.todo.length){A.hold=9;if(canGo(p))A.state='lesson'}
+  if(A.state==='lesson'){target=follow(p,dt,c);const r=target&&!A.path&&swing(p,target,dt,DRAWNARC);if(r){e=r;target={x:px(r),y:py(r),live:true}}}
+  if(A.flat&&A.state!=='lesson')getUp(p);
+  if(A.state==='lane'){const l=A.lane,dx=l.sx-p.x,dy=l.sy-p.y,d=hyp(dx,dy);if(d>1){c.mx=dx/d*.6;c.my=dy/d*.6}target=l;const r=swing(p,l,dt,A.press?PRESS.arc:LANEARC);if(r){e=r;target={x:px(r),y:py(r),live:true}}if(A.stateT>l.t+(target.live?1.5:0)||p.hop<12){A.lane=null;A.state='think';A.stage=0;target=null}}
+  if(A.state==='think'&&planT!==tk){planT=tk;plan(p,e)}
+- if(A.state==='move'){const w=A.path[0];if(!w){if(A.back){p.burnt=0;A.back=false;A.gun=null}A.state=A.rush?'think':'cover';A.stateT=0}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<(A.path.length>1?1.7:.6)){A.path.shift()}else{const k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=dx/d*k;c.my=dy/d*k}
++ if(A.state==='move'){while(passed(p,A.path))A.path.shift();const w=A.path[0]&&steer(p,A.path);if(!w){if(A.back){p.burnt=0;A.back=false;A.gun=null}A.state=A.rush?'think':'cover';A.stateT=0}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(hyp(A.path[0][0]-p.x,A.path[0][1]-p.y)<(A.path.length>1?1.7:.6)){A.path.shift()}else{const k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=dx/d*k;c.my=dy/d*k}
+    A.stuck=hyp(p.vx,p.vy)<2?A.stuck+dt:0;if(A.stuck>.7||A.stateT>12){A.state='think';A.stuck=0}
+    if(A.path.length===1&&d<16&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>13&&Math.random()<.6)c.dive=true;else c.slide=Math.atan2(p.vy,p.vx)}
+    else if(A.back&&p.burnt>=BURNT&&p.dive<=0&&!(p.glide>0)){const n=A.node,D=hyp(n.x-p.x,n.y-p.y),far=clamp(hyp(p.vx,p.vy)+DIVE.push,24,32)*DIVE.air+DIVE.skid;if(D<far&&D>far-4&&clearTo(p,n.x,n.y)){c.dive=true;c.go=Math.atan2(n.y-p.y,n.x-p.x)}}
+@@ -579,7 +610,9 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
+   c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:!go||gun||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
+  else if(H){ // nobody to shoot at right now: look out around the bunker, and sweep from side to side
+   const old=!A.mem||T-A.mem.t>4;c.peek=A.peek>0&&p.rl<=0;c.aim=(A.mem&&!(T-A.mem.t>12)?Math.atan2(A.mem.y-p.y,A.mem.x-p.x):H.a)+(old?Math.sin(T*.9+p.i*2)*.5:0)}
++ else if(A.state==='cover'&&A.home&&A.home.k===2){c.aim=Math.atan2(50-p.y,112-p.x);c.fire=A.home.t<A.home.up}
+  else if(A.state==='cover'&&A.mem){c.peek=last&&A.peek>0&&p.rl<=0;c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x)+(D||c.peek?0:glance(A,dt))}
++ if(A.state==='cover'&&A.home&&!p.todo.length){const h=A.home,to=h.k===1||h.k===2?A.work:h,dx=to.x-p.x,dy=to.y-p.y,d=hyp(dx,dy);p.low=true;p.auto=false;if(d>.4){const k=clamp(d/2,.25,1);c.mx=dx/d*k;c.my=dy/d*k}else c.mx=c.my=0;if(h.k!==2)c.fire=false}
+  return c}
+ 
+ // Hit players put a hand up and jog to the sideline

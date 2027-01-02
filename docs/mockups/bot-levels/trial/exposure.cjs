@@ -1,0 +1,10 @@
+// How many opp bunkers can hit each spot near the snake: node exposure.cjs <repo>. An opp at each side of each bunker on their half, standing or leaned out 2.5 ft, against your body lying or crouched.
+const root=process.argv[2],{launch}=require(root+'/scripts/e2e/play/open.cjs');(async()=>{const s=await launch(),p=await s.page({viewport:{width:640,height:360}});await p.open();
+console.log(await p.evaluate(`(()=>{opt.otype=0;loadLayout(0);const o=[];
+o.push(B.filter(b=>b.x>35&&b.x<100&&b.y>70).map(b=>[b.type,b.x.toFixed(0)+','+b.y.toFixed(0),'h'+b.h.toFixed(1),'x '+Math.min(...b.p.map(q=>q[0])).toFixed(0)+'-'+Math.max(...b.p.map(q=>q[0])).toFixed(0),'y '+Math.min(...b.p.map(q=>q[1])).toFixed(0)+'-'+Math.max(...b.p.map(q=>q[1])).toFixed(0)].join(' ')).join('\\n'));
+const S=[];B.forEach((b,i)=>{if(b.type==='start'||b.x<75)return;for(const e of[-1,1]){const c=coverPos(b,{x:60,y:60},e);if(!c)continue;const a=Math.atan2(60-c.y,60-c.x);for(const l of[-2.5,0,2.5]){const x=c.x-Math.sin(a)*l,y=c.y+Math.cos(a)*l;if(!B.some(q=>pip(q.p,x,y)))S.push([i,x,y])}}});
+const n=(x,y,st)=>{const hit=new Set();for(const[i,a,b]of S){if(hit.has(i))continue;const D=hyp(a-x,b-y),u=-(b-y)/D,v=(a-x)/D;for(const k of[-.9,0,.9])for(const z of st===2?[.5,1.1]:[1,2.2,3.3])if(!hit.has(i)&&sees(a,b,HT[0]*.8,x+u*k,y+v*k,z))hit.add(i)}return hit};
+o.push('opp bunkers counted: '+new Set(S.map(q=>q[0])).size);
+for(const st of[2,1]){o.push(st===2?'LYING':'CROUCHED');o.push('y\\\\x '+Array.from({length:16},(_,i)=>String(56+i*2).padStart(3)).join(''));for(let y=86;y<=118;y+=2)o.push(String(y).padStart(3)+' '+Array.from({length:16},(_,i)=>{const x=56+i*2;return(grid[cell(x,y)]?'#':String(n(x,y,st).size)).padStart(3)}).join(''))}
+for(const[k,x,y]of[['J7',70,90],['L7',70,110],['now',65.5,99]])o.push(k+': '+[2,1].map(st=>n(x,y,st).size+' ['+[...n(x,y,st)].map(i=>B[i].type+'@'+B[i].x.toFixed(0)+','+B[i].y.toFixed(0)).join('; ')+']').join(' | '));
+return o.join('\\n')})()`));await s.close()})().catch(e=>{console.error(e);process.exit(1)})
