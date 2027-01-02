@@ -57,6 +57,25 @@ function nothingPrivate(): Plugin {
 /** Font files not in the offline copy (Lexend's accent letters, Public Sans): kept the first time they are used. */
 const FONT_CACHE = { urlPattern: /\/assets\/[^/]+\.woff2$/, handler: 'CacheFirst' as const, options: { cacheName: 'fonts', expiration: { maxEntries: 8 } } };
 
+/**
+ * A first visit's offline copy of Field Day comes in one file at a time, while the visitor is already looking around. So it comes in the order
+ * things get opened, and whatever is opened next is often here already. The rulebooks and the field pictures, which few people open, are last.
+ */
+const FIRST = [
+  /^index\.html$|\/(field|fonts|layout|invert)-/,
+  /\/(Editor|BunkerIcon|breakoutPlay|drill|scene3d|View3D|realBlockers|fogGround|sound)-|^(banners|bunker-wear)\./, // a field, in 2D and 3D
+  /^play\.html$|\/(play|game|model|players)-/,
+  /\.glb$/, // Play's players
+];
+const LAST = /\/(w?nxl-|RulesScreen|jsQR)|\.jpg$/;
+function inOrder<T extends { url: string }>(files: T[]) {
+  const place = ({ url }: T) => {
+    const i = FIRST.findIndex((r) => r.test(url));
+    return LAST.test(url) ? FIRST.length + 1 : i < 0 ? FIRST.length : i;
+  };
+  return { manifest: [...files].sort((a, b) => place(a) - place(b)), warnings: [] };
+}
+
 /** The release number on its own, so a device with a new version waiting can say which (src/lib/update.ts). */
 function releaseFile(): Plugin {
   return {
@@ -139,6 +158,7 @@ const field = defineConfig({
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
         // So is the whole 2026 season of NXL underlays (Goldy, Dec 22), ~600 KB.
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/*.glb', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'bunker-wear.webp', 'logos/*.webp', 'maps/nxl-2026/*.jpg'],
+        manifestTransforms: [inOrder],
         runtimeCaching: [FONT_CACHE],
       },
     }),
