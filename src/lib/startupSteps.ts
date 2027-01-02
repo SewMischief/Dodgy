@@ -142,11 +142,18 @@ export const STARTUP_STEPS: StartupStep[] = [
       return { settings: withFlags(settings, ['ids-v1']) };
     },
   },
-  // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar).
+  // The 2026 NXL layouts: Tampa Bay, Mid-Atlantic, Midwest, Europe, and Lonestar.
   {
     label: 'Adding the 2026 NXL layouts',
     once: 'nxl-2026-layouts',
     run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1')),
+  },
+  // The European Championships (Goldy, Jan 1), on a device that got the others before it was built.
+  {
+    label: 'Adding the European Championships layout',
+    once: 'nxl-2026-europe',
+    after: ['nxl-2026-layouts'],
+    run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1'), 'nxl-2026-european-championships'),
   },
   // Closing a tournament keeps its layouts in Fields now (Goldy, Dec 28): the ones closed before come back too.
   { label: 'Bringing back closed tournaments’ layouts', once: 'closed-layouts-out', run: async () => (await import('../archive/store')).closedLayoutsOut() },

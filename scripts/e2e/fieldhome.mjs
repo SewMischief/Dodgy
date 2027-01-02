@@ -59,7 +59,7 @@ async function names() {
   const hero = await page.locator('.fh-hero-text').innerText();
   ok(hero.startsWith('World Cup 2026') && hero.includes('Kissimmee') && !hero.includes('Saved'), `it opens with World Cup 2026 big (${hero.replace(/\s+/g, ' ')})`);
   const built = await page.locator('.fh-card-head b').allInnerTexts();
-  ok(built.join() === 'Lonestar Open 2026,Midwest Open 2026,Mid-Atlantic Open 2026,Tampa Bay 2026' && (await heads()).join() === '2026 NXL layouts', `the other 2026 NXL layouts are under it (${built.join(' | ')})`);
+  ok(built.join() === 'Lonestar Open 2026,European Championships 2026,Midwest Open 2026,Mid-Atlantic Open 2026,Tampa Bay 2026' && (await heads()).join() === '2026 NXL layouts', `the other 2026 NXL layouts are under it (${built.join(' | ')})`);
   for (let i = built.length; i < built.length + 2; i++) {
     await page.locator('.fh-hero-dots').click();
     await page.getByRole('button', { name: 'Duplicate' }).click();

@@ -5,14 +5,13 @@ import { loadLayout, saveLayout } from './store';
 import { loadBreakouts, saveBreakouts } from '../track/store';
 import { WC26_LAYOUT_ID, wc26Start } from '../track/seedWorldCup2026';
 import type { BunkerSpot } from '../track/bunkerSpots';
-import { mirrorHalf } from './mirror';
-import { NXL_2026_LAYOUTS } from './nxlLayouts';
+import { firstBunkers, NXL_2026_LAYOUTS } from './nxlLayouts';
 import { carrier, carryBreakout, carryMark, FIXED, toTrue, versionsOf } from './trueLayouts';
 import type { BunkerType, PlacedBunker } from './types';
 
 const START: Record<string, () => PlacedBunker[]> = {
   [WC26_LAYOUT_ID]: wc26Start,
-  ...Object.fromEntries(NXL_2026_LAYOUTS.map((n) => [n.id, () => mirrorHalf(n.half, n.id + '-')])),
+  ...Object.fromEntries(NXL_2026_LAYOUTS.map((n) => [n.id, () => firstBunkers(n)])),
 };
 
 export async function trueLayouts(library: BunkerType[], fixed = FIXED): Promise<void> {
