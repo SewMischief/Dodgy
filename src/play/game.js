@@ -405,9 +405,13 @@ function taughtRun(p){let L=linesHere(p,'run').filter(l=>!taken(p,l.b));
 function inFan(p,l){let q;for(let i=0;i<4;i++){q=within([p.x,p.y],l);if(!blockedAt({at:[p.x,p.y],steps:[{k:'shoot',to:q}]},0))break}return{x:q[0],y:q[1],z:3.4,t:rnd(.9,.5)}}
 // the first steps off the box: a computer player about to run into a teammate, or you, bends around them without slowing down
 const ELBOW=3;
-function passBy(p,c){const m=hyp(c.mx,c.my);if(m<.1||p.dive>0)return;const ux=c.mx/m,uy=c.my/m;let turn=0;
- for(const q of mates(p)){const dx=q.x-p.x,dy=q.y-p.y,d=hyp(dx,dy),on=dx*ux+dy*uy,off=dy*ux-dx*uy;if(d<ELBOW&&on>-1)turn-=(off||(p.i<q.i?1:-1))<0?-(1-d/ELBOW):1-d/ELBOW}
- if(!turn)return;const a=Math.atan2(uy,ux)+clamp(turn*1.6,-1,1);c.mx=Math.cos(a)*m;c.my=Math.sin(a)*m}
+function passBy(p,c){const m=hyp(c.mx,c.my);if(m<.1||p.dive>0)return;const A=p.ai,ux=c.mx/m,uy=c.my/m;let turn=0;
+ if(pointT<3)for(const q of mates(p)){const dx=q.x-p.x,dy=q.y-p.y,d=hyp(dx,dy),on=dx*ux+dy*uy,off=dy*ux-dx*uy;if(d<ELBOW&&on>-1)turn-=(off||(p.i<q.i?1:-1))<0?-(1-d/ELBOW):1-d/ELBOW}
+ const a=Math.atan2(uy,ux)+clamp(turn*1.6,-1,1);
+ // never into a bunker: that held them against it for as long as the teammate stayed
+ if(turn&&clearTo(p,p.x+Math.cos(a)*4,p.y+Math.sin(a)*4)){A.bent=true;c.mx=Math.cos(a)*m;c.my=Math.sin(a)*m;return}
+ // past them, and off their own way by now: with a bunker in between, they go around it
+ if(A.bent){const L=A.path;if(L&&L[0]&&!clearTo(p,...L[0]))L.splice(0,1,...findPath(p.x,p.y,...L[0])||[L[0]]);A.bent=false}}
 /* The break, from the breakouts saved for this layout: each team gets one every point, at random and in turns, and the opps run them from their
    end. Ours is the one you picked, if you picked one. With none saved, everyone does their own thing. */
 let draws=[takeTurns(),takeTurns()],DEAL=[null,null];
@@ -744,7 +748,7 @@ function tick(dt){toEye();
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}ride(0);
  tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);hearCalls();
- for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?LANE?null:think(p,dt):human(p));if(gunUp()<1)for(const c of cs)if(c)c.fire=false;if(pointT<3&&offBreak())P.forEach((p,i)=>{if(p.ai&&cs[i]&&!p.out)passBy(p,cs[i])});P.forEach((p,i)=>cs[i]&&step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
+ for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?LANE?null:think(p,dt):human(p));if(gunUp()<1)for(const c of cs)if(c)c.fire=false;if(offBreak())P.forEach((p,i)=>{if(p.ai&&cs[i]&&!p.out)passBy(p,cs[i])});P.forEach((p,i)=>cs[i]&&step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
