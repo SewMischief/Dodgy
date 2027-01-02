@@ -7,6 +7,7 @@ import { feetInches } from './ShotPanel';
 import Slide from './Slide';
 import { Ic } from '../lib/lineIcons';
 import { WALK_ICON } from './WalkColumn';
+import { LANE_HEIGHTS } from '../lib/solo';
 
 /** Slides in inches: barrel and target as in Shot sim, and a bounce only as high as the bunker it hits. */
 const BARREL = [6, 84], TARGET = [3, 96];
@@ -65,7 +66,7 @@ export default function MarkCard({ m, flat = false, layout, library, gun, onChan
         </span>
         {onNote && <button className="mark-card-note" onClick={onNote} aria-label="Note on this line"><Ic n="note" /></button>}
       </span>
-      {!m.locked && onChange && onLock && <MarkHeights m={m} layout={layout} library={library} gun={gun} onChange={onChange} />}
+      {LANE_HEIGHTS && !m.locked && onChange && onLock && <MarkHeights m={m} layout={layout} library={library} gun={gun} onChange={onChange} />}
       <span className="mark-card-btns">
         {!onLock && onShoot && <button className="btn mark-shoot" onClick={onShoot} aria-label={says}>Shoot</button>}
         {onLock ? (

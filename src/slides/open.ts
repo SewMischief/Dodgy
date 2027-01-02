@@ -3,6 +3,7 @@
 // Each slide's QR code says which layout and where the camera stood, so the first slide opens on its spot.
 import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from '../lib/importCheck';
 import { addSentBreakouts, codeToLayout } from '../lib/share';
+import { SOLO } from '../lib/solo';
 import { loadLayout, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { listFields } from '../sandbox/store';
@@ -92,6 +93,11 @@ export interface Opened {
   error?: string;
 }
 
+/** Field Day calls a slide a picture (Goldy, Jan 2). */
+const SAYS = SOLO
+  ? { noField: "This picture's field isn't on this device yet. Pick the field's file too (it ends in .json).", noCode: "That picture isn't from Field Day (it has no code on it)." }
+  : { noField: "This slide's layout isn't on this device yet. Pick the layout file from the pack too (it ends in .json).", noCode: "That picture isn't a field slide (no code on it)." };
+
 const isLayoutFile = (f: File) => /\.json$/i.test(f.name) || f.type === 'application/json';
 
 /** Opens a pack, slides, or layout files, in any mix. */
@@ -120,8 +126,8 @@ export async function openFiles(files: File[]): Promise<Opened> {
     // A pack's slide opens on the pack's own layout, with its lines, not on another field with the same bunkers.
     const id = sent.find((s) => s.key === spot.key)?.id ?? (await fieldFor(spot.key));
     if (id) return { id, spot };
-    if (!sent.length) return { error: "This slide's layout isn't on this device yet. Pick the layout file from the pack too (it ends in .json)." };
+    if (!sent.length) return { error: SAYS.noField };
   }
   if (sent.length) return { id: sent[0].id };
-  return { error: error ?? "That picture isn't a field slide (no code on it)." };
+  return { error: error ?? SAYS.noCode };
 }

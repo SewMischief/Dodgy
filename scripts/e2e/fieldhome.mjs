@@ -1,7 +1,8 @@
 // Field Day's home and its example, on the built app (run after `npm run build:field`):
 //   node scripts/e2e/fieldhome.mjs [--shots=<folder>]
 // It has Dodgy's look, with every layout in a row on an iPad and behind Switch layout on a phone (Goldy, Jan 1), the Guide's first step works as it's written, holding a bunker opens
-// nothing (its card is for games tracked in Dodgy), and Start over clears all of it: lanes, opps, and the shot sim.
+// nothing (its card is for games tracked in Dodgy), and Start over clears all of it: lanes, and the opps and shot sim saved
+// there before those were hidden (Goldy, Jan 2).
 import { chromium, devices, fieldDist, gameIn, layoutOption, openNewField, serveDist, spotOnGlass } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
@@ -33,14 +34,6 @@ const open = async (device) => {
     menu,
     shut: async () => {
       if (await page.locator('.fm-sheet').count()) await page.locator('.dm-btn:visible').first().click();
-      await page.waitForTimeout(400);
-    },
-    /** Something in the menu's Options. */
-    option: async (name) => {
-      await menu();
-      const options = page.locator('.fm-fold', { hasText: 'Options' });
-      if ((await options.getAttribute('aria-expanded')) !== 'true') await options.click();
-      await page.locator('.fm-sheet button:visible', { hasText: name }).first().click();
       await page.waitForTimeout(400);
     },
     home: async () => {
@@ -91,7 +84,7 @@ async function layouts(device) {
     say((await last.boundingBox()).x + 50 < page.viewportSize().width, 'the row scrolls to its end');
   }
   await page.locator('.start-mode', { hasText: 'Settings' }).click();
-  say((await page.locator('.dm-more .fm-li').count()) >= 7, 'Settings opens App settings');
+  say((await page.locator('.dm-more .fm-li').count()) === 6, 'Settings opens App settings');
   await page.locator('.dm-btn:visible').first().click();
   for (const mode of ['Build', 'Walk', 'Plan']) {
     await page.locator('.start-mode', { hasText: mode }).click();
@@ -144,12 +137,13 @@ async function hold() {
   await menu();
   await page.locator('.dm-bubble', { hasText: 'Walk' }).click();
   await shut();
-  if (await page.locator('.field-wrap canvas').count()) await held('Walk');
+  await page.getByRole('button', { name: 'Switch to 2D' }).click();
+  await held('Walk');
   await ctx.close();
 }
 
 async function startOver() {
-  const { ctx, page, option, shut, home, shot } = await open('iPhone 15');
+  const { ctx, page, home, shot } = await open('iPhone 15');
   const kept = () => page.evaluate(() => Object.keys(localStorage).flatMap((k) => /:(opps|shot-sim):example-/.exec(k)?.[1] ?? []).sort().join());
   const lines = () => page.evaluate(() => new Promise((done) => {
     indexedDB.open('dodgy-field').onsuccess = (e) => {
@@ -167,13 +161,10 @@ async function startOver() {
   await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.42, { steps: 8 });
   await page.mouse.up();
   await page.getByRole('button', { name: 'Set', exact: true }).click();
-  await option('Shot sim');
-  await shut();
-  await page.getByRole('button', { name: 'Switch to 3D' }).click();
-  await page.waitForSelector('.view3d .hstick');
-  await page.waitForTimeout(1500);
-  await option(/^Opps$/);
-  await page.getByRole('button', { name: /Opp here/ }).first().click();
+  await page.evaluate(() => {
+    localStorage.setItem('dodgy:opps:example-world-cup-2026', '[]');
+    localStorage.setItem('dodgy:shot-sim:example-world-cup-2026', '{}');
+  });
   await page.waitForTimeout(900);
   await shot('before');
   ok((await kept()) === 'opps,shot-sim' && (await lines()) === 1, `on the example: ${await lines()} lane, ${await kept()}`);

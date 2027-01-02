@@ -15,7 +15,7 @@ import ControlsPage from './ControlsPage';
 import type { Settings } from '../lib/types';
 import { PageUp } from './PageHead';
 import { SECTION_ICON } from '../lib/sectionIcons';
-import { APP_NAME, SOLO } from '../lib/solo';
+import { APP_NAME, LIBRARY_PAGE, SOLO } from '../lib/solo';
 import NoteButton from '../notes/NoteButton';
 import { closeNote } from '../notes/box';
 import type { NoteTo } from '../notes/all';
@@ -333,7 +333,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
       </button>
       {fold === 'other' && (
         <div className="fm-list dm-more">
-          {tile('library', 'Library')}
+          {LIBRARY_PAGE && tile('library', 'Library')}
           {tile('rules', 'Rules')}
           {tile('profile', 'Profile')}
           <button className="fm-li" onClick={() => setTheme(true)}>

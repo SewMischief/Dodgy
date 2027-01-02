@@ -25,7 +25,7 @@ import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { useGuidePage } from './Guide';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, logosItem, nameFlipItem, peopleItems, nameSideItem, shotItem, simItem, type WalkSection } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, logosItem, nameFlipItem, peopleItems, nameSideItem, shotItem, simItem, slideItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import ShotSimCard, { SimButtons } from './ShotSimCard';
 import { setSim, useSim } from '../lib/shotSimStore';
@@ -75,7 +75,7 @@ import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/Fiel
 import { liveFields } from '../sandbox/fieldMenuStore';
 import RemoveConfirm from '../sandbox/RemoveConfirm';
 import { removeWords } from '../sandbox/removeWords';
-import { APP_NAME, SHOT_SIM, SOLO } from '../lib/solo';
+import { APP_NAME, SEND_LAYERS, SHOOT, SHOT_DYNAMICS, SHOT_SIM, SLIDE, SOLO, WALK_3D, WEATHER } from '../lib/solo';
 import { PLAN_BREAKOUT } from '../track/store';
 import type { Breakout } from '../track/types';
 import { DM_ICON, DodgyNavContext, closeDodgyMenu, type PageItem } from './DodgyMenu';
@@ -120,6 +120,29 @@ interface Props {
 }
 
 const NO_BUNKERS: PlacedBunker[] = [];
+
+/** Save or send's names. Field Day's are for someone who has never seen it (Goldy, Jan 2), and its field goes on its own when there are no pictures. */
+const SEND = SOLO
+  ? {
+      file: 'Save a copy',
+      fileIs: "A file that's yours for good. Open it again with New field, then Import.",
+      slide: 'Take a picture',
+      pack: 'Send it all to a friend',
+      packIs: 'The field and your pictures, to open in Field Day',
+      packNone: 'The field, to open in Field Day',
+      packSent: 'Sent',
+      packSaved: 'Saved',
+    }
+  : {
+      file: 'Save to Files',
+      fileIs: 'A copy that stays on this device for good, or send it. Open it again with New field › Import.',
+      slide: 'Take a slide',
+      pack: 'Send a pack',
+      packIs: 'Your slides plus the layout, for teammates',
+      packNone: 'Take a slide first',
+      packSent: 'Pack sent',
+      packSaved: 'Pack saved',
+    };
 
 export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, review = false, onMode, sandbox, spot, play }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -248,6 +271,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     void loadLayout(layoutId).then((l) => {
       setLayout(l ?? null);
       if (!l) return;
+      if (WALK_3D && review && !spot) setView3d(outOf(l, 'left', 12));
       // A locked field asked to open in Build opens in Plan, with the unlock question on top.
       const locked = fieldLocked(l) && eventField;
       setWalkState((w) => {
@@ -622,16 +646,16 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setSelected(null);
     await new Promise((r) => setTimeout(r, 50));
     const url = fieldRef.current?.picture(16);
-    if (!url) return flash('Could not make the slide');
+    if (!url) return flash(`Could not make the ${SLIDE.toLowerCase()}`);
     const { title, sub } = slideHeading(layout);
     const keys = slideKeys(layout, (id) => layerShown(settings, id));
     try {
       const at: Spot = { key: layoutKey(layout), view: 'flat', x: 75, y: 60, eye: 0.5, yaw: 0, pitch: -90 };
       const spotCard = { link: spotLink(at, location.href), words: spotWords(at), app: APP_NAME };
       const n = addSlide(await drawSlide(url, null, { title, sub, keys, fit: 'whole', spot: spotCard }), title);
-      flash(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
+      flash(n < 0 ? 'The tray is full: share or clear it first' : `${SLIDE} ${n} added`);
     } catch {
-      flash('Could not make the slide');
+      flash(`Could not make the ${SLIDE.toLowerCase()}`);
     }
   };
 
@@ -703,7 +727,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
   const shootFrom = (start: LaneStart) => openGame({ start, onShot: start.save ? keepShot : undefined });
   const shootLine = (m: Mark) => {
-    const start = startOn(m, loadOpps(layoutId), canDraw);
+    const start = SHOOT && startOn(m, loadOpps(layoutId), canDraw);
     return start ? () => shootFrom(start) : undefined;
   };
   const nav = useContext(DodgyNavContext);
@@ -730,6 +754,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     if (m === 'walk') {
       setMode('edit');
       setNaming(false);
+      if (WALK_3D && !view3d) setView3d(ahead());
     }
     onMode?.(m);
   };
@@ -741,7 +766,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       await navigator.clipboard.writeText(code);
       flash('Layout code copied');
     } catch {
-      flash('Could not copy. Try Save to Files.');
+      flash(`Could not copy. Try ${SEND.file}.`);
     }
     closeDodgyMenu();
   };
@@ -931,7 +956,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 }),
                 ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings), nameFlipItem(settings, onSettings)] : []),
                 ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
-                shotItem(settings, shotOpen, () => (setShotOpen(!shotOpen), setSimOpen(false))),
+                ...(SHOT_DYNAMICS ? [shotItem(settings, shotOpen, () => (setShotOpen(!shotOpen), setSimOpen(false)))] : []),
               ],
               extra: shotOpen && (
                 <ShotPanel settings={settings} onSettings={onSettings} />
@@ -972,14 +997,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
                 // One Weather tile holds the sun and shadows (Goldy, Dec 18). The public field program keeps it simple:
                 // the sun by hand and shadows, no forecast (Goldy, Dec 17), so there it stays called Sun.
-                {
+                ...(WEATHER ? [{
                   key: 'weather',
                   label: 'Weather',
                   icon: WALK_ICON.weather,
                   on: wxOpen || !!layout.site?.on || !!settings.sunShadows2d,
                   onClick: () => (setWxOpen(!wxOpen), setSimOpen(false)),
-                },
-                { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
+                }] : []),
+                slideItem(() => void takeSlide()),
                 ...(SHOT_SIM ? [simItem(simOpen, !!sim, toggleSim)] : []),
                 ...(openLogos ? [logosItem(Object.keys(logos.worn).length > 0, openLogos)] : []),
               ],
@@ -1030,7 +1055,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </div>
       )}
       <label className="menu-row">
-        <span>Delete underlay after layout is saved</span>
+        <span>{SOLO ? 'Delete the photo after saving' : 'Delete underlay after layout is saved'}</span>
         <input type="checkbox" checked={settings.keepPhotoAfterSave !== true} onChange={(e) => onSettings({ keepPhotoAfterSave: !e.target.checked })} />
       </label>
     </div>
@@ -1165,7 +1190,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               // A picked line stays picked through taps on the field, until Set or + New (Goldy, Dec 20).
               if (!sel && selMark && !review) return;
               // Just looking: a lane or a breakout can be picked to shoot it, and nothing else.
-              if (review) return setSelected(sel?.kind === 'mark' && marksOf(layout).some((m) => m.id === sel.id && m.layer !== 'bounce') ? sel : null);
+              if (review) return setSelected(SHOOT && sel?.kind === 'mark' && marksOf(layout).some((m) => m.id === sel.id && m.layer !== 'bounce') ? sel : null);
               setSelected(sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker') ? null : sel);
             }}
             onZoneMove={onZoneMove}
@@ -1365,7 +1390,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               }}
             >
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M12 10v6M9 13l3 3 3-3" /></svg></span>
-              <span className="ss-text"><b>Save to Files</b><small>A copy that stays on this device for good, or send it. Open it again with New field › Import.</small></span>
+              <span className="ss-text"><b>{SEND.file}</b><small>{SEND.fileIs}</small></span>
             </button>
             <button
               className="ss-item"
@@ -1375,21 +1400,22 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               }}
             >
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
-              <span className="ss-text"><b>Take a slide</b><small>A clean picture of the field from where you stand, no buttons</small></span>
+              <span className="ss-text"><b>{SEND.slide}</b><small>A clean picture of the field from where you stand, no buttons</small></span>
             </button>
             <button
               className="ss-item"
-              disabled={!slideCount}
+              disabled={!SOLO && !slideCount}
               onClick={async () => {
                 closeDodgyMenu();
                 const r = await shareFiles([...slideFiles(), layoutFile(layout, savedBreakouts)], layout.name);
-                if (r !== 'cancelled') flash(r === 'shared' ? 'Pack sent' : 'Pack saved');
+                if (r !== 'cancelled') flash(r === 'shared' ? SEND.packSent : SEND.packSaved);
               }}
             >
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></span>
-              <span className="ss-text"><b>Send a pack</b><small>{slideCount ? 'Your slides plus the layout, for teammates' : 'Take a slide first'}</small></span>
+              <span className="ss-text"><b>{SEND.pack}</b><small>{slideCount ? SEND.packIs : SEND.packNone}</small></span>
               {slideCount > 0 && <span className="ss-count">{slideCount}</span>}
             </button>
+            {SEND_LAYERS && <>
             <button className="ss-item" disabled={!marksOf(layout).length} onClick={() => (settings.myName?.trim() ? void sendLayers(settings.myName) : (setMenu(null), setPrompt({ kind: 'myName' })))}>
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></svg></span>
               <span className="ss-text"><b>Send the layers only</b><small>{marksOf(layout).length ? 'Lanes, bounces, and breakouts, with who drew each one' : 'Draw a lane, bounce, or breakout first'}</small></span>
@@ -1399,6 +1425,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
               <span className="ss-text"><b>Add layers from a file</b><small>A coach's or teammate's lines, added on top of yours</small></span>
             </label>
+            </>}
           </div>
           <details className="ss-more">
             <summary>More ways</summary>
@@ -1453,7 +1480,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       {menu === 'saved' && (
         <Sheet title="Saved fields" onClose={() => setMenu(null)}>
-          <p className="muted small">Photos uploaded and set under a layout, in Build or Fields. Each lands where it was set.</p>
+          <p className="muted small">{SOLO ? 'Photos you traced before.' : 'Photos uploaded and set under a layout, in Build or Fields.'} Each lands where it was set.</p>
           <SavedFields match={layout.name} onPick={(p) => void placePic(p)} />
         </Sheet>
       )}
@@ -1486,7 +1513,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             back={back}
             review={review}
             build={!inWalk}
-            onShoot={inWalk ? { from: shootFrom, line: shootLine, save: canDraw } : undefined}
+            onShoot={SHOOT && inWalk ? { from: shootFrom, line: shootLine, save: canDraw } : undefined}
             onAddMark={review || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
             onUpdateMark={review || !inWalk ? undefined : changeMark}
             onFlatAdd={review || !inWalk ? undefined : { zone: () => { setView3d(null); startZone(); }, label: () => { setView3d(null); startNaming(); } }}

@@ -8,6 +8,7 @@ import FloatCard from './FloatCard';
 import { useFieldMenuSections } from '../sandbox/FieldMenu';
 import { growOwner, mergeAdds } from '../lib/walkGrow';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
+import { SOLO } from '../lib/solo';
 
 /**
  * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
@@ -244,6 +245,11 @@ export function nameSideItem(settings: Settings, onSettings: (p: Partial<Setting
 /** Flip: each end's name reads upright from that end (2D). */
 export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Settings>) => void): WalkItem {
   return { key: 'name-flip', label: 'Flip names', icon: WALK_ICON.names, on: !!settings.nameFlip, onClick: () => onSettings({ nameFlip: !settings.nameFlip }) };
+}
+
+/** The view as a picture, into the tray. */
+export function slideItem(take: () => void): WalkItem {
+  return { key: 'slide', label: SOLO ? 'Take a picture' : 'Make slide', icon: WALK_ICON.picture, onClick: take };
 }
 
 /** The Shot tile: opens the shooter height and paint (ShotPanel). Lit while open or set off the standard. */

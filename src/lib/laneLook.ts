@@ -3,6 +3,7 @@ import { BOUNCE_CHOICES, BOUNCE_FPS, STD_PAINT, arriveFps, bounceDistance, maxLa
 import { GUN_HEIGHT } from './marks.ts';
 import type { FieldSite, Mark, Settings } from './types.ts';
 import { matchWind, type MatchWind } from '../weather/windLane.ts';
+import { WEATHER } from './solo.ts';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
 
 export interface LaneLook {
@@ -33,7 +34,7 @@ export const laneLook = (s: Settings, site?: FieldSite): LaneLook => ({
   cones: !!s.lanes?.cones,
   heat: !!s.lanes?.heat,
   bounce: s.lanes?.bounce ?? BOUNCE_FPS,
-  wind: matchWind(site),
+  wind: WEATHER ? matchWind(site) : null,
   paint: lanePaint(s),
   gun: gunFor(shooterHeight(s)),
 });

@@ -2,7 +2,7 @@
 //   node scripts/e2e/invert.mjs [--field] [--device="iPhone 15"] [--shots=/some/folder]
 // Each checkbox starts off and flips only its own control: looking (by finger, or by mouse on a computer) and the Move stick in the 3D walk.
 // Looking is compared by picture: inverted, a drag one way has to show what the opposite drag showed before.
-import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
+import { chromium, devices, fieldDist, in3D, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = arg('device', 'iPhone 15');
@@ -31,7 +31,7 @@ if (!field) {
 }
 await page.evaluate(() => localStorage.setItem('dodgy.minimapOn.v2', '1'));
 await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
-await page.locator('.fm-dim').click();
+await in3D(page);
 await page.waitForSelector('.nipple-zone .front', { state: 'attached' });
 await page.waitForTimeout(2500);
 

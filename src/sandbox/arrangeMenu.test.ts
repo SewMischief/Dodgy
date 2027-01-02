@@ -68,9 +68,23 @@ test('Build’s short list (no layers) still works', () => {
   assert.deepEqual(keys(sections[0]), ['weather', 'opps', 'minimap', 'slide']);
 });
 
+// Field Day hides Weather, Opps, and Shot Dynamics (Jan 2, lib/solo.ts), so nothing may lean on them being there.
+const without = (raw: WalkSection[], ...hidden: string[]) => raw.map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.key)) }));
+test('without Weather, Opps, and Shot Dynamics, the rest is still in its place', () => {
+  const field = without(view3d(), 'weather', 'opps', 'shot');
+  const plan = arrangeMenu(field, 'plan');
+  assert.equal(plan.top?.key, 'birdseye');
+  assert.deepEqual(keys(plan.sections[0]), ['lane', 'zones', 'names', 'name-side']);
+  assert.deepEqual(keys(plan.sections[2]), ['minimap', 'slide']);
+  assert.ok(!keys(arrangeMenu(field, 'walk').sections[0]).includes('name-side'));
+  const build = arrangeMenu([{ title: 'Options', items: [it('birdseye'), it('minimap'), it('slide')] }], 'make');
+  assert.equal(build.top?.key, 'birdseye');
+  assert.deepEqual(keys(build.sections[0]), ['minimap', 'slide']);
+});
+
 // Dodgy's review (Dec 22): saved opps still show in Walk, so the tile stays while the field has any.
 test('Walk on Fields has Opps only while the field has some; Plan and Build always do', () => {
-  assert.match(read('../components/View3D.tsx'), /\.\.\.\(review && !oppsOpen && opps\.length === 0 \? \[\] : \[\{ key: 'opps'/);
+  assert.match(read('../components/View3D.tsx'), /\.\.\.\(!OPPS \|\| \(review && !oppsOpen && opps\.length === 0\) \? \[\] : \[\{ key: 'opps'/);
 });
 
 // Goldy (Dec 22): "make sure the rotate button doesn't cover the stake button."
@@ -85,7 +99,7 @@ test('Stake, Delete, and Upright sit a whole bubble outside the ring the turn bu
 });
 
 // Goldy's pick S-H (Dec 22): Shot sim is its own Options tile, and its card sits beside the tiles.
-test('Shot sim stays last in Options, with its card; Dodgy and Field Day share one switch', () => {
+test('Shot sim stays last in Options, with its card, in 2D and 3D alike', () => {
   const raw = view3d();
   raw[2].items.push(it('sim'));
   raw[2].card = { body: 'card' };

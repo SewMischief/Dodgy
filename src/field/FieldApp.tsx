@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { BunkerType, Settings, ViewStyle } from '../lib/types';
 import { DEFAULT_SETTINGS } from '../lib/types';
 import { DEFAULT_LIBRARY, setPalette } from '../lib/library';
@@ -14,6 +14,8 @@ import { addExamples, examples } from './exampleStore';
 import { couldNotRead, maySave } from '../lib/unread';
 import { useToast } from '../components/Sheet';
 import { onNotSaved } from '../lib/notSaved';
+import { LIBRARY_PAGE } from '../lib/solo';
+import { shownSettings } from './hides';
 
 // The pages behind App settings, the same ones Dodgy has (Goldy, Dec 24). They load when they open.
 const LibraryScreen = lazy(() => import('../components/LibraryScreen'));
@@ -35,7 +37,8 @@ const FIRST: Partial<Settings> = (() => {
  */
 export default function FieldApp() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [savedSettings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const settings = useMemo(() => shownSettings(savedSettings), [savedSettings]);
   const fontPick = useFontPick();
   const [note, showNote] = useToast();
   useEffect(() => onNotSaved(showNote), []);
@@ -54,7 +57,7 @@ export default function FieldApp() {
         const def = defaultIn((await listFields()).free, defaultLayoutId(), null)?.id;
         if (def && lastField()?.id !== def) rememberField(def, 'walk');
         setSettings(s.viewStyle ? s : { ...s, ...FIRST });
-        setLibrary(lib);
+        setLibrary(LIBRARY_PAGE ? lib : DEFAULT_LIBRARY);
       } catch {
         couldNotRead();
         setSettings({ ...DEFAULT_SETTINGS, ...FIRST });

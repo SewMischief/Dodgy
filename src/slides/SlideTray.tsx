@@ -3,6 +3,7 @@ import FloatCard from '../components/FloatCard';
 import { shareFiles } from '../lib/share';
 import { clearSlides, removeSlide, slideFiles, useSlides } from './store';
 import { Ic } from '../lib/lineIcons';
+import { SLIDE } from '../lib/solo';
 
 /** An iPhone has no room for the open tray beside everything else, so there it starts as its chip. */
 const small = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
@@ -17,8 +18,9 @@ export default function SlideTray({ left = false }: { /** Starts on the left, ac
   const [note, setNote] = useState('');
   if (!slides.length) return null;
   const n = slides.length;
+  const what = SLIDE.toLowerCase();
   const share = async () => {
-    const r = await shareFiles(slideFiles(), n === 1 ? 'Field slide' : 'Field slides');
+    const r = await shareFiles(slideFiles(), `Field ${what}${n === 1 ? '' : 's'}`);
     if (r !== 'cancelled') {
       setNote(r === 'shared' ? 'Shared' : 'Saved');
       setTimeout(() => setNote(''), 1600);
@@ -27,8 +29,8 @@ export default function SlideTray({ left = false }: { /** Starts on the left, ac
   return (
     <FloatCard
       id={left ? 'slides-left' : 'slides'}
-      title={`Slides (${n})`}
-      chip={<span className="st-chip">Slides <b>{n}</b></span>}
+      title={`${SLIDE}s (${n})`}
+      chip={<span className="st-chip">{SLIDE}s <b>{n}</b></span>}
       start={{ open: !small(), fx: left ? 0 : 1, fy: 0 }}
       className="fc-slides"
       zoneClass="z-slides"
@@ -37,14 +39,14 @@ export default function SlideTray({ left = false }: { /** Starts on the left, ac
         <div className="st-row">
           {slides.map((s, i) => (
             <div key={s.id} className="st-thumb">
-              <img src={s.url} alt={`Slide ${i + 1}`} />
-              <button className="st-x" aria-label={`Remove slide ${i + 1}`} onClick={() => removeSlide(s.id)}><Ic n="cross" /></button>
+              <img src={s.url} alt={`${SLIDE} ${i + 1}`} />
+              <button className="st-x" aria-label={`Remove ${what} ${i + 1}`} onClick={() => removeSlide(s.id)}><Ic n="cross" /></button>
             </div>
           ))}
         </div>
         <div className="st-actions">
           <button className="btn" onClick={clearSlides}>Clear</button>
-          <button className="btn primary" onClick={() => void share()}>{note || (n === 1 ? 'Share 1 slide' : `Share ${n} slides`)}</button>
+          <button className="btn primary" onClick={() => void share()}>{note || `Share ${n} ${what}${n === 1 ? '' : 's'}`}</button>
         </div>
       </div>
     </FloatCard>

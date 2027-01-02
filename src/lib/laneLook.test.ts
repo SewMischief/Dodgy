@@ -21,7 +21,7 @@ test('one shooter spot per place, lanes only', () => {
   assert.deepEqual(s, [[6, 45], [6, 78]]);
 });
 
-// Goldy (Dec 22): Field Day has everything Fields has, wind-bent lanes included (left out Dec 18).
+// Dodgy's do. Field Day's don't while it hides Weather, where the wind is set (Goldy, Jan 2; field/hides.test.ts).
 test('lanes bend with the field wind', () => {
   const s = { personHeight: 6 } as Parameters<typeof laneLook>[0];
   const site = { on: '2026-12-26T14:00', north: 90, air: { tempF: 44, rh: 0.8, elevFt: 50, windMph: 11, windFrom: 200 } };

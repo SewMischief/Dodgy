@@ -3,7 +3,7 @@
 // Opens from the field's Play button, takes the theme and the field as they are, puts the field's own 3D away meanwhile, plays by
 // touch, closes back to the same spot, and leaves every saved field exactly as it was. --field checks Field Day instead of Dodgy.
 // What happens inside the game has its own checks in scripts/e2e/play.
-import { chromium, devices, dist, fieldDist, gameIn, serveDist } from './serve.mjs';
+import { chromium, devices, dist, fieldDist, gameIn, in3D, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const shots = arg('shots');
@@ -50,8 +50,7 @@ async function run(device) {
   }
   await page.waitForSelector(':is(.fh-hero, .field-start)');
   await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
-  // The field's menu opens with it: tap beside it.
-  await page.click('.fm-dim');
+  await in3D(page);
   await page.waitForSelector('.view3d canvas');
   await page.waitForTimeout(1200);
   await page.keyboard.down('w');
@@ -144,7 +143,7 @@ async function stuck(device, files, what) {
     await page.reload();
   }
   await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
-  await page.click('.fm-dim');
+  await in3D(page);
   await page.waitForSelector('.view3d canvas');
   await page.route(files, (r) => r.abort());
   await page.click('.sandbox .dm-btn:visible');
