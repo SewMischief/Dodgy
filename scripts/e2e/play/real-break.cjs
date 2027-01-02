@@ -25,4 +25,14 @@ try{for(let l=0;l<LAYOUTS.length;l++){loadLayout(l);for(let r=0;r<${RUNS};r++){s
   for(let i=0;i<480&&phase==='live';i++){tick(1/60);if(i%15===0){const c=[0,0,0];for(const p of P)if(p.side&&!p.out)c[where(bunkerBy(p,3))]++;most=Math.max(most,c[0],c[2])}}
   teams++;if(most>2)three++}}
  if(three>teams*.03)bad.push('three on a side');return{teams,three,bad}}
-finally{Math.random=oldR;takeOver=oldT;[opt.way0,opt.way1]=ways;opt.recap=true;toMenu()}})()`]];
+finally{Math.random=oldR;takeOver=oldT;[opt.way0,opt.way1]=ways;opt.recap=true;toMenu()}})()`],
+// On a defensive team, you switch your spot in the countdown, as late as the last tenth of a second. Teammates make room right then, and nobody moves on the box after that (Jan 2: they jumped over right before the buzzer)
+['_you switch spots', `(()=>{const oldR=Math.random,ways=[opt.way0,opt.way1],key0=opt.spot5;let s=7;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+opt.mode='match';opt.size=5;opt.recap=false;opt.div=4;opt.way0='hold';opt.way1='auto';const bad=[];let points=0,jumped=0,late=0,next=0,nextLate=0;
+try{for(let l=0;l<LAYOUTS.length;l++)for(const before of[5,3,1,.1]){loadLayout(l);opt.spot5=0;startMatch();let n=0;while(phase!=='live'&&n++<2000)tick(1/60);startMatch();
+  for(let i=0;i<n-Math.round(before*60)&&phase!=='live';i++)tick(1/60);if(phase==='live')throw Error('too late to switch');pickSpot(4);if(opt.spot5!==4)throw Error('no switch');const at=P.slice(1,5).map(p=>[p.x,p.y]);let moved=false;
+  while(phase!=='live'){tick(1/60);P.slice(1,5).forEach((p,j)=>{if(hyp(p.x-at[j][0],p.y-at[j][1])>1)moved=true})}points++;jumped+=moved;if(!SET.has(planKey(0,4,pts)))late++;
+  // and the next point is set up for where you stand now
+  for(let i=0;i<600&&phase==='live';i++)tick(1/60);if(phase==='live')endPoint(1,'hit');newPoint();next++;if(!SET.has(planKey(0,4,pts)))nextLate++}
+ if(jumped)bad.push('jumped');if(late)bad.push('late');return{points,jumped,late,next,nextLate,bad}}
+finally{Math.random=oldR;[opt.way0,opt.way1]=ways;opt.spot5=key0;opt.recap=true;toMenu()}})()`]];

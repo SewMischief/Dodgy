@@ -545,7 +545,7 @@ const wayTo=(p,n)=>behindGod(p,n)||findPath(p.x,p.y,n.x,n.y);
    Which spots to hold comes from holds.ts. What a spot can shoot is worked out once per layout, a little each tick. They go by the opps their team has seen or heard lately, never by where
    anyone really is. scripts/e2e/play/team-plans.cjs */
 const WAY={steps:4,lately:12,hot:14,better:12,ask:[3.5,2.5],hold:[70,50],push:.45,range:50,quiet:.5,watch:.4,fresh:1.5,reach:38,near:28,run:.15};
-let HS=[null,null],SET=new Map(),luck=0,LED=new Set(),shut=null,job=null;
+let HS=[null,null],SET=new Map(),luck=0,LED=new Set(),shut=null,job=null,boxSide=0;
 function noPlans(){HS=[null,null];SET=new Map();shut=job=null}
 const goalOf=s=>cellAt(s?147:3,60),entry=[17,12].map(x=>Array.from({length:HN/HW},(_,y)=>y*HW+x));
 const wayFor=s=>{if(mode!=='match'||play||LANE)return null;const w=opt['way'+s];if(w!=='auto')return w;const d=opt.race?score[s]-score[1-s]:0;return d>0?'hold':d<0?'push':null};
@@ -563,14 +563,14 @@ function*lookOver(s){const L=[],m={x:s?4:146,y:60};for(const b of B){if(b.type==
   L.push({...c,risk:risk+Math.max(0,hyp(c.x-(s?146:4),c.y-60)-WAY.near)*WAY.run,sees:see})}}return L}
 // your usual side of the field counts for more, when they've learned it
 const yourWay=s=>s&&HAB?entry[s].concat(HAB.cross.filter(q=>q.s>.4).flatMap(q=>{const c=squareOf(q.x,q.y);return Array(Math.round(q.s*3)).fill(c)})):entry[s];
-// a full Pro team never has three on a side, holding too. On your team, you're one of them, on the side your spot on the box faces
-const wideTeam=()=>opt.size>4&&DIVS[pointLv].far!=null,crowded=(s,b,L)=>wideTeam()&&thirdThere(b,L,homes[s]),yourSide=()=>Math.sign(opt[boxKey()]-2);
+// a full Pro team never has three on a side, holding too. On your team, you're one of them, on the side your spot on the box faced when the point was set up. Switch after that, and it counts from the next point, so nobody has to move over in the countdown
+const wideTeam=()=>opt.size>4&&DIVS[pointLv].far!=null,crowded=(s,b,L)=>wideTeam()&&thirdThere(b,L,homes[s]),yourSide=k=>k===pts?boxSide:Math.sign(opt[boxKey()]-2);
 // the bunkers their teammates are at, or on the way to
 const matesAt=p=>wideTeam()?mates(p).map(q=>{const A=q.ai,n=A&&(A.node||A.next||!A.stage&&(A.spot||A.open));return n?n.b:bunkerBy(q,3)}).filter(Boolean):[];
-const planKey=(s,n,k)=>s+' '+n+' '+k+(wideTeam()?' s'+(s?'':yourSide()):''),holders=s=>opt.size-(s?0:1)||1;
+const planKey=(s,n,k)=>s+' '+n+' '+k+(wideTeam()?' s'+(s?'':yourSide(k)):''),holders=s=>opt.size-(s?0:1)||1;
 const looked=function*(s){return HS[s]||(HS[s]=yield*lookOver(s))};
 // a team holding this point first, then the rest, and the next point's while this one is played
-function*planning(){for(;;){let did=false;for(const k of[pts,pts+1])for(const s of[0,1].sort((a,b)=>(wayFor(b)==='hold')-(wayFor(a)==='hold'))){const n=holders(s),K=planKey(s,n,k);if(SET.has(K))continue;SET.set(K,yield*setUp(yield*looked(s),n,k+1+luck,goalOf(s),walls(),yourWay(s),(q,L)=>{const o=L.map(q=>q.b);if(!s)o.push({x:4,y:60+30*yourSide()});return crowded(s,q.b,o)}));did=true;if(k===pts)late0(s)}if(!did)yield}}
+function*planning(){for(;;){let did=false;for(const k of[pts,pts+1])for(const s of[0,1].sort((a,b)=>(wayFor(b)==='hold')-(wayFor(a)==='hold'))){const n=holders(s),K=planKey(s,n,k);if(SET.has(K))continue;const you=yourSide(k);SET.set(K,yield*setUp(yield*looked(s),n,k+1+luck,goalOf(s),walls(),yourWay(s),(q,L)=>{const o=L.map(q=>q.b);if(!s)o.push({x:4,y:60+30*you});return crowded(s,q.b,o)}));did=true;if(k===pts)late0(s)}if(!did)yield}}
 function prepare(){if(phase==='demo'||mode!=='match'&&!placed()||play&&!placed()||LANE||paused)return;if(mode==='match'&&!opt.race&&opt.way0==='auto'&&opt.way1==='auto')return;job||(job=planning());for(let i=phase==='live'?1:WAY.steps;i-->0;)job.next()}
 // hands this point's spots out, each to whoever plays closest to that side of the field
 function handOut(s){const S=SET.get(planKey(s,holders(s),pts));if(!S)return false;const Q=P.filter(p=>p.side===s&&p.ai&&p.ai.way==='hold');for(const n of[...S].sort((a,b)=>Math.abs(b.y-60)-Math.abs(a.y-60))){if(!Q.length)break;Q.sort((a,b)=>Math.abs(STY[a.ai.style].y-n.y)-Math.abs(STY[b.ai.style].y-n.y));Q.shift().ai.spot=n}return true}
@@ -838,7 +838,7 @@ function lineUp(s,led){const q=P.filter(p=>p.side===s&&p.ai&&!p.out&&p.spot!=nul
   if(l&&!l.hot&&!sees(l.sx,l.sy,4.9,l.x,l.y,3.4)){const n=laneFor(p);if(n)A.lane=n}}}
 let spotK='';
 function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&p.spot===j)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
-function spawn(demo){if(paint)clearPaint();pointLv=level();HAB=!demo&&learning()?openings(learn(habitsOn(layoutKey),LEARN.sharp[pointLv])):null;faceField();balls=[];rec=[];calling=[];asPut=[new Set(),new Set()];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];const row=spotsFor(n)||[],yours=opt[boxKey()]??2,rest=row.includes(yours)?row.filter(k=>k!==yours):row.slice(1);
+function spawn(demo){if(paint)clearPaint();pointLv=level();boxSide=Math.sign(opt[boxKey()]-2);HAB=!demo&&learning()?openings(learn(habitsOn(layoutKey),LEARN.sharp[pointLv])):null;faceField();balls=[];rec=[];calling=[];asPut=[new Set(),new Set()];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];const row=spotsFor(n)||[],yours=opt[boxKey()]??2,rest=row.includes(yours)?row.filter(k=>k!==yours):row.slice(1);
  for(const side of[0,1])for(let j=0;j<(drill&&!demo&&!side?1:n);j++){const you=!demo&&!side&&!j,flip=Math.random()<.5&&j===4,sty=n===1?(side&&!demo&&!any?opt.style:k[Math.random()*k.length|0]):!demo&&side&&!any&&j<3?opt.style:flip?'dorito':TEAM[j];
   const p=mk(side,you?null:brain(demo?2:level(),sty),P.length);putSpot(p,you?yours:side||demo?row[j]:rest[j-1]);if(you)p.tall=opt.tall/72;if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
  if(!demo)for(const s of[0,1]){const w=wayFor(s);for(const p of P)if(p.side===s&&p.ai)p.ai.way=w;if(w==='hold')handOut(s)}
