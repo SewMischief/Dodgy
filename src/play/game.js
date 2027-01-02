@@ -72,8 +72,8 @@ const SPRINTAIM=7;
    they turn onto a runner, and spread: how much they'd rather take one nobody is on.
    Bots who shoot on the way are still led as loosely as if they sprinted, or the break would end most points.
    peek, hide: with no paint coming at them they stay out on you, past both edges of your bunker, and duck when it does. keep: for this many seconds after they
-   last knew you were there. scripts/e2e/play/pressure.cjs holds the numbers. */
-const PRESS={lanes:.5,laneT:[4.2,2.6],go:.55,arc:40*DEG,spread:.6,peek:[3.4,1.4],hide:[1,.4],keep:15};
+   last knew you were there. sprint: their SPRINTAIM, looser since teammates off the box stopped running into each other. scripts/e2e/play/pressure.cjs holds the numbers. */
+const PRESS={lanes:.5,laneT:[4.2,2.6],go:.55,arc:40*DEG,spread:.6,peek:[3.4,1.4],hide:[1,.4],keep:15,sprint:9};
 /* pour: the simpler levels shoot a lot, and not only at what they see (Goldy, Jan 1). They stay out this many times as long, and with nobody to
    shoot at they fill a gap, a bunker's edge, or the last place they knew of: fill(). runRate is their old pace, kept for a runner off the break,
    so those hit rates stay, and Rec and Rookie miss wide like D3 does, so more paint comes at you without many more hits. scripts/e2e/play/opp-paint.cjs */
@@ -82,9 +82,9 @@ const PRESS={lanes:.5,laneT:[4.2,2.6],go:.55,arc:40*DEG,spread:.6,peek:[3.4,1.4]
 const DIVS=[ // react s, aim error deg, share of full fire rate, dodge, nerve, speed
  {n:'Rec',react:1,err:4,rate:.85,runRate:.28,pour:2,wide:[3.4,1.6],dodge:0,nerve:.4,sp:.76,run:4,duel:.5,side:65,busy:30,tell:2,rough:6,look:0},
  {n:'Rookie',react:.6,err:3,rate:1,runRate:.45,pour:2,wide:[3.4,1.6],dodge:0,nerve:.5,sp:.84,run:1.2,duel:.6,side:70,busy:38,tell:1.5,rough:5,look:0},
- {n:'D3',react:.4,err:2.2,rate:1,dodge:.3,nerve:.8,sp:.92,run:.6,runRate:.65,pour:1.6,duel:.95,wide:[3.4,1.6],side:75,busy:45,tell:1.1,rough:4,look:.2},
- {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.7,duel:.9,team:1.7,side:80,busy:55,tell:.8,rough:3,look:.4},
- {n:'Pro',react:.1,err:.25,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.5,duel:1,fight:true,press:true,team:3.3,side:80,busy:65,tell:.5,rough:2,look:.6}];
+ {n:'D3',react:.4,err:2.2,rate:1,dodge:.3,nerve:.8,sp:.92,run:.85,runRate:.65,pour:1.6,duel:.95,wide:[3.4,1.6],side:75,busy:45,tell:1.1,rough:4,look:.2},
+ {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:1,duel:.9,team:1.7,side:80,busy:55,tell:.8,rough:3,look:.4},
+ {n:'Pro',react:.1,err:.25,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.9,duel:1,fight:true,press:true,team:3.3,side:80,busy:65,tell:.5,rough:2,look:.6}];
 const MARK={electro:{n:'Electro',bps:10.5,spread:1.15,hop:200,pod:140,pods:3},semi:{n:'Semi',bps:6,spread:.95,hop:200,pod:140,pods:2},pump:{n:'Pump',bps:2.1,spread:.55,hop:50,pod:50,pods:3}};
 const TC=['#ffd21a','#ff3d9a','#ff8a1a','#36d64a','#a45bff','#2fc4ff','#f4f4f4'],TCD=['#1b1f22','#5a0f38','#4a2208','#0f3d1a','#2b1452','#0c3350','#2b3034'],TCN=['Yellow','Pink','Orange','Green','Purple','Sky blue','White'];
 let drill=false,RC={m:0,w:0,pts:0,hits:0,shots:0,long:0,run:0,drill:0};
@@ -562,7 +562,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  const gun=!!target&&target===A.gun,go=A.state==='move'||A.state==='lesson'&&!!A.path;if(target){{const k=Math.min(1,dt*2.6);A.e1+=(gauss()*A.err*(F?.4:1)*(A.lane||gun&&!go?.9:1)*Math.sqrt((2-k)/k)-A.e1)*k} // keeps the spread at err
   const run=!!target.live&&breaking(e);let d=hyp(target.x-px(p),target.y-py(p)),fl=flight(d);if(run)for(let i=0;i<2;i++){d=hyp(target.x+e.vx*fl-px(p),target.y+e.vy*fl-py(p));fl=flight(d)}const ld=run?1:target.live?clamp(A.nerve*.75,.3,1):0;if(!run)A.runOf=null;else if(A.runOf!==e){A.runOf=e;A.miss=gauss()}
   const tx=target.x+(target.live?e.vx*fl*ld:0),ty=target.y+(target.live?e.vy*fl*ld:0);
-  c.aim=Math.atan2(ty-py(p),tx-px(p))+(run?(A.miss*.8+A.e1/A.err*.6)*(A.run+(T-e.lastFire<.4&&!(A.press&&e.ai&&!e.ai.back)?0:SPRINTAIM))*DEG:A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&go&&!gun?2:1.25)*(pointT<6?1.9:1):1)*(gun&&go?RUNAIM:1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0)));
+  c.aim=Math.atan2(ty-py(p),tx-px(p))+(run?(A.miss*.8+A.e1/A.err*.6)*(A.run+(T-e.lastFire<.4&&!(A.press&&e.ai&&!e.ai.back)?0:A.press?PRESS.sprint:SPRINTAIM))*DEG:A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&go&&!gun?2:1.25)*(pointT<6?1.9:1):1)*(gun&&go?RUNAIM:1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0)));
   // just past the side of you that's farther from your bunker, and what they'd miss by anyway only takes it farther out.
   // less of that up close, one on one, and the longer they've had you in sight, so you can't stand in the open
   if(A.wide&&!run){if((A.wideT=(A.wideT||0)-dt)<=0){A.wideT=rnd(1.2,.5);A.wideX=rnd(...A.wide);A.wideS=Math.random()<.5?-1:1}

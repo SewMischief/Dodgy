@@ -30,7 +30,7 @@ module.exports=[
  TAUGHT[layoutKey]=B3;startMatch();for(let k=0;k<9;k++){for(const s of[0,1])must(DEAL[s].id!=='d','one that takes no turns');newPoint()}toMenu();return got.map(g=>g.join(''))`)],
 ['_ours, and your position',F(`TAUGHT[layoutKey]=B3;opt.size=5;opt.mode='match';opt.run={[layoutKey]:'d'};const opps=new Set();for(let k=0;k<5;k++){opt.spot5=k;startMatch();
   for(let n=0;n<3;n++){must(DEAL[0].id==='d','ours is the picked one, even when it takes no turns');opps.add(DEAL[1].id);const me=P[0],mates=P.filter(p=>!p.side&&p.ai).sort((a,b)=>a.y-b.y),want=[0,1,2,3,4].filter(i=>i!==k),L=TL[0].lessons.find(l=>l.id==='d').slots;
-   must(Math.abs(me.y-boxSpot(0,k)[1])<.1,'on your spot');must(me.steps.length===(k===3?0:1),'your part '+k+' '+me.steps.length);
+   must(Math.abs(me.y-spotAt(0,k)[1])<.1,'on your spot');must(me.steps.length===(k===3?0:1),'your part '+k+' '+me.steps.length);
    mates.forEach((p,j)=>{const w=L[want[j]][0];if(!w)return must(!p.todo.length,'nothing drawn');const d=p.todo[0];must(d&&d.k===w.k&&JSON.stringify(d.k==='run'?d.path:d.to)===JSON.stringify(w.k==='run'?w.path:w.to),'mate '+j+' has part '+want[j])});newPoint()}}
   must(opps.size===3&&!opps.has('d'),'opps still take turns '+[...opps]);
   // another spot while it counts down is another position
