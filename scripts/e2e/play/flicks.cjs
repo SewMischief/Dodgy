@@ -1,6 +1,6 @@
 // Flicks of the Run stick, against ordinary steering, taps, letting go, and standing still.
 // Goldy, Dec 31: flick up and let go to dive, to the side or a bit down to slide, the way you were already pushing, and never back against it. Everything has to come off the stick, so a full push always runs.
-const F=s=>`(()=>{const R=stickR,X=R+40,Y=H-R-40;let now=1e4;const ev=(t,x,y)=>({pointerId:7,clientX:x,clientY:y,timeStamp:now,type:t,preventDefault(){}});
+const F=s=>`(()=>{const R=stickR,X=stickHome()[0]-22,Y=H-R-40;let now=1e4;const ev=(t,x,y)=>({pointerId:7,clientX:x,clientY:y,timeStamp:now,type:t,preventDefault(){}});
 let mx,my;const down=()=>{mx=X;my=Y;pdown(ev('pointerdown',X,Y))},step1=()=>{now+=1000/60;lt=now;tick(1/60)},
 move=(dx,dy,ms)=>{const n=Math.max(1,Math.round(ms/16.67)),a=mx,b=my;for(let i=1;i<=n;i++){now+=1000/60;lt=now-8;mx=a+dx*i/n;my=b+dy*i/n;pmove(ev('pointermove',mx,my));tick(1/60)}},wait=n=>{for(let i=0;i<n;i++)step1()},up=()=>pup(ev('pointerup',mx,my));
 const go=()=>{S.m=S.move=null;opt.size=1;opt.mode='practice';startMatch();while(phase!=='live')tick(1/60);B.length=0;occ.fill(0);const p=P[0];p.x=40;p.y=60;P[1].x=148;P[1].y=118;P[1].safe=1e9;p.safe=1e9;view.yaw=0};
