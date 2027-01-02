@@ -113,9 +113,10 @@ export function out(r: Room, seat: number, k: number, f: number, point: number, 
 }
 
 export function pick(r: Room, c: Partial<Choices>) {
+  const { decide, look } = r.set;
   if (c.decide === 'target' || c.decide === 'shooter') r.set.decide = c.decide;
   if (c.look === 'slow' || c.look === 'late') r.set.look = c.look;
-  r.n++;
+  if (r.set.decide !== decide || r.set.look !== look) r.n++;
 }
 
 function start(r: Room, at: number) {

@@ -5,11 +5,12 @@ import '../play.css';
 import { fontId, uiFont } from '../../lib/font';
 import { alone } from '../alone';
 import { setUp } from '../kit';
+import { stayOn } from './awake';
 import { DUEL, SPOT } from './duel';
 import { Link } from './link';
 import { Match } from './match';
 import type { Net } from './net';
-import { TO } from './rules';
+import { IDLE, TO } from './rules';
 import { MS } from './smooth';
 
 /** Which build of the page this is. The relay turns away any other (relay/vite.config.ts). */
@@ -43,17 +44,6 @@ function reload() {
   location.reload();
 }
 
-/** The screen stays on, as far as the phone allows. Some only allow it after a touch. */
-function stayOn() {
-  let lock: WakeLockSentinel | undefined;
-  const on = async () => {
-    if (document.hidden || (lock && !lock.released)) return;
-    lock = await navigator.wakeLock?.request('screen').catch(() => undefined);
-  };
-  for (const t of ['touchend', 'click', 'visibilitychange']) document.addEventListener(t, () => void on());
-  void on();
-}
-
 async function start(key: string) {
   let up = false;
   const link = new Link(
@@ -73,13 +63,13 @@ async function start(key: string) {
     },
   };
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) link.back(); // first, so it isn't ready until the clock is right again
     link.want = up && !document.hidden;
-    if (!document.hidden) link.back();
   });
   // Safari can keep a page you left, and bring it back as it was
   addEventListener('pagehide', () => link.close());
   addEventListener('pageshow', (e) => e.persisted && location.reload());
-  stayOn();
+  stayOn(document, navigator.wakeLock, IDLE);
   setUp({ ...alone, fields: [DUEL] }, () => {}, () => {}, undefined, undefined, net);
   await import('../game.js');
 }

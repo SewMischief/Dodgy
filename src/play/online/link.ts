@@ -6,8 +6,8 @@ import type { Update } from './wire.ts';
 
 /** The room, as the relay tells it. here is which page is open on each seat's phone, or 0 for nobody. */
 export interface News extends Pick<Room, 'phase' | 'point' | 'go' | 'score' | 'won' | 'hits' | 'idle'> { set: Choices; here: [number, number]; up: [boolean, boolean] }
-/** Why the relay won't have this page: two others are in, this phone opened another page, today's free limit is used up, or there's a newer page. */
-export type Why = 'full' | 'again' | 'limit' | 'old';
+/** Why the relay won't have this page: two others are in, this phone opened another page, today's free limit is used up, there's a newer page, or the link isn't whole. */
+export type Why = 'full' | 'again' | 'limit' | 'old' | 'key';
 export interface Where { url: string; key: string; build: string; /** Which phone, and which opening of its page. */ id: string; visit: string }
 export interface Ears {
   /** Updates from the other phone, each one once. */
@@ -17,10 +17,14 @@ export interface Ears {
 }
 interface Signal { from: number; to: number; n: number; desc?: RTCSessionDescriptionInit; cand?: RTCIceCandidateInit; again?: boolean }
 
-const WHY: Record<number, Why> = { 4001: 'again', 4002: 'full', 4003: 'limit', 4004: 'old' };
+const WHY: Record<number, Why> = { 4001: 'again', 4002: 'full', 4003: 'limit', 4004: 'old', 4005: 'key' };
 /** These only tell a phone its own address, so the two can try to reach each other. */
 const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 const now = () => performance.now();
+/** How long until the next try, in ms. After a minute of them it's once a minute, so a page left open doesn't use up the free limit. */
+export const pause = (tries: number) => (tries > 12 ? 60_000 : Math.min(8000, 250 * 2 ** tries));
+/** The free limit starts over at midnight in London. */
+export const untilReset = (date: number) => 864e5 - (date % 864e5) + 5000;
 
 export class Link {
   clock = new Clock();
@@ -101,6 +105,11 @@ export class Link {
     this.open();
   }
 
+  /** Someone's touching the page, so the next try is now. */
+  hurryUp() {
+    if (!this.ws && !this.why && now() - this.began > 2000) this.redo(0);
+  }
+
   /** The page is on the screen again. The phone may have slept, so nothing from before is trusted. */
   back() {
     this.clock = new Clock();
@@ -138,6 +147,7 @@ export class Link {
       this.news = null;
       this.part();
       if (this.why === 'full') this.redo(Math.min(60_000, 3000 * 2 ** this.tries));
+      if (this.why === 'limit') this.redo(untilReset(Date.now()));
       this.ears.news();
     };
   }
@@ -153,7 +163,7 @@ export class Link {
     ws.close();
   }
 
-  private redo(wait = Math.min(8000, 250 * 2 ** this.tries)) {
+  private redo(wait = pause(this.tries)) {
     this.drop();
     this.tries++;
     this.later = setTimeout(() => this.open(), wait);
@@ -161,13 +171,13 @@ export class Link {
   }
 
   private beat() {
-    const t = now(), both = this.other > 0;
+    const t = now(), both = this.other > 0 && !this.news!.idle;
     if (this.linked) {
       if (this.asked && t - this.asked > (this.hurry ? 1500 : both ? 3000 : 4000)) return this.redo(0);
       if (t >= this.next) this.ask(both);
       if (t - this.since > 5000) this.tries = 0;
       this.mend(t);
-    } else if (this.ws?.readyState === 0 && t - this.began > 6000) this.redo();
+    } else if (this.ws && t - this.began > 6000) this.redo();
   }
 
   /** What time it is in the room, or, alone, only whether the link still works, which the relay answers in its sleep. */
@@ -212,6 +222,7 @@ export class Link {
       this.pings();
       this.sync();
     } else if (m.t === 'room') {
+      if (this.news?.idle && !m.idle) this.pings(); // it only asked whether the link works until now
       this.news = m;
       if (this.other !== this.met) {
         this.met = this.other;

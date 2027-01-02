@@ -53,6 +53,13 @@ test('updates from before they reloaded don’t count', () => {
   assert.equal(i.take(packets(1, 1)[0], true, 3, 0).length, 1);
 });
 
+test('a page that loads again counts from 1 again, and nothing it says is taken for a repeat', () => {
+  const i = new In(), again = new Out();
+  for (const b of packets(1, 30)) i.take(b, false, 3, 0);
+  const l = [1, 2, 3].map((n) => i.take(again.add(update(n, { gen: 4 }), false, true).relay!, false, 4, 1000).map((u) => u.seq));
+  assert.deepEqual(l, [[1], [2], [3]]);
+});
+
 test('the count wraps around after 65,535 without losing one', () => {
   const i = new In();
   let n = 0;

@@ -293,6 +293,23 @@ test('an out that nothing touched looked wrong too, but their paint on you never
   assert.deepEqual([m.looks.right, m.looks.wrong], [1, 1]);
 });
 
+test('the count of hits starts over when either choice changes, so each way to play gets its own', () => {
+  const { m, way } = live();
+  const miss = () => {
+    m.touch(m.shoot(bullet, 22).ball, { x: 115, y: 60, z: 4 }, false);
+    to(m, m.k + 20, 6, {}, 1);
+  };
+  miss();
+  assert.equal(m.looks.wrong, 1);
+  way.news = news({ set: { decide: 'target', look: 'late' } });
+  m.tick();
+  assert.equal(m.looks.wrong, 0);
+  miss();
+  way.news = news({ set: { decide: 'target', look: 'late' }, score: [1, 0] });
+  m.tick();
+  assert.equal(m.looks.wrong, 1, 'and only then');
+});
+
 test('it sends 30 a second at most, but a shot goes out in the next picture', () => {
   const { m, sent } = live();
   for (let i = 0; i < 61; i++) {

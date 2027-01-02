@@ -105,6 +105,7 @@ export class Match {
   private calls: Call[] = [];
   private claims: Array<{ seat: number; k: number; f: number; at: number }> = [];
   private sent = 0;
+  private set = '';
 
   constructor(way: Way) {
     this.way = way;
@@ -138,6 +139,9 @@ export class Match {
     if (was === 'live' && (this.stage === 'over' || this.stage === 'done')) this.result = n!.won === null ? null : n!.won < 0 ? 'again' : n!.won === this.way.seat ? 'won' : 'lost';
     this.them = this.see(this.k);
     if (this.them?.out) this.out[1] = true;
+    const set = n ? n.set.decide + n.set.look : this.set;
+    if (set !== this.set) this.looks = new Looks(); // each way to play gets its own count
+    this.set = set;
     this.looks.tick(this.k);
     this.claims = this.claims.filter((c) => n?.phase === 'play' && n.point === this.point && !n.hits[c.seat]);
     for (const c of this.claims) if (this.k - c.at >= TELL) this.tell(c);

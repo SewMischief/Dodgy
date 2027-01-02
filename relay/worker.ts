@@ -17,7 +17,15 @@ interface Env {
 }
 
 /** Why a link was closed for good, for the page to say. */
-const AGAIN = 4001, FULL = 4002, LIMIT = 4003, OLD = 4004;
+const AGAIN = 4001, FULL = 4002, LIMIT = 4003, OLD = 4004, KEY = 4005;
+/** Turns a page away. */
+function no(code: number) {
+  const { 0: theirs, 1: ws } = new WebSocketPair();
+  ws.accept();
+  ws.close(code);
+  return new Response(null, { status: 101, webSocket: theirs });
+}
+const socket = (req: Request) => req.headers.get('upgrade') === 'websocket';
 
 export class Room extends DurableObject<Env> {
   private r: Rules = newRoom();
@@ -29,6 +37,8 @@ export class Room extends DurableObject<Env> {
   private check = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private used = { day: '', n: 0 };
+  /** When each seat's numbers were last kept. */
+  private noted = [-1e9, -1e9];
 
   constructor(ctx: State, env: Env) {
     super(ctx, env);
@@ -39,6 +49,8 @@ export class Room extends DurableObject<Env> {
     if (was) ({ r: this.r, opened: this.opened, used: this.used } = JSON.parse(was.v));
     this.told = this.r.n;
     for (const ws of ctx.getWebSockets()) if (ws.readyState === 1) this.who.set(ws, ws.deserializeAttachment() as { seat: number; gen: number });
+    // After a new version of this, every link is cut, and nobody hears it. Whoever doesn't come back is gone.
+    this.r.seats.forEach((s, i) => s && !s.gone && ![...this.who.values()].some((w) => w.gen === s.gen) && closed(this.r, i, s.gen, this.now));
     // A phone that's alone asks now and then whether its link still works. This answers without waking the room, so it costs nothing.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('here?', 'here'));
   }
@@ -49,25 +61,23 @@ export class Room extends DurableObject<Env> {
   private get now() {
     return Date.now() - this.opened;
   }
+  private get most() {
+    return +this.env.A_DAY || 600_000;
+  }
   private save() {
     this.sql('INSERT OR REPLACE INTO kept VALUES (?, ?)', 'room', JSON.stringify({ r: this.r, opened: this.opened, used: this.used }));
   }
 
   async fetch(req: Request): Promise<Response> {
     const q = new URL(req.url).searchParams;
-    if (req.headers.get('upgrade') !== 'websocket') return Response.json({ room: this.r, used: this.used, born: this.born, numbers: this.sql<{ v: string }>('SELECT v FROM numbers ORDER BY at DESC LIMIT 400').map((n) => JSON.parse(n.v)) });
-    const { 0: theirs, 1: ws } = new WebSocketPair();
-    const no = (code: number) => {
-      ws.accept();
-      ws.close(code);
-      return new Response(null, { status: 101, webSocket: theirs });
-    };
+    if (!socket(req)) return Response.json({ room: this.r, used: this.used, born: this.born, numbers: this.sql<{ v: string }>('SELECT v FROM numbers ORDER BY at DESC LIMIT 400').map((n) => JSON.parse(n.v)) });
     if (q.get('b') !== this.env.BUILD) return no(OLD);
-    if (this.count(20) > +this.env.A_DAY) return no(LIMIT);
+    if (this.count(20) > this.most) return no(LIMIT);
     for (const [s, w] of this.who) heard(this.r, w.seat, Math.max(this.r.seats[w.seat]!.seen, (this.ctx.getWebSocketAutoResponseTimestamp(s)?.getTime() ?? 0) - this.opened));
     const at = enter(this.r, String(q.get('id')).slice(0, 40), String(q.get('v')).slice(0, 40), this.now);
     if (!at) return no(FULL);
     for (const [old, w] of this.who) if (w.seat === at.seat) this.drop(old, AGAIN);
+    const { 0: theirs, 1: ws } = new WebSocketPair();
     this.ctx.acceptWebSocket(ws);
     ws.serializeAttachment(at);
     this.who.set(ws, at);
@@ -109,7 +119,7 @@ export class Room extends DurableObject<Env> {
   webSocketMessage(ws: Socket, m: string | ArrayBuffer) {
     const w = this.who.get(ws), now = this.now;
     if (!w) return;
-    if (this.count(1) > +this.env.A_DAY) {
+    if (this.count(1) > this.most) {
       for (const s of [...this.who.keys()]) this.drop(s, LIMIT);
       return this.save();
     }
@@ -128,13 +138,14 @@ export class Room extends DurableObject<Env> {
     } catch {
       return;
     }
-    if (t?.t === 'ping') return ws.send(JSON.stringify({ t: 'pong', c: t.c, r: now }));
+    if (t?.t === 'ping') ws.send(JSON.stringify({ t: 'pong', c: t.c, r: now }));
     if (t?.t === 'link' && m.length < 20_000) return this.tell(1 - w.seat, m);
     if (t?.t === 'ready') ready(this.r, w.seat, !!t.up, now);
     if (t?.t === 'touch') touch(this.r, now);
     if (t?.t === 'out' && [t.seat, t.k, t.f, t.point].every(Number.isInteger) && (t.seat === 0 || t.seat === 1)) out(this.r, t.seat, t.k, t.f, t.point, now);
     if (t?.t === 'set') pick(this.r, t);
-    if (t?.t === 'numbers' && m.length < 2000) {
+    if (t?.t === 'numbers' && m.length < 2000 && now - this.noted[w.seat] > 5000) {
+      this.noted[w.seat] = now;
       const v = JSON.stringify({ at: new Date().toISOString(), seat: w.seat, ...t.v });
       console.log(v);
       this.sql('INSERT INTO numbers VALUES (?, ?)', Date.now(), v);
@@ -225,7 +236,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/room' || url.pathname === '/numbers') {
-      if (url.searchParams.get('k') !== env.KEY) return new Response('This needs its own link', { status: 403 });
+      if (url.searchParams.get('k') !== env.KEY) return socket(req) ? no(KEY) : new Response('This needs its own link', { status: 403 });
       // In the west of North America, next to the phones that will use it, wherever the first visit comes from.
       return env.ROOM.get(env.ROOM.idFromName('test'), { locationHint: 'wnam' }).fetch(req);
     }

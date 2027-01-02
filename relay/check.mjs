@@ -21,7 +21,7 @@ await new Promise((r) => site.once('listening', r));
 
 /** A relay of its own for each check, so they can all run at once. */
 async function room(port) {
-  const relay = await serve({ KEY, BUILD, FROM: `http://127.0.0.1:${site.address().port}/${port}`, A_DAY: '40000' }, { port }), at = `127.0.0.1:${relay.port}`, open = [];
+  const relay = await serve({ KEY, BUILD, FROM: `http://127.0.0.1:${site.address().port}/${port}`, A_DAY: '40000' }, { port, idle: 20_000 }), at = `127.0.0.1:${relay.port}`, open = [];
   /** A pretend phone. */
   function phone(id, visit = 'v1', { key = KEY, build = BUILD } = {}) {
     const ws = new WebSocket(`ws://${at}/room?k=${key}&b=${build}&id=${id}&v=${visit}`), p = { ws, got: [], bytes: [], room: null, seat: null, code: null };
@@ -56,7 +56,7 @@ async function room(port) {
     for (const p of open) p.ws.close();
     relay.stop();
   };
-  return { at, phone, two, numbers, stop };
+  return { at, phone, two, numbers, stop, again: relay.again };
 }
 const leave = async (p) => {
   p.ws.close();
@@ -99,7 +99,7 @@ const only = process.argv[2], checks = {
   'without the link’s secret, nobody gets in': async ({ at, phone }) => {
     const p = phone('x', 'v1', { key: 'wrong' });
     await p.until((q) => q.code !== null);
-    assert.equal(p.seat, null);
+    assert.deepEqual([p.seat, p.code], [null, 4005], 'and the page is told why');
     assert.equal((await fetch(`http://${at}/numbers?k=wrong`)).status, 403);
   },
 
@@ -175,6 +175,47 @@ const only = process.argv[2], checks = {
     stop();
   },
 
+  'a phone that went quiet, and is back only asking the time, gets its point': async ({ two }) => {
+    const [a, b] = await two();
+    ready(a);
+    await wait(3300);
+    ready(b);
+    await now(b);
+    assert.equal(b.room.phase, 'wait');
+    await now(a);
+    await b.until((q) => q.room.phase === 'play', 500);
+  },
+
+  'when the relay starts again, a phone that doesn’t come back gives up its seat': async ({ two, phone, again }) => {
+    const [a, b] = await two();
+    ready(a, b);
+    await a.until((q) => q.room.phase === 'play');
+    await again();
+    const a2 = phone('a');
+    await a2.until((q) => q.room && !q.room.here[b.seat.seat], 5000);
+    assert.equal(a2.seat.seat, a.seat.seat);
+  },
+
+  'with nobody touching either phone, it stops and sleeps, and a touch starts the next point': async ({ two, numbers }) => {
+    const [a, b] = await two();
+    ready(a, b);
+    const stop = talking(a, b);
+    await a.until((q) => q.room.idle, 23_000);
+    stop();
+    assert.equal(a.room.phase, 'wait');
+    const { born } = await numbers();
+    for (let i = 0; i < 7; i++) {
+      a.say('here?');
+      b.say('here?');
+      await wait(2000);
+    }
+    await now(a);
+    await now(b);
+    assert.notEqual((await numbers()).born, born, 'the room did sleep');
+    a.say({ t: 'touch' });
+    await b.until((q) => q.room.phase === 'play', 500);
+  },
+
   'one that leaves for good is gone after 3 s, and the other hears it': async ({ two }) => {
     const [a, b] = await two();
     await leave(b);
@@ -201,10 +242,10 @@ const only = process.argv[2], checks = {
   'the numbers the phones send can be read later': async ({ phone, numbers }) => {
     const a = phone('a');
     await a.until((q) => q.room);
-    a.say({ t: 'numbers', v: { late: 70 } });
+    for (const late of [70, 71, 72]) a.say({ t: 'numbers', v: { late } });
     await now(a);
     const n = (await numbers()).numbers;
-    assert.equal(n[0].late, 70);
+    assert.deepEqual(n.map((m) => m.late), [70], 'and too many at once aren’t kept');
     assert.ok(n[0].at);
   },
 

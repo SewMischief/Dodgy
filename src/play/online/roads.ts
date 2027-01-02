@@ -38,12 +38,12 @@ export class In {
   take(b: Uint8Array, direct: boolean, gen: number, now: number): Update[] {
     return unpack(b).filter((u) => {
       if (u.gen !== gen) return false;
-      const was = this.seen.get(u.seq);
+      const id = gen * 65536 + u.seq, was = this.seen.get(id); // a page that loads again counts from 1 again
       if (was) {
         was.direct ||= direct;
         return false;
       }
-      this.seen.set(u.seq, { at: now, direct, first: direct ? 'direct' : 'relay' });
+      this.seen.set(id, { at: now, direct, first: direct ? 'direct' : 'relay' });
       if (this.seen.size > MOST) this.seen.delete(this.seen.keys().next().value!);
       return true;
     });

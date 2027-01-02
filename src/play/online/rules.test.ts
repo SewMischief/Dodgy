@@ -243,3 +243,12 @@ test('only the choices there are can be picked, and both phones share them', () 
   pick(r, { decide: 'nobody', look: 'late', more: 1 } as never);
   assert.deepEqual(r.set, { decide: 'shooter', look: 'late' });
 });
+
+test('picking what’s picked already is no news, so nothing is saved or sent', () => {
+  const r = two(), { n } = r;
+  pick(r, { decide: 'target', look: 'slow' });
+  pick(r, {});
+  assert.equal(r.n, n);
+  pick(r, { look: 'late' });
+  assert.equal(r.n, n + 1);
+});

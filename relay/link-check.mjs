@@ -1,6 +1,8 @@
 // Two real links (src/play/online/link.ts) and the real relay, here. The direct road needs a browser, so scripts/e2e/play/online.cjs tries that one.
 // WORKERD=… node relay/link-check.mjs
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createServer as createSite } from 'node:http';
 import { connect, createServer } from 'node:net';
 import { Link } from '../src/play/online/link.ts';
 import { serve } from './local.mjs';
@@ -35,7 +37,7 @@ async function wire(to) {
 }
 
 async function room(port) {
-  const relay = await serve({ KEY, BUILD, FROM: 'http://127.0.0.1:1', A_DAY: '600000' }, { port }), all = [], wires = [];
+  const relay = await serve({ KEY, BUILD, FROM: 'http://127.0.0.1:1', A_DAY: '600000' }, { port, idle: 6000 }), all = [], wires = [];
   const link = async (id, more = {}) => {
     const w = await wire(relay.port), got = [], l = new Link({ url: `ws://127.0.0.1:${w.port}`, key: KEY, build: BUILD, id, visit: 'v1', ...more }, { got: (u) => got.push(...u), news: () => {} });
     Object.assign(l, { w, all: got });
@@ -158,6 +160,44 @@ const checks = {
     await until(() => a.why === 'old', 'old');
     await wait(1000);
     assert.equal(a.w.made, 1);
+  },
+
+  'with a link that isn’t whole, it’s told, and doesn’t try again': async ({ link }) => {
+    const a = await link('a', { key: 'sesa' });
+    await until(() => a.why === 'key', 'key');
+    await wait(1000);
+    assert.equal(a.w.made, 1);
+  },
+
+  'while the room asks if anyone’s there, both only ask if the link works, and a touch starts a point at once': async ({ link }) => {
+    const a = await link('a'), b = await link('b'), said = [];
+    a.want = b.want = true;
+    await until(() => a.news?.phase === 'play' && b.news?.phase === 'play', 'play');
+    const stop = playing(a, b);
+    await until(() => a.news.idle && b.news.idle, 'idle', 8000);
+    stop();
+    await wait(2500); // the questions already on their way
+    for (const l of [a, b]) {
+      const { ws } = l, send = ws.send.bind(ws);
+      ws.send = (d) => (said.push(d), send(d));
+    }
+    await wait(9000);
+    assert.deepEqual([...new Set(said)], ['here?']);
+    assert.ok(said.length >= 2, `${said.length}`);
+    a.say({ t: 'touch' });
+    await until(() => b.news.phase === 'play', 'play again', 700);
+  },
+
+  'a socket that opens, and never says which seat, is tried again': async () => {
+    let made = 0;
+    const s = createSite().on('upgrade', (q, to) => {
+      made++;
+      to.on('error', () => {});
+      to.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(q.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')}\r\n\r\n`);
+    });
+    await new Promise((r) => s.listen(0, '127.0.0.1', r));
+    const l = new Link({ url: `ws://127.0.0.1:${s.address().port}`, key: KEY, build: BUILD, id: 'a', visit: 'v1' }, { got: () => {}, news: () => {} });
+    await until(() => made === 2, 'another try', 8000).finally(() => (l.close(), s.closeAllConnections(), s.close()));
   },
 };
 

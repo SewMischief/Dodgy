@@ -2388,7 +2388,7 @@ function netSpawn(){const M=NET.match,was=P[0]?.stats,one=at=>[{at,out:false,ste
  const[me,o]=P;if(netOn&&was)me.stats=was;me.tall=1;o.ai=null;o.net=true;o.pi=0;o.t0=topOf(o);netMe={...mk(0,null),bid:9,net:true,t0:o.t0};if(me.ai){me.does='hold';me.home=[me.x,me.y];goHome(me)}
  if(M.stage==='alone'){o.out=o.gone=true;me.m.inf=true}fx.length=0;phase='live';phT=pointT=0;cnt=4;hudTick(true)}
 // What to say instead of playing, or null
-function netWords(){const L=NET.link,n=L.news;if(L.why==='full')return['Two phones are already in','It tries again by itself.'];if(L.why==='again')return['Open on another page','Tap here to play on this one.'];if(L.why==='old')return['There’s a newer test','Close this page, then open the link again.'];
+function netWords(){const L=NET.link,n=L.news;if(L.why==='full')return['Two phones are already in','It tries again by itself.'];if(L.why==='again')return['Open on another page','Tap here to play on this one.'];if(L.why==='old')return['There’s a newer test','Close this page, then open the link again.'];if(L.why==='key')return['This link isn’t whole','Open the one you were sent.'];
  if(L.why==='limit')return['That’s all for today','It starts over at '+new Date(Math.ceil(Date.now()/864e5)*864e5).toLocaleTimeString([],{hour:'numeric'})+'.'];
  if(!n||!L.linked&&!L.road())return['Connecting',''];if(NET.match.stage!=='alone')return null;if(n.idle)return['Still there?','Tap to keep playing.'];return n.here[1-L.seat]?n.up[1-L.seat]?['The other phone’s signal dropped','It goes on when it’s back.']:['The other phone isn’t ready','It’s loading, or it’s off the screen.']:['Waiting for the other phone','Open the same link on it. You can move and shoot until then.']}
 function netNow(was){const M=NET.match,n=NET.link.news,w=netWords(),k=w?w.join():'';if(n)score=[n.score[NET.link.seat],n.score[1-NET.link.seat]];
@@ -2396,7 +2396,7 @@ function netNow(was){const M=NET.match,n=NET.link.news,w=netWords(),k=w?w.join()
  if(M.stage===was||was!=='live'||w)return;const win=M.result==='won';
  if(M.stage==='done'){sfx('horn');say((win?'You win ':'You lose ')+score.join(' to '),'The next match starts by itself.',4.5)}else if(M.stage==='over'){sfx('horn');M.result==='again'?say('Both out','Play that point again.',2):say(win?'Got them!':'You’re out','',2)}}
 // Someone really is there, so the relay doesn't stop the match
-function netTouched(){const L=NET.link,t=performance.now();if(L.why==='again')return L.take();if(!L.news||!L.news.idle&&t-netTold<3e4)return;netTold=t;L.say({t:'touch'})}
+function netTouched(){const L=NET.link,t=performance.now();if(L.why==='again')return L.take();L.hurryUp();if(!L.news||!L.news.idle&&t-netTold<3e4)return;netTold=t;L.say({t:'touch'})}
 function netTick(dt){const M=NET.match,was=M.stage;M.tick();if(M.fresh)netSpawn();netNow(was);const[me,o]=P;T+=dt;matchT+=dt;for(let i=fx.length-1;i>=0;i--)if((fx[i].t-=dt)<=0)fx.splice(i,1);
  if(M.stage==='count'){phase='count';phT=COUNT-M.left/60;const c=countAt(phT);if(c!==cnt){cnt=c;if(c<4){say(''+c);sfx('beep')}}}
  else{if(phase==='count'&&M.stage==='live'){phT=pointT=0;say('Go!');sfx('buzzer')}phase='live';phT+=dt;pointT+=dt;if($('msg').firstChild&&T>msgEnd)say('')}

@@ -115,7 +115,14 @@ const smooth = (ms, freezes) => (s) => [...(Math.max(...s.late) > ms ? [`late by
 
 // This phone's player takes a hit.
 const HIT = `netTouch(P[0],{s:1,o:1,b:0,x:P[0].x,y:P[0].y,z:4,ox:115,oy:60,vx:-200,vy:0,vz:0,soft:1,net:{id:60000+NET.match.point,k:NET.match.k-20,mine:false,far:0,age:20,done:120,rand:Math.random}})`;
-const live = (...l) => Promise.all(l.map((p) => p.until(`NET.match.stage==='live'`, 'the point began')));
+/** The same point is on, on each of them, and has been for a moment, so a hit counts. */
+const live = async (...l) => {
+  for (const t = Date.now(); Date.now() - t < 20000; await wait(50)) {
+    const on = await Promise.all(l.map((p) => p.ev(`NET.match.stage==='live'&&NET.match.left<-12&&!NET.match.out.includes(true)&&NET.match.point`)));
+    if (on[0] !== false && on.every((n) => n === on[0])) return;
+  }
+  throw new Error('never: the point began');
+};
 const score = (p) => p.ev('score.join()');
 /** Two phones, and what to do with them. `is` notes what isn't as it should be. */
 const act = (net, f, o) => async () => {
@@ -133,7 +140,7 @@ const act = (net, f, o) => async () => {
 
 const checks = {
   'home wifi': play(WIFI, 40, smooth(150, 0)),
-  'phone data, with no direct road': play(DATA, 40, smooth(150, 0)), // a busy computer is late by itself, so run this one alone
+  'phone data, with no direct road': play(DATA, 40, smooth(165, 1)), // 123 to 156 ms and hardly ever a freeze, by itself on a quiet computer
   'a busy venue, with no direct road': play(BUSY, 40, smooth(260, 20)), // the relay's road stops for a moment at each lost packet, so friends do freeze here: 8 to 19 times in 40 seconds
   'a bad signal': play(BAD, 40, () => []),
   'a page loads again in the middle of a point': act(WIFI, async (t, is) => {
@@ -150,6 +157,8 @@ const checks = {
     await b.until(`NET.match.stage==='alone'&&P[1].gone&&P[0].m.inf`, 'B is alone while A loads');
     is(await b.says(), (s) => /The other phone isn’t ready|Waiting for the other phone/.test(s), 'B says why');
     await a.up();
+    await b.until(`NET.match.stage==='count'`, 'the count');
+    await b.until('NET.match.friend.kept.length>3', 'B sees A again in the count', 2000);
     await live(a, b);
     is([await a.ev('NET.link.seat'), await score(a), await score(b)], [seat, '0,1', '1,0'], 'the seat and the score after it came back');
     await b.ev(HIT);
@@ -226,6 +235,7 @@ const checks = {
       if (v) await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
     };
     await live(a, b);
+    const point = await b.ev('NET.match.point');
     await lock(true);
     await b.until(`NET.match.stage==='alone'`, 'B is told', 5000);
     is(await b.says(), 'The other phone isn’t readyIt’s loading, or it’s off the screen.', 'B says why');
@@ -233,6 +243,7 @@ const checks = {
     await lock(false);
     await live(a, b);
     is(await a.ev('Math.abs(NET.match.k-NET.match.friend.kept.at(-1).k)<30'), true, 'A’s clock is right again');
+    is((await b.ev('NET.match.point')) - point, 1, 'it only starts one point');
     await b.ev(HIT);
     await a.until('score[0]===1', 'the score goes on');
   }),
