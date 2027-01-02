@@ -127,6 +127,21 @@ export async function openPractice(page) {
 }
 
 /** On Review › Games, opens the first bracket or round that has a replay. */
+/** Opens New field: the + on Dodgy's Fields, and on Field Day's Home, New in the row (iPad) or the Switch layout list (phone). */
+export async function openNewField(page) {
+  if (await page.locator('.pg-add').count()) return page.locator('.pg-add').click();
+  if (!(await page.locator('.field-switch').isVisible())) return page.locator('.field-strip .field-new').click();
+  await page.locator('.field-switch').click();
+  await page.locator('.field-list .field-new').click();
+}
+
+/** Picks Rename, Share file, Duplicate, and so on for the layout up top on Field Day's Home. */
+export async function layoutOption(page, name) {
+  if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
+  await page.locator('.fm-fold', { hasText: 'Rename, share, or copy' }).click();
+  await page.locator('.menu-list .btn', { hasText: name }).click();
+}
+
 export const openReplays = (page) => page.locator('.rv-group .fm-fold', { hasText: 'replay' }).first().click();
 
 /** The device runs out of room, or has some again. Each save fails as it's finishing, as a full disk makes it. */

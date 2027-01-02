@@ -48,8 +48,8 @@ async function run(device) {
     });
     await page.reload();
   }
-  await page.waitForSelector('.fh-hero');
-  await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+  await page.waitForSelector(':is(.fh-hero, .field-start)');
+  await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
   // The field's menu opens with it: tap beside it.
   await page.click('.fm-dim');
   await page.waitForSelector('.view3d canvas');
@@ -117,7 +117,7 @@ async function run(device) {
   ok(kept.every((k) => k.startsWith((fieldDay ? 'dodgy-field:' : '') + 'dodgy:fps:')), 'the game’s settings are kept under the app’s own names: ' + kept.join(', '));
 
   // The round buttons beside the logo leave the game and go there, as in the app's own menu.
-  for (const [to, there] of [['plan', '.dm-bubble[aria-pressed="true"]:has-text("Plan")'], ['home', fieldDay ? '.fh-hero' : '.start-modes']]) {
+  for (const [to, there] of [['plan', '.dm-bubble[aria-pressed="true"]:has-text("Plan")'], ['home', fieldDay ? '.field-start' : '.start-modes']]) {
     await bubble('Play');
     await (await gameIn(page)).locator(`[data-go=${to}]`).tap();
     await page.waitForSelector('.play-game', { state: 'detached' });
@@ -143,7 +143,7 @@ async function stuck(device, files, what) {
     });
     await page.reload();
   }
-  await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+  await page.locator(':is(.fh-hero, .field-start)').getByText('Walk', { exact: true }).click();
   await page.click('.fm-dim');
   await page.waitForSelector('.view3d canvas');
   await page.route(files, (r) => r.abort());

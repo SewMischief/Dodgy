@@ -29,6 +29,10 @@ export const exampleLayouts = (): Layout[] => [
   hormesis2023(),
 ];
 
+/** A name that fits under a small picture: "Lonestar" for Lonestar Open 2026. A field somebody named keeps its name. */
+export const shortName = ({ id, name }: Pick<Layout, 'id' | 'name'>): string =>
+  EXAMPLES.some((e) => e.id === id && e.name === name) ? name.replace(/( Open)? 2026$/, '').replace('European Championships', 'Europe') : name;
+
 /** What to do with the copy on this device: only one nobody changed is ever replaced. */
 export function needsExample(mine: Pick<Layout, 'createdAt' | 'updatedAt'> | undefined, fresh: Pick<Layout, 'createdAt'>): boolean {
   return !mine || (mine.updatedAt === mine.createdAt && mine.createdAt < fresh.createdAt);

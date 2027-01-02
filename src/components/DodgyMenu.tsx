@@ -101,6 +101,10 @@ export function useMenuCloser(close: () => void) {
   });
 }
 
+/* Field Day's Settings button (Home) opens this same menu, at App settings. */
+const settingsOpeners = new Set<() => void>();
+export const openSettings = () => settingsOpeners.forEach((f) => f());
+
 /* Home's label (the event's name, or the default layout's, over the field): off by default (Goldy via AC: "I think it wastes space"). */
 const LABEL = 'dodgy:home-label';
 const labelSubs = new Set<() => void>();
@@ -365,24 +369,29 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
 /** The app's one menu, on every page but Fields (which has its own) and a match (full screen). */
 export default function DodgyMenu() {
   const nav = useContext(DodgyNavContext);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean | 'settings'>(false);
+  useEffect(() => {
+    const f = () => setOpen('settings');
+    settingsOpeners.add(f);
+    return () => void settingsOpeners.delete(f);
+  }, []);
   const items = useSyncExternalStore(subscribe, () => pageItems);
   useMenuCloser(() => setOpen(false));
   return (
     <>
       <div className="dm-global">
-        <DodgyButton open={open} onClick={() => setOpen(!open)} />
+        <DodgyButton open={!!open} onClick={() => setOpen(!open)} />
       </div>
-      {open && nav && <DodgySheet items={items} onHome={nav.current === 'start'} onClose={() => setOpen(false)} />}
+      {open && nav && <DodgySheet settings={open === 'settings'} items={items} onHome={nav.current === 'start'} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function DodgySheet({ items, onHome, onClose }: { items: PageItem[]; onHome: boolean; onClose: () => void }) {
+function DodgySheet({ items, onHome, settings, onClose }: { items: PageItem[]; onHome: boolean; /** Opens at App settings. */ settings: boolean; onClose: () => void }) {
   const nav = useContext(DodgyNavContext)!;
   const [ev, setEv] = useState<{ ev: DodgyEvent | null; live: boolean } | null>(null);
   const [label, setLabel] = useHomeLabel();
-  const [fold, setFold] = useState<Fold>(null);
+  const [fold, setFold] = useState<Fold>(settings ? 'other' : null);
   useEffect(() => {
     if (!SOLO) void homeEvent().then(setEv).catch(() => setEv({ ev: null, live: false }));
   }, []);

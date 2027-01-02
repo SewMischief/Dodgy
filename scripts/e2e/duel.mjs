@@ -1,6 +1,6 @@
 // The 1v1 layout with its start boxes moved in, on the built apps (run after `npm run build` and `npm run build:field`):
 //   node scripts/e2e/duel.mjs [--shots=<folder>]
-// It's in Fields and on Field Day's home, its start boxes show in 2D, a breakout on it starts at its own box, a normal
+// It's in Fields and last on Field Day's home (Play there opens on it), its start boxes show in 2D, a breakout on it starts at its own box, a normal
 // layout's boxes are at the ends as always, and Play opens on it and lists it once (scripts/e2e/play/duel.cjs has the game itself).
 import { chromium, devices, fieldDist, gameIn, serveDist } from './serve.mjs';
 
@@ -37,6 +37,9 @@ async function run(app) {
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => ok(false, `${app}: page error: ${e.message}`));
   const shot = (n) => shots && page.screenshot({ path: `${shots}/duel-${app.replace(' ', '')}-${n}.png` });
+  // Field Day's home has every layout in a row, and five buttons that open the picked one. Dodgy's Fields has a card each.
+  const fieldDay = app === 'Field Day', HOME = fieldDay ? '.field-start' : '.fh-hero';
+  const pick = (name) => page.locator(`.field-strip [aria-label="${name}"]`).click();
   const shelf = async () => {
     await page.evaluate(() => {
       localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: 'shelf' }));
@@ -44,7 +47,7 @@ async function run(app) {
       sessionStorage.setItem('dodgy:open', '1');
     });
     await page.reload();
-    await page.waitForSelector('.fh-hero');
+    await page.waitForSelector(HOME);
     await page.waitForTimeout(500);
   };
   const menu = async () => {
@@ -65,12 +68,27 @@ async function run(app) {
   };
 
   await page.goto(server.url);
-  await page.waitForSelector(app === 'Field Day' ? '.fh-hero' : '.app-shell');
+  await page.waitForSelector(fieldDay ? HOME : '.app-shell');
   await page.waitForTimeout(app === 'Field Day' ? 500 : 3000);
   await shelf();
-  ok((await page.getByLabel('Open ' + NAME).count()) === 1, `${app}: ${NAME} is there, once`);
-  await page.getByLabel('Open ' + NAME).click();
-  await page.locator('.fh-hero').waitFor({ state: 'detached' });
+  if (fieldDay) {
+    const row = page.locator('.field-strip [aria-label]');
+    ok((await row.last().getAttribute('aria-label')) === NAME && (await page.locator(`.field-strip [aria-label="${NAME}"]`).count()) === 1, `${app}: ${NAME} is there, once, and last`);
+    const cut = await row.last().evaluate((e) => [e, ...e.querySelectorAll('*')].some((q) => q.scrollWidth > q.clientWidth + 1 && getComputedStyle(q).overflow !== 'visible'));
+    ok(!cut, `${app}: its name fits (${(await row.last().innerText()).trim()})`);
+    await pick(NAME);
+    await page.waitForTimeout(500);
+    await shot('home');
+    await page.locator('.start-mode', { hasText: 'Play' }).click();
+    ok((await (await gameIn(page)).locator('#lb').innerText()).includes(NAME), `${app}: Play on Home opens on it`);
+    await shelf();
+    await pick(NAME);
+    await page.locator('.start-mode', { hasText: 'Plan' }).click();
+  } else {
+    ok((await page.getByLabel('Open ' + NAME).count()) === 1, `${app}: ${NAME} is there, once`);
+    await page.getByLabel('Open ' + NAME).click();
+  }
+  await page.locator(HOME).waitFor({ state: 'detached' });
   await page.waitForTimeout(1500);
   await menu();
   const bubbles = await page.locator('.dm-bubble').allInnerTexts();
@@ -164,7 +182,8 @@ async function run(app) {
 
   // A normal layout.
   await shelf();
-  await page.locator('.fh-hero').getByText('Plan', { exact: true }).click();
+  if (fieldDay) await pick('World Cup 2026');
+  await page.locator(HOME).getByText('Plan', { exact: true }).click();
   await page.waitForTimeout(1500);
   // The field's menu opens with it: close it.
   if (await page.locator('.fm-sheet').count()) await page.locator('.dm-btn:visible').first().click();
