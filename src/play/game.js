@@ -519,6 +519,12 @@ function follow(p,dt,c){const A=p.ai,d=p.todo[0],on=()=>{p.todo.shift();return f
  else if((d.left-=dt)<=0)return on();
  if(!s||p.hop<12){A.gun=null;return null}
  if(!A.gun||A.gun.s!==s||(A.gun.t-=dt)<=0)A.gun={...inFan(p,s),s};return A.gun}
+/* From the box to anything past God on the snake side, they go behind God, never in front: "i always run behind the god bunker on the way to S1. I've NEVER mapped it in front" (Goldy, Jan 1, about
+   Goldy's own runs). God is the back bunker on that side. A line that was drawn is still run as drawn. scripts/e2e/play/bot-levels.cjs */
+function behindGod(p,n){const s=p.side,f=x=>s?150-x:x;if(f(p.x)>12||Math.abs(p.y-60)>14||n.y<90||f(n.x)>76)return null;
+ const g=B.filter(b=>b.type!=='start'&&f(b.x)<21&&b.y>74&&b.y<86).sort((a,b)=>b.y-a.y)[0];if(!g)return null;const x=f(Math.min(...g.p.map(q=>f(q[0])))-2),a=[x,g.y-2],b=[x,g.y+2];if(f(x)<1.5||solid(...a,1)||solid(...b,1))return null;
+ return[...findPath(p.x,p.y,...a),b,...findPath(...b,n.x,n.y)]}
+const wayTo=(p,n)=>behindGod(p,n)||findPath(p.x,p.y,n.x,n.y);
 /* Team plans (Goldy, Jan 1, 2027). Defensive: "wasting time by playing defensively and holding gaps", moving only "to a more advantageous position, not just simply to advance".
    Aggressive: "tries to score a point as fast as they can, while still valuing their body count. It only takes one player to win at the end". Each team is set to one, or to Auto:
    ahead holds, behind pushes, and tied they play as they always have. In Practice, any one player can have their own.
@@ -583,7 +589,7 @@ function plan(p,e){const A=p.ai,adv=(alive(p.side)+1)/(alive(1-p.side)+1);
  if(rushy&&!A.mem&&late()){A.rush=[];A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(m&&rushy){A.rush=at;A.path=findPath(p.x,p.y,m.x,m.y);A.node=null}else{A.rush=null;const n=A.next;A.next=null;p.todo=[];const own=A.node;A.node=n||A.way==='hold'&&holdPick(p)||taughtRun(p)||A.way==='push'&&pushPick(p)||pick(p);
   // no bunker left on the whole field: they stay at their own, and without one they run up the field instead of standing around
   if(!A.node&&!A.passive){if(own&&hyp(p.x-own.x,p.y-own.y)<8&&!taken(p,own.b))A.node=own;else A.rush=[]}
-  A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):A.rush?findPath(p.x,p.y,p.side?1.5:148.5,60):null}
+  A.path=A.node?wayTo(p,A.node):A.rush?findPath(p.x,p.y,p.side?1.5:148.5,60):null}
  A.box=false;A.gaps=A.fill=null;A.slide=A.at=null;A.in=false;roll(A);A.state=A.path?'move':'cover';A.stateT=0;A.stage++;A.end=A.node&&A.path&&wayLeft(p,A.path)>20?endOf(p,A.node):null;if(A.node)homeOf(p);A.hold=rnd(opt.size>1?26:14,opt.size>1?10:5)*(teamPlay(A)?A.team:1)/A.nerve/adv/(1+late());if(waits(p))A.hold=rnd(...WAY.hold);else if(A.way==='push')A.hold*=WAY.push;A.hide=rnd(.3,.9);A.peek=0;backRun(p)}
 /* The break: one or two on each team (half of them on Pro) stop after a step or two, pick a gap the other team has to run through, and fill it with paint. */
 function gaps(s){const L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t;if(Math.abs(y-60)>6&&!solid(x,y,3.4))L.push({x,y,w:rnd()+Math.abs(y-60)*.012})}}return L}
@@ -679,7 +685,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  if(A.state==='think'&&planT!==tk){planT=tk;plan(p,e)}
  if(A.state==='move'){while(passed(p,A.path))A.path.shift();
   // the safer spot is known by now: straight there, if there's still some way to go
-  if(!A.in&&!A.back&&!A.rush&&A.path.length&&wayLeft(p,A.path)>20){const h=homeOf(p);if(h&&clearTo({x:A.node.x,y:A.node.y},h.x,h.y)){A.in=true;A.path=findPath(p.x,p.y,h.x,h.y)}}
+  if(!A.in&&!A.back&&!A.rush&&A.path.length&&wayLeft(p,A.path)>20){const h=homeOf(p);if(h&&clearTo({x:A.node.x,y:A.node.y},h.x,h.y)){const L=A.path.slice(0,-1);A.in=true;A.path=[...L,...findPath(...(L.length?L[L.length-1]:[p.x,p.y]),h.x,h.y)]}}
   const w=A.path[0];if(!w){if(A.back){p.burnt=0;A.back=false;A.gun=null}A.state=A.rush?'think':'cover';A.stateT=0;A.end=null}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<(A.path.length>1?1.7:.6)){A.path.shift()}else{const g=steer(p,A.path),l=hyp(g[0]-p.x,g[1]-p.y)||1,k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=(g[0]-p.x)/l*k;c.my=(g[1]-p.y)/l*k;if(A.end)arrive(p,c,d,dt)}
    A.stuck=hyp(p.vx,p.vy)<2?A.stuck+dt:0;if(A.stuck>.7||A.stateT>12){A.state='think';A.stuck=0}
    if(A.path.length===1&&d<16&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>13&&Math.random()<.6)c.dive=true;else c.slide=Math.atan2(p.vy,p.vx)}
@@ -774,7 +780,7 @@ function putSpot(p,k){const[x,y]=spotAt(p.side,k),A=p.ai,l=A&&A.lane;p.x=p.x0=x;
 /* Off the break, the outside spots get the widest runs, so nobody runs through a teammate (Goldy, Jan 1: "my players seem to be glitching into each other"). Whoever stays to fill a
    lane stands in the middle. Anyone with a part in a drawn breakout (led) keeps the spot it was drawn from, and you keep yours. */
 function lineUp(s,led){const q=P.filter(p=>p.side===s&&p.ai&&!p.out&&p.spot!=null&&!led.has(p)),at=p=>p.ai.node||p.ai.next;
- for(const[p,k]of inOrder(q,q.map(p=>p.spot),p=>{const n=at(p);return n?Math.atan2(n.y-60,s?150-n.x:n.x):0})){const A=p.ai,l=A.lane;putSpot(p,k);if(A.node&&A.path)A.path=findPath(p.x,p.y,A.node.x,A.node.y);
+ for(const[p,k]of inOrder(q,q.map(p=>p.spot),p=>{const n=at(p);return n?Math.atan2(n.y-60,s?150-n.x:n.x):0})){const A=p.ai,l=A.lane;putSpot(p,k);if(A.node&&A.path)A.path=wayTo(p,A.node);
   if(l&&!sees(l.sx,l.sy,4.9,l.x,l.y,3.4)){const n=laneFor(p);if(n)A.lane=n}}}
 let spotK='';
 function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&p.spot===j)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
