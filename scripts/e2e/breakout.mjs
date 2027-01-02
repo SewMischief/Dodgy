@@ -224,6 +224,53 @@ async function run(name) {
   const shows = await page.evaluate(() => { const r = document.querySelector('.bk-time').getBoundingClientRect(); const q = document.querySelector('.bk-moment.on').getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.left >= r.left - 1 && q.right <= r.right + 1; });
   check(shows, `${name}: the step being worked on is in view`);
 
+  // A tap on the line, then a button, says how they go from there (Goldy, Jan 1). Done on a new one, and then it's put back.
+  await open('two');
+  await page.mouse.click(...at(75, 50));
+  await drag([75, 50], [100, 50]);
+  const plain = JSON.stringify((await step(0, 4, 1)) ?? (await step(0, 3, 1)));
+  const beat = (await step(0, 4, 1)) ? 4 : 3;
+  const line = async (x) => { await page.mouse.click(...at(x, 50)); await page.waitForTimeout(100); };
+  const how = async (label) => { await press(label); await page.waitForTimeout(150); };
+  await line(88);
+  const five = (await page.locator('.bk-how .btn').allInnerTexts()).join();
+  const off3 = [...(await offScreen()), ...(await page.evaluate(() => [...document.querySelectorAll('.bk-how .btn')].filter((e) => { const r = e.getBoundingClientRect(); return [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].some(([u, v]) => !e.contains(document.elementFromPoint(r.left + r.width * u, r.top + r.height * v))); }).map((e) => e.textContent + ' (covered)')))];
+  check(five === 'Delay,Slide,Dive,Crawl,Run' && !off3.length, `${name}: a tap on the line shows Delay, Slide, Dive, Crawl, and Run (${five}${off3.length ? ', not on screen: ' + off3.join(', ') : ''})`);
+  await how('Dive');
+  c = await step(0, beat, 1);
+  check(c.marks?.length === 1 && c.marks[0].k === 'dive' && Math.abs(c.marks[0].at - 0.52) < 0.03 && (await page.locator('.bk-how .on').innerText()) === 'Dive', `${name}: Dive is saved where the line was tapped (${JSON.stringify(c.marks)})`);
+  await how('Slide');
+  check((await told()) === 'They crawl in. Tap Run first' && (await step(0, beat, 1)).marks.length === 1, `${name}: nobody slides in from a crawl`);
+  await how('Dive');
+  check(!(await step(0, beat, 1)).marks, `${name}: the same button takes it off`);
+  await how('Slide');
+  await how(/^Delay/);
+  await how(/^Delay/);
+  c = await step(0, beat, 1);
+  check(c.marks?.[0].k === 'slide' && c.marks[0].at === 1 && c.shots?.[0].secs === 2 && c.shots[0].still && (await page.locator('.bk-how .btn').first().innerText()) === 'Delay 2 s', `${name}: a slide ends the run, and Delay again is longer`);
+  const kept = JSON.stringify(c);
+  await open('two');
+  check(JSON.stringify(await step(0, beat, 1)) === kept, `${name}: they're still there after opening it again`);
+  await hold(100, 50);
+  await line(88);
+  for (let i = 0; i < 3; i++) await how(/^Delay/);
+  await how('Slide');
+  check(JSON.stringify(await step(0, beat, 1)) === plain, `${name}: with all of them off, the step is just as it was`);
+  // The player at the end of the line is its end: a dive from there lands them in, and a slide ends there.
+  await page.mouse.click(...at(100, 50));
+  await page.waitForTimeout(100);
+  check(await page.locator('.bk-how').getByText('Crawl').isDisabled(), `${name}: a tap on the player picks the end of their run`);
+  await how('Dive');
+  c = await step(0, beat, 1);
+  check(c.marks?.[0].k === 'dive' && Math.abs(c.marks[0].at - 0.64) < 0.02, `${name}: a dive from there ends there (${JSON.stringify(c.marks)})`);
+  await how('Dive');
+  check(!(await step(0, beat, 1)).marks, `${name}: and again takes it off`);
+  for (let i = 0; i < 3; i++) await page.getByLabel('Undo').click();
+  await page.waitForTimeout(150);
+  check((await step(0, beat, 1)).marks?.[0].k === 'slide', `${name}: Undo brings the last one back`);
+  await press('Clear');
+  await press(/^Set/);
+
   // Two fingers: one drags the snake player, the other holds Shoot from a quarter to three quarters of the way.
   const cdp = await ctx.newCDPSession(page);
   const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });

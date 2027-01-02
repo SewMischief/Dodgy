@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACE, STAND_FOR, asOneRun, ballsAt, looking, momentLengths, moveOf, onTheirOwn, poseAt, routeOf, spotAfter, stepAt, timeline, withMove, type Played, type Step } from './breakoutPlay.ts';
-import { newRun, shootHere, spot, type Pt } from './runs.ts';
+import { CRAWL, PACE, STAND_FOR, asOneRun, ballsAt, looking, momentLengths, moveOf, onTheirOwn, poseAt, routeOf, spotAfter, stepAt, timeline, withMove, type Played, type Step } from './breakoutPlay.ts';
+import { newRun, shootHere, spot, type Move, type Pt } from './runs.ts';
 
 const plan = (...steps: Step[][]): Played => ({ id: 'b', layoutId: 'l', name: 'B', updatedAt: 0, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: steps[i] ?? [] })) });
 
@@ -155,4 +155,38 @@ test('A route an older Dodgy left behind, by moving only the player, is ignored'
 test('An older standing shot also marked On the run is one shot, not two', () => {
   const b = plan([{ beat: 1, x: 3.2, y: 46, tx: 140, ty: 60, fire: true, shooting: true }]);
   assert.equal(moveOf(b, 0, 1).shots.length, 1);
+});
+
+test('A delay takes as long as it says, and 0.8 seconds when it says nothing', () => {
+  const run = (secs?: number) => withMove(plan(), 0, 1, { path: [[3.2, 46], [3.2, 66]], shots: [{ a: 0, b: 0, tx: 100, ty: 46, still: true, ...(secs && { secs }) }] });
+  const lasts = (b: Played) => momentLengths(b)[0] - 20 / PACE;
+  assert.ok(Math.abs(lasts(run()) - 0.8) < 1e-9);
+  assert.ok(Math.abs(lasts(run(2)) - 2) < 1e-9);
+  assert.deepEqual(poseAt(run(2), 0, 1, 1.9), [3.2, 46]);
+});
+
+test('Marks are saved with a run, and a step without them is saved as it always was', () => {
+  const path: Pt[] = [[3.2, 46], [3.2, 66]];
+  const b = withMove(plan(), 0, 1, { path, shots: [], marks: [{ k: 'dive', at: 0.51239 }] });
+  assert.deepEqual(stepAt(b, 0, 1)!.marks, [{ k: 'dive', at: 0.5124 }]);
+  assert.deepEqual(moveOf(b, 0, 1).marks, [{ k: 'dive', at: 0.5124 }]);
+  assert.ok(!('marks' in stepAt(withMove(plan(), 0, 1, { path, shots: [] }), 0, 1)!));
+});
+
+test('A crawl plays at a crawl, and a dive at a run until it lands', () => {
+  const go = (marks: Move['marks'], shots: Move['shots'] = []) => withMove(plan(), 0, 1, { path: [[3.2, 46], [3.2, 86]], shots, marks });
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.01, `${a} is ${b}`);
+  const lasts = (b: Played) => momentLengths(b)[0];
+  near(lasts(go(undefined)), 40 / PACE);
+  near(lasts(go([{ k: 'slide', at: 1 }])), 40 / PACE);
+  near(lasts(go([{ k: 'crawl', at: 0.5 }])), 20 / PACE + 20 / CRAWL);
+  near(lasts(go([{ k: 'crawl', at: 0.25 }, { k: 'run', at: 0.5 }])), 30 / PACE + 10 / CRAWL);
+  near(lasts(go([{ k: 'dive', at: 0.5 }])), 29 / PACE + 11 / CRAWL);
+  near(lasts(go([{ k: 'dive', at: 0.9 }])), 40 / PACE); // it lands them there
+  near(lasts(go([{ k: 'dive', at: 0.5 }, { k: 'run', at: 0.6 }])), 40 / PACE); // up again as they land
+  near(poseAt(go([{ k: 'crawl', at: 0.5 }]), 0, 1, 2)[1], 46 + 20 + CRAWL);
+  // A stop partway through the crawl.
+  const b = go([{ k: 'crawl', at: 0.5 }], [{ a: 0.75, b: 0.75, tx: 100, ty: 46, still: true, secs: 2 }]);
+  near(poseAt(b, 0, 1, 1 + 10 / CRAWL + 1.9)[1], 76);
+  near(poseAt(b, 0, 1, 1 + 10 / CRAWL + 3)[1], 76 + CRAWL);
 });

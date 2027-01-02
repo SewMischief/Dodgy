@@ -79,3 +79,12 @@ test('what’s sent keeps the fans but not whose turn it is, and a newer team pl
   await fields.write('l', 'L', { bunkers: [], zones: [], marks: [], notes: [], breakouts: [sent] } as never);
   assert.equal((await loadBreakouts('l')).find((b) => b.id === 'a')!.ai, false);
 });
+
+test('what’s sent keeps the marks and how long a delay is, and drops what makes no sense', () => {
+  const step = (marks: unknown, secs: unknown) => cleanBreakouts([{ id: 'a', name: 'A', slots: [{ label: 'P1', steps: [{ beat: 1, x: 22, y: 98, path: [3.2, 46, 22, 98], marks, shots: [{ a: 0, b: 0, tx: 100, ty: 50, still: true, secs }] }] }] }])[0].slots[0].steps[0];
+  const sent = [{ k: 'dive', at: 0.4 }, { k: 'run', at: 0.7 }, { k: 'slide', at: 1 }];
+  assert.deepEqual(step(sent, 1.5).marks, sent);
+  assert.equal(step(sent, 1.5).shots![0].secs, 1.5);
+  const bad = step([{ k: 'fly', at: 0.5 }, { k: 'dive', at: 7 }, null], 'long');
+  assert.ok(!('marks' in bad) && !('secs' in bad.shots![0]));
+});

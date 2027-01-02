@@ -2,7 +2,7 @@
 //   node scripts/e2e/play/run.cjs [name] [--size=844x390] [--shots=/some/folder]
 // Each check is a list of [name, code]. The code runs in the game with its clock stopped, and what it returns is printed. A name
 // that doesn't start with _ also takes a picture. Page errors print as ERR. It exits with 1
-// if a check failed or anything came out STUCK.
+// if a check failed, anything came out STUCK, or a check's `bad` list has something in it.
 const { readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { launch } = require('./open.cjs');
@@ -32,7 +32,7 @@ const names = readdirSync(__dirname).filter((f) => f !== 'run.cjs' && f.endsWith
     for (const [step, code] of steps) {
       const r = await page.evaluate(code).catch((e) => 'FAILED ' + e.message.split('\n')[0]);
       if (r !== undefined) console.log(step, JSON.stringify(r));
-      if (/^"FAILED |STUCK/.test(JSON.stringify(r) ?? '')) process.exitCode = 1;
+      if (/^"FAILED |STUCK/.test(JSON.stringify(r) ?? '') || r?.bad?.length) process.exitCode = 1;
       if (step[0] !== '_' && arg('shots')) await page.screenshot({ path: join(arg('shots'), step + '.jpg'), type: 'jpeg', quality: 80 });
     }
     await page.context().close();
