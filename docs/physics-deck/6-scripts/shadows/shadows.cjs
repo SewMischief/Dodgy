@@ -216,7 +216,8 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
     window.requestAnimationFrame = (f) => (k++ < 1 ? raf(f) : 0);
   });
   await page.open();
-  await page.evaluate(`loadLayout(LAYOUTS.findIndex((l) => /Midwest/.test(l.name))); buildField(); 0`);
+  // Clean bunkers: Play's wear the worn kit unless told not to.
+  await page.evaluate(`opt.kit = 0; loadLayout(LAYOUTS.findIndex((l) => /Midwest/.test(l.name))); buildField(); 0`);
   // Straight into the slides through one page of its own, at the size the package's pictures are.
   const paper = await (await page.context().browser().newContext({ viewport: { width: 2000, height: 1250 } })).newPage();
   for (const s of SLIDES.filter((s) => !process.env.ONLY || s.n === +process.env.ONLY))

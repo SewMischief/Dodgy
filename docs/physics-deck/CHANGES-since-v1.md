@@ -190,4 +190,4 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 
 ## C70 (Jan 1, 2027): the mini wedge is 4'6" front to back (Goldy)
 - shadows, shadows-3d, step-gain, shadows-step: redrawn. The mini wedge lies on its side at the Midwest Open, so it's now 4'6" tall (was 3'6"). About 2,430 sq ft (29%) of their half is safe from the box (was 2,390, 29%) and about 2,000 (24%) after one step each (was 1,960, 24%); the step still opens about 550 sq ft and closes about 130.
-- Package v5.12.
+- Package v5.13 (v5.12 was a draft with worn bunkers, never live).
