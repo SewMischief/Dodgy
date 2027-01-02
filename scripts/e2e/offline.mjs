@@ -16,11 +16,15 @@ const check = (ok, m) => {
 const server = await serveDist();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')] });
+// The team's app is never told about a check.
+await ctx.route((u) => /^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1', (r) => r.abort());
 const page = await ctx.newPage();
 page.setDefaultTimeout(20000);
 let errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-page.on('requestfailed', (r) => !/ERR_ABORTED/.test(r.failure()?.errorText ?? '') && errors.push('no ' + r.url().replace(server.url, '')));
+// The app sends its usage report later if it can't now, so that one isn't an error. Anything else it can't get is.
+const USAGE = 'https://logistics.sewmischief.com/api/usage';
+page.on('requestfailed', (r) => r.url() !== USAGE && !/ERR_ABORTED/.test(r.failure()?.errorText ?? '') && errors.push('no ' + r.url().replace(server.url, '')));
 page.on('response', (r) => r.status() >= 400 && errors.push(r.status() + ' ' + r.url().replace(server.url, '')));
 const shot = (n) => shots && page.screenshot({ path: `${shots}/${n}.jpg`, type: 'jpeg', quality: 75 });
 /** Opens the app at a saved place, as a reload there would. */
@@ -78,7 +82,7 @@ await page.waitForTimeout(1200);
 await page.locator('.dm-btn:visible').first().click();
 await page.locator('.dm-bubble:visible', { hasText: 'Play' }).click();
 const game = await gameIn(page);
-await game.locator('#play').click();
+await game.locator('#play').tap();
 await game.locator('#bF').waitFor();
 await page.waitForTimeout(1500);
 check(!errors.length, `Play opens offline${errors.length ? ': ' + [...new Set(errors)].join(', ') : ''}`);
