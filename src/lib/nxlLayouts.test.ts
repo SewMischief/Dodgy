@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NXL_2026_LAYOUTS } from './nxlLayouts.ts';
+import { firstBunkers, NXL_2026_LAYOUTS } from './nxlLayouts.ts';
 import { mirrorHalf } from './mirror.ts';
 
 const KIT = ['can', 'pin', 'wedge', 'brick', 'giantbrick', 'giantwedge', 'clover', 'dorito', 'babydorito', 'snake', 'miniwall', 'temple', 'maya', 'cake', 'tallcake'];
@@ -15,7 +15,7 @@ test('a bunker off the 50 gets a mirrored twin; one on the 50 does not', () => {
 
 for (const n of NXL_2026_LAYOUTS) {
   test(`${n.name}: kit bunkers on the field, with its place and dates`, () => {
-    const bunkers = mirrorHalf(n.half, n.id + '-');
+    const bunkers = firstBunkers(n);
     assert.ok(bunkers.length > 30);
     assert.equal(new Set(bunkers.map((b) => b.id)).size, bunkers.length);
     for (const b of bunkers) {

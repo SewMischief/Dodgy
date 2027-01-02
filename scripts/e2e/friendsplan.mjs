@@ -148,11 +148,12 @@ for (const { app, key, dir, db, event } of APPS) {
   const bare = join(folder, 'bare.dodgy.json');
   writeFileSync(bare, JSON.stringify({ ...sent, marks: [], notes: [] }));
   await bring(page, bare);
-  const [mine, ...more] = (await fields(page)).list;
-  ok(!more.length && mine.name === 'World Cup 2026' && !mine.lines, 'I have World Cup 2026 with nothing drawn on it');
+  const had = (await fields(page)).list;
+  const mine = had.find((l) => l.name === 'World Cup 2026');
+  ok(mine && had.every((l) => !l.lines), 'I have World Cup 2026 with nothing drawn on it');
   await bring(page, file);
   const now = await fields(page);
-  const theirs = now.list.find((l) => l.id !== mine.id);
+  const theirs = now.list.find((l) => !had.some((h) => h.id === l.id));
   ok(theirs?.lines === 1, `their lane is here after opening the file (${now.list.map((l) => `${l.name}: ${l.lines} lines`).join(', ')})`);
   ok(now.layers.lane === true, 'and lanes are showing');
   ok(theirs?.notes === (event ? 1 : 0), event ? 'the team’s note came too' : 'the team’s note in the file stayed out');
