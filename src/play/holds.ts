@@ -114,12 +114,14 @@ const dice = (a: number, b: number) => {
   return v - Math.floor(v);
 };
 
-/** Picks `n` spots to hold together. It stops after each try, so the work can be spread over many pictures. `seed` changes the setup a little from point to point. */
+/** Picks `n` spots to hold together. It stops after each try, so the work can be spread over many pictures. `seed` changes the setup a little from point to point.
+ * `crowds`: a spot that can't be held along with these others. */
 export function* setUp<S extends Held & { x: number; y: number; b: object }>(
   spots: readonly S[], n: number, seed: number, goal: number, block: Uint8Array, from: readonly number[],
+  crowds: (s: S, others: readonly S[]) => boolean = () => false,
 ): Generator<void, S[]> {
   const shot = new Float32Array(N), liked = spots.map((_, i) => dice(i + 1, seed) * 16);
-  const fits = (s: S, L: readonly S[]) => !L.some((q) => q.b === s.b || Math.hypot(q.x - s.x, q.y - s.y) < 7);
+  const fits = (s: S, L: readonly S[]) => !crowds(s, L) && !L.some((q) => q.b === s.b || Math.hypot(q.x - s.x, q.y - s.y) < 7);
   const value = (L: readonly S[]) => worth(waysIn(goal, block, together(L, shot)), from, L) + L.reduce((a, s) => a + liked[spots.indexOf(s)], 0);
   let set: S[] = [], now = -1e9;
   while (set.length < n) {
