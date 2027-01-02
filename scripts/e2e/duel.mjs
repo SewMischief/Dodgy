@@ -37,6 +37,8 @@ async function run(app) {
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => ok(false, `${app}: page error: ${e.message}`));
   const shot = (n) => shots && page.screenshot({ path: `${shots}/duel-${app.replace(' ', '')}-${n}.png` });
+  // the sizes Play offers, with the picked one starred
+  const sizes = (game) => game.locator('#menu').evaluate((e) => [...e.querySelectorAll('[data-k=size]')].map((b) => b.textContent.trim() + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '));
   // Field Day's home has every layout in a row, and five buttons that open the picked one. Dodgy's Fields has a card each.
   const fieldDay = app === 'Field Day', HOME = fieldDay ? '.field-start' : '.fh-hero';
   const pick = (name) => page.locator(`.field-strip [aria-label="${name}"]`).click();
@@ -110,6 +112,9 @@ async function run(app) {
   await to('Play');
   const duel = await gameIn(page);
   ok((await duel.locator('#lb').innerText()).includes(NAME), `${app}: Play opens on it`);
+  const first = await sizes(duel);
+  ok(first === '1v1* 2v2', `${app}: with 1v1 picked, and only 2v2 besides (${first})`);
+  await duel.locator('[data-k=size][data-v="2"]').click();
   await duel.locator('#lb').click();
   ok((await duel.locator('#lays button', { hasText: 'Hormesis' }).count()) === 1, `${app}: and lists it once`);
   await shot('play');
@@ -195,6 +200,8 @@ async function run(app) {
   ok(ends.every((v) => v > 0.93), `${app}: a normal layout's start boxes are at the ends (${ends.map((v) => v.toFixed(2)).join(', ')})`);
   await to('Play');
   const game = await gameIn(page);
+  const after = await sizes(game);
+  ok(after === '1v1 3v3 5v5*', `${app}: a normal layout still has every size, with yours picked (${after})`);
   await game.locator('#lb').click();
   const list = await game.locator('#lays').evaluate((e) => e.textContent);
   ok(list.includes('World Cup 2021') && list.split('Hormesis').length === 2, `${app}: Play's layouts have it once from there too`);
