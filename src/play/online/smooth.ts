@@ -5,7 +5,7 @@ import { LAP, type Move } from './wire.ts';
 
 /** Ticks in a millisecond. */
 export const MS = 0.06;
-const LAST = 90; // how many arrivals the wait goes by: the last 3 seconds
+const LAST = 90; // how many updates the wait goes by: the last 3 seconds
 const LEAST = 60 * MS, MOST = 260 * MS, SPARE = 5 * MS;
 const GROW = 0.15, SHRINK = 0.05; // how fast the wait may change, as a share of the time that passes
 const ON = 130 * MS; // how long they carry on the way they were going when the next update is late
@@ -29,7 +29,8 @@ export class Friend {
   freezes = 0;
   private kept: Array<{ k: number; m: Move }> = [];
   private late: number[] = [];
-  private gaps: number[] = [];
+  /** How long a wait each new update would have needed, to be here before the one before it ran out. */
+  private need: number[] = [];
   private off = [0, 0];
   private offAt = 0;
   private last = NaN;
@@ -40,8 +41,8 @@ export class Friend {
     const L = this.kept, newest = L.at(-1);
     if (L.some((q) => q.k === k) || (newest && k < newest.k - 60)) return;
     this.late.push(now - k);
-    if (newest && k > newest.k) this.gaps.push(k - newest.k);
-    for (const l of [this.late, this.gaps]) if (l.length > LAST) l.shift();
+    if (newest && k > newest.k) this.need.push(now - newest.k);
+    for (const l of [this.late, this.need]) if (l.length > LAST) l.shift();
     const s = now - this.wait, was = this.at(s);
     L.splice(L.filter((q) => q.k < k).length, 0, { k, m });
     const is = this.at(s)!;
@@ -60,7 +61,7 @@ export class Friend {
     if (!newest) return null;
     const dt = now - this.last;
     if (dt > 0) {
-      const want = clamp(share(this.late, 0.95) + share(this.gaps, 0.9) + SPARE, LEAST, MOST);
+      const want = clamp(share(this.need, 0.95) + SPARE, LEAST, MOST);
       this.wait += clamp(want - this.wait, -SHRINK * dt, GROW * dt);
     }
     if (!(dt <= 0)) this.last = now;

@@ -32,7 +32,8 @@ export class Room extends DurableObject<Env> {
   /** When the room opened. Every time in it counts from here. */
   private opened = Date.now();
   private born = Date.now();
-  private who = new Map<Socket, { seat: number; gen: number }>();
+  /** Every open socket, and whose it is. A phone's first one (lane 0) is its link to the room. The others only carry updates. */
+  private who = new Map<Socket, { seat: number; gen: number; lane: number }>();
   private told = -1;
   private check = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -48,9 +49,9 @@ export class Room extends DurableObject<Env> {
     const was = this.sql<{ v: string }>('SELECT v FROM kept WHERE k = ?', 'room')[0];
     if (was) ({ r: this.r, opened: this.opened, used: this.used } = JSON.parse(was.v));
     this.told = this.r.n;
-    for (const ws of ctx.getWebSockets()) if (ws.readyState === 1) this.who.set(ws, ws.deserializeAttachment() as { seat: number; gen: number });
+    for (const ws of ctx.getWebSockets()) if (ws.readyState === 1) this.who.set(ws, ws.deserializeAttachment() as { seat: number; gen: number; lane: number });
     // After a new version of this, every link is cut, and nobody hears it. Whoever doesn't come back is gone.
-    this.r.seats.forEach((s, i) => s && !s.gone && ![...this.who.values()].some((w) => w.gen === s.gen) && closed(this.r, i, s.gen, this.now));
+    this.r.seats.forEach((s, i) => s && !s.gone && !this.main(i) && closed(this.r, i, s.gen, this.now));
     // A phone that's alone asks now and then whether its link still works. This answers without waking the room, so it costs nothing.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('here?', 'here'));
   }
@@ -73,18 +74,33 @@ export class Room extends DurableObject<Env> {
     if (!socket(req)) return Response.json({ room: this.r, used: this.used, born: this.born, numbers: this.sql<{ v: string }>('SELECT v FROM numbers ORDER BY at DESC LIMIT 400').map((n) => JSON.parse(n.v)) });
     if (q.get('b') !== this.env.BUILD) return no(OLD);
     if (this.count(20) > this.most) return no(LIMIT);
+    const id = String(q.get('id')).slice(0, 40), visit = String(q.get('v')).slice(0, 40), lane = Number(q.get('lane'));
+    if (lane) {
+      const seat = this.r.seats.findIndex((s) => s?.on && s.id === id && s.visit === visit);
+      return seat >= 0 && (lane === 1 || lane === 2) ? this.let({ seat, gen: this.r.seats[seat]!.gen, lane }).theirs : no(AGAIN);
+    }
     for (const [s, w] of this.who) heard(this.r, w.seat, Math.max(this.r.seats[w.seat]!.seen, (this.ctx.getWebSocketAutoResponseTimestamp(s)?.getTime() ?? 0) - this.opened));
-    const at = enter(this.r, String(q.get('id')).slice(0, 40), String(q.get('v')).slice(0, 40), this.now);
+    const at = enter(this.r, id, visit, this.now);
     if (!at) return no(FULL);
-    for (const [old, w] of this.who) if (w.seat === at.seat) this.drop(old, AGAIN);
-    const { 0: theirs, 1: ws } = new WebSocketPair();
-    this.ctx.acceptWebSocket(ws);
-    ws.serializeAttachment(at);
-    this.who.set(ws, at);
+    const { ws, theirs } = this.let({ ...at, lane: 0 });
     ws.send(JSON.stringify({ t: 'seat', ...at }));
     ws.send(this.news);
     this.go();
-    return new Response(null, { status: 101, webSocket: theirs });
+    return theirs;
+  }
+
+  /** Opens one of a phone's sockets. The one it had in its place is closed, and so are all of an older page's. */
+  private let(at: { seat: number; gen: number; lane: number }) {
+    for (const [old, w] of this.who) if (w.seat === at.seat && (w.lane === at.lane || w.gen !== at.gen)) this.drop(old, AGAIN);
+    const { 0: webSocket, 1: ws } = new WebSocketPair();
+    this.ctx.acceptWebSocket(ws);
+    ws.serializeAttachment(at);
+    this.who.set(ws, at);
+    return { ws, theirs: new Response(null, { status: 101, webSocket }) };
+  }
+  /** A phone's link to the room. */
+  private main(seat: number) {
+    return [...this.who].find(([, w]) => w.seat === seat && !w.lane)?.[0];
   }
 
   private drop(ws: Socket, code: number) {
@@ -106,14 +122,12 @@ export class Room extends DurableObject<Env> {
     return this.used.n;
   }
 
-  private tell(seat: number, m: string | ArrayBuffer) {
-    for (const [ws, w] of this.who)
-      if (w.seat === seat)
-        try {
-          ws.send(m);
-        } catch {
-          // closing
-        }
+  private tell(seat: number, m: string | ArrayBuffer, lane = 0) {
+    try {
+      ([...this.who].find(([, w]) => w.seat === seat && w.lane === lane)?.[0] ?? this.main(seat))?.send(m);
+    } catch {
+      // closing
+    }
   }
 
   webSocketMessage(ws: Socket, m: string | ArrayBuffer) {
@@ -125,13 +139,14 @@ export class Room extends DurableObject<Env> {
     }
     heard(this.r, w.seat, now);
     if (typeof m !== 'string') {
-      if (m.byteLength <= 8000) this.tell(1 - w.seat, m);
+      if (m.byteLength <= 8000) this.tell(1 - w.seat, m, w.lane);
       if (now >= this.check) {
         this.check = now + 250;
         this.go();
       }
       return;
     }
+    if (w.lane) return;
     let t;
     try {
       t = JSON.parse(m);
@@ -155,7 +170,7 @@ export class Room extends DurableObject<Env> {
   webSocketClose(ws: Socket) {
     const w = this.who.get(ws);
     this.drop(ws, 1000);
-    if (!w || [...this.who.values()].some((o) => o.seat === w.seat)) return;
+    if (!w || w.lane || this.main(w.seat)) return;
     closed(this.r, w.seat, w.gen, this.now);
     this.go();
   }

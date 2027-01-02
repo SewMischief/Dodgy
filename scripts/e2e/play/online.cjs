@@ -97,9 +97,10 @@ async function story(a, b) {
 }
 
 const play = (net, secs, ok, o) => async () => {
-  const t = await two(net, o);
+  const t = await two({ ...net, relay: WIFI.relay }, o); // the page's files come on a good signal, because a bad one takes up to a minute or more
   try {
     const [a, b] = await t.open();
+    t.tell(net);
     await a.until('NET.match.together', 'the two were never in a match');
     await wait(secs * 1000);
     const s = await story(a, b);
@@ -137,8 +138,8 @@ const act = (net, f, o) => async () => {
 
 const checks = {
   'home wifi': play(WIFI, 40, smooth(150, 0)),
-  'phone data, with no direct road': play(DATA, 40, smooth(165, 1)), // 123 to 156 ms and hardly ever a freeze, by itself on a quiet computer
-  'a busy venue, with no direct road': play(BUSY, 40, smooth(260, 20)), // the relay's road stops for a moment at each lost packet, so friends do freeze here: 8 to 19 times in 40 seconds
+  'phone data, with no direct road': play(DATA, 40, smooth(165, 1)), // 137 to 145 ms by itself on a quiet computer
+  'a busy venue, with no direct road': play(BUSY, 40, smooth(260, 3)), // with one socket to the relay, a friend froze here 5 to 19 times in 40 seconds
   'a bad signal': play(BAD, 40, () => []),
   'a page loads again in the middle of a point': act(WIFI, async (t, is) => {
     const [a, b] = await t.open();

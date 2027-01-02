@@ -17,10 +17,12 @@ async function until(f, what, ms = 4000) {
 }
 /** A wire that can be cut, or go quiet without closing, as a phone's does when it changes networks. */
 async function wire(to) {
-  const pairs = new Set(), w = { quiet: false, made: 0 };
+  const pairs = new Set(), w = { quiet: false, down: false, made: 0, all: [] };
   const s = createServer((a) => {
+    if (w.down) return a.destroy();
     const b = connect(to, '127.0.0.1'), p = [a, b];
     w.made++;
+    w.all.push(p);
     pairs.add(p);
     for (const [x, y] of [[a, b], [b, a]]) {
       x.on('data', (d) => w.quiet || p.quiet || y.write(d));
@@ -74,7 +76,7 @@ const checks = {
   'moves and shots come by the relay, each one once, and in order': async ({ link }) => {
     const a = await link('a'), b = await link('b');
     await until(() => a.other && b.other, 'both');
-    for (let k = 1; k <= 20; k++) a.send({ k, point: 1, move, shots: k === 5 ? [{ ...shot, k }] : [], calls: [] });
+    for (let k = 1; k <= 20; k++, await wait(5)) a.send({ k, point: 1, move, shots: k === 5 ? [{ ...shot, k }] : [], calls: [] });
     await until(() => b.all.length === 20, '20');
     assert.deepEqual(b.all.map((u) => u.k), [...Array(20)].map((_, i) => i + 1));
     assert.equal(b.all[4].shots.length, 1);
@@ -100,6 +102,46 @@ const checks = {
     stop();
   },
 
+  'it has three sockets in a match, used in turns. When one is stuck, nothing waits for it, and it’s replaced': async ({ link }) => {
+    const a = await link('a');
+    await until(() => a.linked, 'in');
+    await wait(600);
+    assert.equal(a.w.made, 1, 'one is enough alone');
+    const b = await link('b'), sent = new Map(), came = new Map();
+    a.want = b.want = true;
+    await until(() => a.news?.phase === 'play' && a.w.made === 3 && b.w.made === 3, 'three each');
+    const send = a.send.bind(a), got = b.all.push.bind(b.all), stop = playing(a, b), alive = setInterval(() => b.say({ t: 'touch' }), 1000);
+    a.send = (u) => (sent.set(u.k, performance.now()), send(u));
+    b.all.push = (...l) => (l.forEach((u) => came.set(u.k, performance.now())), got(...l));
+    const { gen } = a, { point } = a.news, latest = (from) => Math.max(...[...sent].filter(([, t]) => t > from && performance.now() - t > 400).map(([k, t]) => (came.get(k) ?? 1e9) - t));
+    await wait(500);
+    for (const n of [1, 0]) {
+      const from = performance.now();
+      a.w.all.at(n).quiet = true; // the second one, then the first, which everything about the room goes by
+      await until(() => a.w.made === (n ? 4 : 5) && a.linked, n ? 'a new second one' : 'a new first one', 6500);
+      await wait(700);
+      assert.ok(latest(from) < 120, `socket ${n + 1} stuck: an update came ${Math.round(latest(from))} ms late`);
+    }
+    assert.deepEqual([a.gen, a.news.phase, a.news.point], [gen, 'play', point]);
+    clearInterval(alive);
+    await until(() => a.news.idle, 'idle', 9000);
+    stop();
+    await wait(600);
+    assert.equal(a.w.all.filter((p) => !p.quiet && !p[0].destroyed).length, 1, 'and one again once it’s idle');
+  },
+
+  'when the signal is back, so are all three sockets, at once': async ({ link }) => {
+    const a = await link('a'), b = await link('b'), up = (l) => l.w.all.filter((p) => !p[0].destroyed).length;
+    await until(() => up(a) === 3 && up(b) === 3, 'three each');
+    b.w.down = true;
+    b.w.cut();
+    await wait(7000);
+    b.w.down = false;
+    b.hurryUp();
+    await until(() => b.linked, 'back', 500);
+    await until(() => up(b) === 3, 'all three', 600);
+  },
+
   'a link that goes quiet without closing is noticed, in a match and alone': async ({ link }) => {
     const a = await link('a');
     await until(() => a.linked && a.clock.ready, 'in');
@@ -107,11 +149,11 @@ const checks = {
     let t = Date.now();
     await until(() => a.w.made === 2 && a.linked, 'back, alone', 14_000);
     const alone = Date.now() - t, b = await link('b');
-    await until(() => a.other && b.other, 'both');
+    await until(() => a.w.made === 4 && b.w.made === 3, 'both, with three sockets each');
     const stop = playing(a, b);
     a.w.hush();
     t = Date.now();
-    await until(() => a.w.made === 3 && a.linked, 'back, in a match', 8000);
+    await until(() => a.w.made === 7 && a.linked, 'back, in a match', 8000);
     assert.ok(Date.now() - t < 5600, `in a match: ${Date.now() - t} ms`);
     assert.ok(alone < 12_600, `alone: ${alone} ms`);
     stop();

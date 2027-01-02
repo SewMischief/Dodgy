@@ -34,8 +34,21 @@ test('a friend is shown where they really were, a short wait ago', () => {
 });
 
 test('the wait is as long as the slowest 1 in 20 takes, and one more update', () => near(play(20, () => 50, { each: (f, now) => void f.show(now) }).wait / MS, 50 + 38, 3));
+test('a phone whose pictures fall right between two ticks isn’t shown later for it', () => {
+  const f = new Friend();
+  let now = 0;
+  for (let i = 0; i < 600; i++) {
+    // they leave evenly, but what's in them is from 3 ticks later, then 1, then 3
+    const left = i * 2 + (i % 2 ? 1.01 : 0.99);
+    for (; now < left + 6; now++) f.show(now);
+    f.got(Math.floor(left), move(), left + 6);
+  }
+  near(f.wait / MS, 155, 2); // 100 on the way, 33 until the next one, and 17 because a tick is the closest they can say
+  assert.equal(f.freezes, 0);
+});
 test('on a fast link the wait stops at 60 ms', () => near(play(20, () => 5, { each: (f, now) => void f.show(now) }).wait / MS, 60, 0.1));
-test('on a bad link the wait stops at 260 ms', () => near(play(20, (i) => (i % 3 ? 500 : 50), { each: (f, now) => void f.show(now) }).wait / MS, 260, 0.1));
+test('on a bad link the wait stops at 260 ms', () => near(play(20, () => 500, { each: (f, now) => void f.show(now) }).wait / MS, 260, 0.1));
+test('updates that come after newer ones don’t make the wait longer', () => near(play(20, (i) => (i % 3 ? 500 : 50), { each: (f, now) => void f.show(now) }).wait / MS, 50 + 100 + 5, 3));
 test('a phone that draws 20 pictures a second gets a longer wait, so nobody stutters', () => {
   const f = play(20, () => 40, { gap: 3, each: (f, now) => void f.show(now) });
   near(f.wait / MS, 40 + 50 + 5, 4);

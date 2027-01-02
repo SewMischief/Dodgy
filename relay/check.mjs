@@ -23,8 +23,8 @@ await new Promise((r) => site.once('listening', r));
 async function room(port) {
   const relay = await serve({ KEY, BUILD, FROM: `http://127.0.0.1:${site.address().port}/${port}`, A_DAY: '40000' }, { port, idle: 20_000 }), at = `127.0.0.1:${relay.port}`, open = [];
   /** A pretend phone. */
-  function phone(id, visit = 'v1', { key = KEY, build = BUILD } = {}) {
-    const ws = new WebSocket(`ws://${at}/room?k=${key}&b=${build}&id=${id}&v=${visit}`), p = { ws, got: [], bytes: [], room: null, seat: null, code: null };
+  function phone(id, visit = 'v1', { key = KEY, build = BUILD, lane = 0 } = {}) {
+    const ws = new WebSocket(`ws://${at}/room?k=${key}&b=${build}&id=${id}&v=${visit}${lane ? '&lane=' + lane : ''}`), p = { ws, got: [], bytes: [], room: null, seat: null, code: null };
     ws.binaryType = 'arraybuffer';
     ws.onmessage = (e) => {
       if (typeof e.data !== 'string') return p.bytes.push(new Uint8Array(e.data));
@@ -229,6 +229,56 @@ const only = process.argv[2], checks = {
     const c = phone('c');
     await c.until((q) => q.code !== null);
     assert.equal(c.code, 4002);
+  },
+
+  'a phone’s other sockets only carry updates, each to the same one on the other phone, and they still do after the room slept': async ({ two, phone, numbers }) => {
+    const [a, b] = await two(), a1 = phone('a', 'v1', { lane: 1 }), a2 = phone('a', 'v1', { lane: 2 }), b1 = phone('b', 'v1', { lane: 1 });
+    for (const p of [a1, a2, b1]) await p.until((q) => q.ws.readyState === 1);
+    const try3 = async (n) => {
+      a1.say(new Uint8Array([n, 1]));
+      await b1.until((q) => q.bytes.some((m) => m[0] === n));
+      a2.say(new Uint8Array([n, 2])); // the other phone hasn't got a third one yet
+      await b.until((q) => q.bytes.some((m) => m[0] === n));
+      a.say(new Uint8Array([n, 0]));
+      await b.until((q) => q.bytes.filter((m) => m[0] === n).length === 2);
+      assert.deepEqual([a, a1, a2].map((p) => p.bytes.length), [0, 0, 0]);
+      assert.deepEqual(b1.bytes.filter((m) => m[0] === n).map((m) => m[1]), [1]);
+    };
+    await try3(7);
+    a1.say({ t: 'set', decide: 'shooter' });
+    a.say({ t: 'set', look: 'late' });
+    await b.until((q) => q.room.set.look === 'late');
+    assert.equal(b.room.set.decide, 'target', 'only the first socket changes anything');
+    assert.deepEqual([a1, a2, b1].map((p) => p.got.length), [0, 0, 0], 'or hears about the room');
+    const { born } = await numbers();
+    await wait(13_000);
+    await try3(8);
+    assert.notEqual((await numbers()).born, born, 'the room did sleep');
+  },
+
+  'another socket needs its own page to be in. When it closes, nothing stops. When the first one does, the phone is gone': async ({ two, phone }) => {
+    const [a, b] = await two();
+    for (const [id, visit, lane] of [['x', 'v1', 1], ['b', 'v0', 1], ['b', 'v1', 9]]) {
+      const p = phone(id, visit, { lane });
+      await p.until((q) => q.code !== null);
+      assert.equal(p.code, 4001, `${id} ${visit} ${lane}`);
+    }
+    ready(a, b);
+    const stop = talking(a, b), b1 = phone('b', 'v1', { lane: 1 });
+    await b.until((q) => q.room.phase === 'play');
+    const { point } = b.room;
+    await leave(b1);
+    const again = phone('b', 'v1', { lane: 1 }), alive = talking(again);
+    await wait(3500);
+    assert.deepEqual([a.room.phase, a.room.point, b.code], ['play', point, null]);
+    await leave(b);
+    await a.until((q) => !q.room.here[b.seat.seat], 3600);
+    const b2 = phone('b', 'v2');
+    await again.until((q) => q.code !== null);
+    assert.equal(again.code, 4001, 'and a new page ends what the old one had');
+    await b2.until((q) => q.seat);
+    stop();
+    alive();
   },
 
   'the two choices are shared, and rubbish does no harm': async ({ two }) => {

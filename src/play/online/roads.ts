@@ -1,4 +1,4 @@
-// Every update goes to the other phone by two roads at once: straight there, which is faster but can lose some, and by the relay, which never does.
+// Every update goes to the other phone by two roads at once: straight there, which is faster but can lose some, and by the relay, which never does, but can get stuck for a moment.
 // Out decides what goes on each, and In lets each one count once. Pure, so it can be tested without a network.
 import { pack, unpack, type Update } from './wire.ts';
 
@@ -22,7 +22,7 @@ export class Out {
     // A move that waited is no use to anyone. A shot is.
     if (!free) this.held = this.held.filter((h, i) => h.keep || i === this.held.length - 1).slice(-60);
     if (!free || (clear && this.held.length < 3 && !this.held.some((h) => h.keep))) return { direct, relay: null };
-    const relay = join(this.held.map((h) => h.b));
+    const relay = join([...this.held.map((h) => h.b).filter((x) => !this.last.includes(x)), ...this.last]);
     this.held = [];
     return { direct, relay };
   }

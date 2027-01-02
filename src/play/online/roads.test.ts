@@ -13,10 +13,10 @@ test('the direct road gets each update with the two before it, so one lost packe
   assert.deepEqual([1, 2, 3, 4].map((n) => seqs(o.add(update(n), false, true).direct)), [[1], [1, 2], [1, 2, 3], [2, 3, 4]]);
 });
 
-test('the relay gets every update at once, until the direct road is clear. Then it gets three at a time', () => {
+test('the relay gets every update at once, with the two before it, for when one of its sockets is stuck. While the direct road is clear, it gets three at a time', () => {
   const o = new Out();
-  assert.deepEqual([1, 2].map((n) => seqs(o.add(update(n), false, true).relay)), [[1], [2]]);
-  assert.deepEqual([3, 4, 5, 6, 7].map((n) => seqs(o.add(update(n), true, true).relay)), [null, null, [3, 4, 5], null, null]);
+  assert.deepEqual([1, 2, 3, 4].map((n) => seqs(o.add(update(n), false, true).relay)), [[1], [1, 2], [1, 2, 3], [2, 3, 4]]);
+  assert.deepEqual([5, 6, 7, 8, 9].map((n) => seqs(o.add(update(n), true, true).relay)), [null, null, [5, 6, 7], null, null]);
 });
 
 test('a shot never waits for the next two', () => {
@@ -28,8 +28,8 @@ test('a shot never waits for the next two', () => {
 test('while the relay is stuck, all but the newest move are dropped, and shots are kept until it’s back', () => {
   const o = new Out();
   for (let n = 1; n <= 50; n++) assert.equal(o.add(update(n, n === 10 ? { shots: [shot] } : {}), false, false).relay, null);
-  assert.deepEqual(seqs(o.add(update(51), false, true).relay), [10, 50, 51]);
-  assert.deepEqual(seqs(o.add(update(52), false, true).relay), [52]);
+  assert.deepEqual(seqs(o.add(update(51), false, true).relay), [10, 49, 50, 51]);
+  assert.deepEqual(seqs(o.add(update(52), false, true).relay), [50, 51, 52]);
 });
 
 /** Both roads bring the same updates, and the packets look as Out makes them. */

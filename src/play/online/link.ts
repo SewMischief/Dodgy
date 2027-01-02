@@ -1,4 +1,4 @@
-// The link to the other phone, by two roads: a socket to the relay, and a direct one from phone to phone (WebRTC). Each one mends itself, and the match never waits for it.
+// The link to the other phone, by two roads: sockets to the relay, and a direct one from phone to phone (WebRTC). Each one mends itself, and the match never waits for it.
 import { Clock } from './clock.ts';
 import { In, Out } from './roads.ts';
 import type { Choices, Room } from './rules.ts';
@@ -26,6 +26,66 @@ export const pause = (tries: number) => (tries > 12 ? 60_000 : Math.min(8000, 25
 /** The free limit starts over at midnight in London. */
 export const untilReset = (date: number) => 864e5 - (date % 864e5) + 5000;
 
+/** How many sockets to the relay a match uses, in turns. When a packet is lost, its socket is stuck until it has been sent again, and the next updates go by the others.
+ *  Tried on real sockets through pretend networks (Jan 2, 2027): at a busy venue, 13 freezes a minute with one socket, 3 with two, and none with three. */
+export const LANES = 3;
+
+/** One of the other sockets. It only carries updates: everything about the room goes by the first one. */
+class Lane {
+  private url: string;
+  private got: (b: Uint8Array) => void;
+  private ws: WebSocket | null = null;
+  private tries = 0;
+  /** When it began, or may begin again. */
+  private at = 0;
+  private asked = 0;
+  private next = 0;
+
+  constructor(url: string, got: (b: Uint8Array) => void) {
+    this.url = url;
+    this.got = got;
+  }
+
+  get open() {
+    return this.ws?.readyState === 1 ? this.ws : null;
+  }
+
+  beat(want: boolean, t: number) {
+    if (!want) return this.close();
+    if (!this.ws) return t >= this.at ? this.begin(t) : undefined;
+    if (this.asked ? t - this.asked > 3000 : !this.open && t - this.at > 6000) return this.again();
+    if (!this.open || t < this.next) return;
+    if (t - this.at > 5000) this.tries = 0;
+    this.asked ||= t;
+    this.next = t + 2000;
+    this.ws.send('here?');
+  }
+
+  close() {
+    const ws = this.ws;
+    this.ws = null;
+    this.tries = this.at = this.asked = 0;
+    if (!ws) return;
+    ws.onmessage = ws.onclose = null;
+    ws.close();
+  }
+
+  private begin(t: number) {
+    const ws = (this.ws = new WebSocket(this.url));
+    this.at = this.next = t;
+    ws.binaryType = 'arraybuffer';
+    ws.onmessage = (e) => (typeof e.data === 'string' ? (this.asked = 0) : this.got(new Uint8Array(e.data)));
+    ws.onclose = () => this.again();
+  }
+
+  private again() {
+    const { tries } = this;
+    this.close();
+    this.tries = tries + 1;
+    this.at = now() + pause(tries);
+  }
+}
+
 export class Link {
   clock = new Clock();
   seat = -1;
@@ -49,6 +109,8 @@ export class Link {
   private tick: ReturnType<typeof setInterval>;
   private wanted = false;
   private told: boolean | null = null;
+  private more: Lane[];
+  private turn = 0;
 
   // the direct road
   private pc: RTCPeerConnection | null = null;
@@ -68,6 +130,7 @@ export class Link {
   constructor(where: Where, ears: Ears) {
     this.where = where;
     this.ears = ears;
+    this.more = Array.from({ length: LANES - 1 }, (_, i) => new Lane(`${this.address}&lane=${i + 1}`, (b) => this.hear(b, false)));
     this.tick = setInterval(() => this.beat(), 250);
     globalThis.addEventListener?.('online', this.online);
     this.open();
@@ -87,12 +150,17 @@ export class Link {
     return this.in.road(now());
   }
 
+  private get address() {
+    const { url, key, build, id, visit } = this.where;
+    return `${url}/room?k=${key}&b=${build}&id=${id}&v=${visit}`;
+  }
+
   send(u: Omit<Update, 'gen' | 'seq' | 'clear'>) {
-    const t = now(), ws = this.ws, dc = this.dc;
+    const t = now(), dc = this.dc, free = [this.linked ? this.ws : null, ...this.more.map((l) => l.open)].filter((ws) => ws && ws.bufferedAmount < 1500);
     this.seq = (this.seq + 1) % 65536;
-    const { direct, relay } = this.out.add({ ...u, gen: this.gen, seq: this.seq, clear: this.in.clear(t) }, this.theirs.clear && t - this.theirs.at < 1000, this.linked && ws!.bufferedAmount < 1500);
+    const { direct, relay } = this.out.add({ ...u, gen: this.gen, seq: this.seq, clear: this.in.clear(t) }, this.theirs.clear && t - this.theirs.at < 1000, free.length > 0);
     if (dc?.readyState === 'open' && dc.bufferedAmount < 3000) dc.send(direct as Uint8Array<ArrayBuffer>);
-    if (relay) ws!.send(relay as Uint8Array<ArrayBuffer>);
+    if (relay) free[this.turn++ % free.length]!.send(relay as Uint8Array<ArrayBuffer>);
   }
 
   say(m: object) {
@@ -114,6 +182,7 @@ export class Link {
   back() {
     this.clock = new Clock();
     this.told = null;
+    for (const l of this.more) l.close();
     if (this.linked) {
       this.hurry = true;
       this.asked = 0;
@@ -127,6 +196,7 @@ export class Link {
     globalThis.removeEventListener?.('online', this.online);
     this.part();
     this.drop();
+    for (const l of this.more) l.close();
   }
 
   private online = () => {
@@ -134,10 +204,9 @@ export class Link {
   };
 
   private open() {
-    const { url, key, build, id, visit } = this.where;
     this.drop();
     this.began = now();
-    const ws = (this.ws = new WebSocket(`${url}/room?k=${key}&b=${build}&id=${id}&v=${visit}`));
+    const ws = (this.ws = new WebSocket(this.address));
     ws.binaryType = 'arraybuffer';
     ws.onmessage = (e) => this.heard(e.data);
     ws.onclose = (e) => {
@@ -172,6 +241,7 @@ export class Link {
 
   private beat() {
     const t = now(), both = this.other > 0 && !this.news!.idle;
+    for (const l of this.more) l.beat(both, t);
     if (this.linked) {
       if (this.asked && t - this.asked > (this.hurry ? 1500 : both ? 3000 : 4000)) return this.redo(0);
       if (t >= this.next) this.ask(both);
@@ -219,6 +289,7 @@ export class Link {
     if (m.t === 'seat') {
       if (m.gen !== this.gen) this.met = 0;
       Object.assign(this, { seat: m.seat, gen: m.gen, linked: true, why: null, told: null, since: now() });
+      for (const l of this.more) if (!l.open) l.close(); // there's a signal again, so they try now
       this.pings();
       this.sync();
     } else if (m.t === 'room') {
