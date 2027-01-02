@@ -2,13 +2,14 @@
 import { loadLayout, newId, saveLayout } from './store';
 import { NXL_2026_LAYOUTS, type NxlLayout } from './nxlLayouts';
 import { mirrorHalf } from './mirror';
+import { trueBunkers } from './trueLayouts';
 import type { Layout } from './types';
 import { loadAllEvents, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 
 /** The finished layout, saved at `at` (the event's last day, so these sit with the past events). */
 export function nxlLayout(n: NxlLayout, at: number): Layout {
-  return { id: n.id, name: n.name, createdAt: at, updatedAt: at, savedAt: at, bunkers: mirrorHalf(n.half, n.id + '-'), zones: [], event: { ...n.event } };
+  return { id: n.id, name: n.name, createdAt: at, updatedAt: at, savedAt: at, bunkers: trueBunkers(n.id, mirrorHalf(n.half, n.id + '-')), zones: [], event: { ...n.event } };
 }
 
 /**

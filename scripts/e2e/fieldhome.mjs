@@ -55,14 +55,19 @@ const open = async (device) => {
 
 async function names() {
   const { ctx, page, shot } = await open('iPhone 15');
-  for (let i = 0; i < 2; i++) {
+  const heads = () => page.locator('.fh-head').allInnerTexts();
+  const hero = await page.locator('.fh-hero-text').innerText();
+  ok(hero.startsWith('World Cup 2026') && hero.includes('Kissimmee') && !hero.includes('Saved'), `it opens with World Cup 2026 big (${hero.replace(/\s+/g, ' ')})`);
+  const built = await page.locator('.fh-card-head b').allInnerTexts();
+  ok(built.join() === 'Lonestar Open 2026,Midwest Open 2026,Mid-Atlantic Open 2026,Tampa Bay 2026' && (await heads()).join() === '2026 NXL layouts', `the other 2026 NXL layouts are under it (${built.join(' | ')})`);
+  for (let i = built.length; i < built.length + 2; i++) {
     await page.locator('.fh-hero-dots').click();
     await page.getByRole('button', { name: 'Duplicate' }).click();
     await page.locator('.fh-card').nth(i).waitFor();
     await page.waitForTimeout(500);
   }
   const cards = await page.locator('.fh-card-head b').evaluateAll((l) => l.map((e) => ({ name: e.textContent, cut: e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight })));
-  ok(cards.length === 2 && cards.every((c) => !c.cut), `every field's whole name shows on its card (${cards.map((c) => c.name + (c.cut ? ', cut off' : '')).join(' | ')})`);
+  ok(cards.length === built.length + 2 && (await heads()).join() === '2026 NXL layouts,Your fields' && cards.every((c) => !c.cut), `every field's whole name shows on its card (${cards.map((c) => c.name + (c.cut ? ', cut off' : '')).join(' | ')})`);
   await shot('names');
   await ctx.close();
 }

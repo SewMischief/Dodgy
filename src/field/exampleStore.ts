@@ -9,8 +9,11 @@ export async function addExamples(): Promise<void> {
 }
 
 /** For the shelf: which fields are examples, and how to put one back the way it came. */
+const ORDER = exampleLayouts().map((l) => l.id);
 export const examples: Examples = {
-  has: (id) => exampleLayouts().some((l) => l.id === id),
+  title: '2026 NXL layouts',
+  ids: ORDER,
+  has: (id) => ORDER.includes(id),
   reset: async (id) => {
     const l = exampleLayouts().find((x) => x.id === id);
     if (l) await saveLayout(l);

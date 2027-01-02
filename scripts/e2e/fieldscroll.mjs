@@ -30,11 +30,11 @@ async function run(app, url, device) {
   }
   await page.waitForSelector('.fh-hero, .fh-first');
   if (app === 'Field Day') {
-    // Copies of the example, so there are fields to scroll to.
+    // Copies of the example, so there are fields to scroll to. Four other built-in layouts are there already.
     for (let i = 1; i <= 4; i++) {
       await page.locator('.fh-hero-dots').dispatchEvent('click');
       await page.locator('.menu-list .btn', { hasText: 'Duplicate' }).click();
-      await page.waitForFunction((n) => document.querySelectorAll('.fh-card').length >= n, i);
+      await page.waitForFunction((n) => document.querySelectorAll('.fh-card').length >= n, i + 4);
     }
   } else await page.locator('.fh-events > summary').dispatchEvent('click');
   await page.waitForTimeout(600);
