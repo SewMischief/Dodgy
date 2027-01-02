@@ -1,6 +1,6 @@
 // Goldy's rules for diving and sliding (Dec 29): a slide ends on a knee, and a tap or a fresh push stands you up to sprint. A dive stays flat and only crawls.
 // You can dive over a snake beam, and nothing else.
-const F=s=>`(()=>{const R=stickR;let X=R+40,Y=H-R-40,now=1e4,mx,my;const bad=[],o={},ok=(n,v,why)=>{o[n]=why??v;if(!v)bad.push(n)};
+const F=s=>`(()=>{const R=stickR;let X=stickHome()[0]-22,Y=H-R-40,now=1e4,mx,my;const bad=[],o={},ok=(n,v,why)=>{o[n]=why??v;if(!v)bad.push(n)};
 const ev=(t,x,y)=>({pointerId:7,clientX:x,clientY:y,timeStamp:now,type:t,preventDefault(){}}),down=()=>{if(runAt)[X,Y]=runAt;mx=X;my=Y;pdown(ev('pointerdown',X,Y))},up=()=>pup(ev('pointerup',mx,my)),wait=n=>{for(let i=0;i<n;i++){now+=1000/60;lt=now;tick(1/60)}},
 to=(x,y,ms)=>{const n=Math.max(1,Math.round(ms/16.67)),a=mx,b=my;for(let i=1;i<=n;i++){now+=1000/60;lt=now-8;mx=a+(X+x*R-a)*i/n;my=b+(Y+y*R-b)*i/n;pmove(ev('pointermove',mx,my));tick(1/60)}};
 const p=()=>P[0],sp=()=>hyp(p().vx,p().vy),go=()=>{S.m=S.move=null;S.keys={};opt.size=1;opt.mode='practice';startMatch();while(phase!=='live')tick(1/60);B.length=0;occ.fill(0);const q=p();q.x=30;q.y=60;P[1].x=148;P[1].y=118;P[1].safe=q.safe=1e9;view.yaw=0},

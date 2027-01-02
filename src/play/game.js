@@ -220,7 +220,7 @@ function setSide(p,a,dir,far=1,flat=false,slide=false,fire=false){const r=p.low?
   if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}if(best[1]===r&&!bunkerBy(p,LEANBY))while(!slide&&best[0]<OPENLEAN-.1&&clear(best[0]+.2,r))best[0]+=.2;p.dir=dir;p.sr=r;[p.sl,p.sst]=best}
  p.pst=null;if(slide){const u=Math.max(0,far-1);p.sf=fire&&(p.sf||!u&&opt.snap&&!clear(0,r));let l=u*FAROUT;if(p.sf)l=Math.max(l,clear(p.sl+.2,p.sst,p.sm)?p.sl+.2:p.sl);p.pop=p.sst===r||u<.25&&!p.sf?-1:p.sst;while(l>0&&!free(l))l=Math.max(0,l-.05);p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir;return}
  // far runs from 0, tucked in, through 1, just clear of the edge, to 2, as far as you can lean
- p.pop=p.sst===r||far<1.15?-1:p.sst;let l=p.sl*Math.min(1,far);if(far>1)for(const w=p.sl+(far-1)*Math.max(0,FAROUT-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir}
+ p.pop=p.sst===r||far<.5?-1:p.sst;let l=p.sl*Math.min(1,far);if(far>1)for(const w=p.sl+(far-1)*Math.max(0,FAROUT-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(B0)*l*dir;p.ty=Math.cos(B0)*l*dir}
 function bunkerBy(p,far=1.5){let m=far,o=null;for(const b of B){if(hyp(p.x-b.x,p.y-b.y)>b.r+far+1.5)continue;const d=near(b.p,p.x,p.y)[0]-RAD;if(d<m){m=d;o=b}}return o}
 function restStance(b){return!b?1:b.h>=5.7?0:b.h>=3.4?1:2}
 // Shooting on the run is RUNGUN of the sprint the whole way, getting up to speed too (Goldy, Dec 29).
