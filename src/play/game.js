@@ -41,7 +41,7 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* The heights a player can have, in inches (Goldy, Jan 1: "can we make set heights?"). Everyone is 6 ft until you change it. Yours is one setting (tall), and it counts everywhere you play.
    Anyone else's is only for Practice, and is kept as tall, with where they're placed ("Practice, and me in matches"). */
 const TALLS=[60,66,72,76],feet=n=>(n/12|0)+'′'+n%12+'″',tallOf=q=>q.tall||72;
-const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,raceTo:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,xh:0,stain:0,fps:290,ptype:1,otype:0,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,mk1:1,pl1:1,mk3:1,pl3:1,vd:5,vh:1,vs:.2,vw:-20,vw1:0,prac:'shoot',pracUs:'shoot',way0:'auto',way1:'auto',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,ps:1,pr:1,px:false,pw:false,pm:null,keys:{},tall:72,v:6};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,raceTo:6,style:'any',help:0,look:1,duck:true,snap:true,gunrun:0,marks:true,xh:0,stain:0,fps:290,ptype:1,otype:0,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,lit:0,wall:0,view3:0,mk1:1,pl1:1,mk3:1,pl3:1,vd:5,vh:1,vs:.2,vw:-20,vw1:0,prac:'shoot',pracUs:'shoot',way0:'auto',way1:'auto',spot1:2,spot3:1,spot5:0,spotD:2,run:{},stayOut:false,seen:0,sharp:0,ms:1,rmb:0,ps:1,pr:1,px:false,pw:false,pm:null,keys:{},tall:72,v:6};
 /* Your paint. Real grades differ in shell and fill: cheap paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy picked the names and the top two spreads (Dec 31): 9 of 10 shots
    land in a circle 23 inches wide at 100 ft with premium, and 19 with tournament, with the electro, standing still. In degrees each way that's .26 and
@@ -49,7 +49,7 @@ const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div
    ARL-MR-674) .37 to .47. Tournament is an estimate, because no test of today's tournament paint was found. The bouncing is a guess. Opps shoot the
    same four, picked on their own (otype), and start on Rental, the worst (Goldy, Jan 1). Your teammates shoot AIPAINT, which none of this changes. */
 const PAINT=[{n:'Rental',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Field',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.49,t:'Breaks the easiest, and flies very straight.'},{n:'Tournament',bn:.4,sp:.4,t:'Breaks like Premium, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
-let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=5&&(o.help===1||o.help===2)?o.help:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(!(opt.raceTo>=1&&opt.raceTo<=11&&opt.raceTo%1===0))opt.raceTo=6;if(opt.race!==0)opt.race=opt.raceTo;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!TALLS.includes(opt.tall))opt.tall=72;if(!PAINT[opt.ptype])opt.ptype=1;if(!PAINT[opt.otype])opt.otype=0;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;for(const k of['way0','way1'])if(!['auto','hold','push'].includes(opt[k]))opt[k]='auto';if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=0;opt.vs=Math.abs(opt.vs);for(const k of['mk1','pl1','mk3','pl3'])opt[k]=clamp(+opt[k]||1,.05,1);/* Once, for what was saved before version 6: third person starts at the view Goldy picked (Jan 1), your own view keeps its Width, and Dot, which everyone had, becomes Cross */if(!(o.v>=6)){for(const k of['vd','vh','vs','vw'])opt[k]=DEF[k];opt.vw1=+o.vw||0;if(opt.xh===1)opt.xh=0}opt.v=6;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4);opt.ps=clamp(+opt.ps||1,.2,2.5);if(![0,1,2].includes(opt.pr))opt.pr=1}catch(e){}
+let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];opt.help=o.v>=5&&(o.help===1||o.help===2)?o.help:0;if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(!(opt.raceTo>=1&&opt.raceTo<=11&&opt.raceTo%1===0))opt.raceTo=6;if(opt.race!==0)opt.race=opt.raceTo;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!TALLS.includes(opt.tall))opt.tall=72;if(!PAINT[opt.ptype])opt.ptype=1;if(!PAINT[opt.otype])opt.otype=0;if(!('lit'in o))opt.lit=o.fog?1:0;if(opt.lit!==1)opt.lit=0;for(const k of['way0','way1'])if(!['auto','hold','push'].includes(opt[k]))opt[k]='auto';if(![0,1,2].includes(opt.wall))opt.wall=0;if(![0,1,2,3].includes(opt.xh))opt.xh=0;opt.vs=Math.abs(opt.vs);for(const k of['mk1','pl1','mk3','pl3'])opt[k]=clamp(+opt[k]||1,.05,1);/* Once, for what was saved before version 6: third person starts at the view Goldy picked (Jan 1), your own view keeps its Width, and Dot, which everyone had, becomes Cross */if(!(o.v>=6)){for(const k of['vd','vh','vs','vw'])opt[k]=DEF[k];opt.vw1=+o.vw||0;if(opt.xh===1)opt.xh=0}opt.v=6;if(!opt.keys||typeof opt.keys!=='object')opt.keys={};if(!opt.run||typeof opt.run!=='object')opt.run={};opt.ms=clamp(+opt.ms||1,.2,4);opt.ps=clamp(+opt.ps||1,.2,2.5);if(![0,1,2].includes(opt.pr))opt.pr=1;if(opt.gunrun!==1)opt.gunrun=0}catch(e){}
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{if(LANE)return;try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
@@ -243,6 +243,13 @@ function bunkerBy(p,far=1.5){let m=far,o=null;for(const b of B){if(hyp(p.x-b.x,p
 function restStance(b){return!b?1:b.h>=5.7?0:b.h>=3.4?1:2}
 // Shooting on the run is RUNGUN of the sprint the whole way, getting up to speed too (Goldy, Dec 29).
 const RUNGUN=.8;
+/* You set off in a sprint, with your gun down. Shooting brings it up, and it stays up, at RUNGUN, until you've let go of the stick for LETGO seconds (Goldy, Jan 1: "default sprint first, but
+   stay gun up (and 80%) if I start shooting"). Start running with Gun up keeps it up the whole way. A computer's player has it up only while shooting.
+   p.gun is whether it's up, and p.full whether that's a full push, because a jog keeps it up too, at no cost.
+   Off the box no one can shoot for GUNUP seconds (c.want is that you're trying to). Your gun still comes up then, and stays, but it doesn't slow you until it can shoot. Carrying on as a teammate
+   after a hit, you don't move on the way over, so there c.on says whether you're still on the stick. */
+const LETGO=.15;
+function gunFor(p,c,mag,dt){p.idle=mag>.1||c.on?0:(p.idle||0)+dt;p.full=mag>.72;p.gun=c.fire||!!c.want||p.idle<LETGO&&(!!opt.gunrun||!!p.gun)}
 /* Getting up to speed in gear. Goldy's own times: 10 yards in 2 seconds, 20 in 3, and 40 in 5.
    The first steps are quick, the top end builds, and stopping or turning is sharp.
    OFF is yours: your first steps are quicker still, up to 16 ft/s in about .3 s, and the rest builds slower, so those times hold (Goldy, Dec 30: "feels like im
@@ -293,7 +300,7 @@ function crossed(p,on,dt){if(p.ai)return;
 const skyward=p=>p.sw>0?Math.sin(Math.PI*(1-p.sw/CROSS.time)):0;
 function runHand(p,lean,dt){if(p.dive>0||p.slide>0||p.glide>0||p.rise>0||p.rl>0)return;const sp=hyp(p.vx,p.vy),s=p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a);p.rt=sp<10?(p.rt||0)+dt:0;if(lean||p.st||p.rt>.3)p.rh=0;else if(sp>=15&&Math.abs(s)>sp*.5)p.rh=Math.sign(s)}
 function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
- if(p.out)return;const mag=Math.min(1,hyp(c.mx,c.my)),out=c.fire&&(p.ai||opt.snap)||c.peek;if(mag>.3&&!(p.stay&&!p.ai&&p.stayAt&&hyp(p.x-p.stayAt[0],p.y-p.stayAt[1])<4))p.stay=false;p.cd-=dt;if(p.rise>0)p.rise-=dt;
+ if(p.out)return;const mag=Math.min(1,hyp(c.mx,c.my)),out=c.fire&&(p.ai||opt.snap)||c.peek;if(mag>.3&&!(p.stay&&!p.ai&&p.stayAt&&hyp(p.x-p.stayAt[0],p.y-p.stayAt[1])<4))p.stay=false;p.cd-=dt;if(p.rise>0)p.rise-=dt;if(!p.ai)gunFor(p,c,mag,dt);const gun=c.fire||!p.ai&&p.gun&&(gunUp()>=1||!!opt.gunrun);
  const sp=hyp(p.vx,p.vy);
  // a slide keeps you up on your knees with your marker ready, and ends in a crouch. A dive goes flat.
  // You stay flat after a dive, or a flick down, until you choose to get up. Moving, shooting, and leaning all happen from there.
@@ -315,8 +322,8 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
   if(p.box&&!onBox(p,1.2))p.box=false;
   if(p.box&&(p.ai||mag>.1||p.prone)){if(p.ai||p.prone)p.box=false;if(!p.prone)p.low=p.auto=false}
   if(p.low){const b=bunkerBy(p);const w=p.prone?2:p.ai&&b?restStance(b)||1:1;p.rest=w;p.st=p.pop>=0&&(out||c.lean||c.pop!=null||p.ai)&&mag<(p.ai?.5:.25)?p.pop:w}else p.st=p.rest=0;
-  let v=p.ai?(p.st===0?(c.fire?BOT.run*BOT.gun:BOT.run):p.st===1?BOT.crouch:BOT.crawl)*(p.ai.sp||1):p.st===0?(c.fire?30*RUNGUN:30):p.st===1?8.5:CRAWL;const back=mag>.1?Math.cos(adiff(Math.atan2(c.my,c.mx),p.a)):1;if(c.fire&&back<-.3)v*=.8;
-  if(!(p.cut>0&&popUp(p,c.mx,c.my,mag,dt)))run(p,c.mx,c.my,v,mag,dt,p.st===0&&c.fire?p.ai?BOT.gun:RUNGUN:1)}
+  let v=p.ai?(p.st===0?(c.fire?BOT.run*BOT.gun:BOT.run):p.st===1?BOT.crouch:BOT.crawl)*(p.ai.sp||1):p.st===0?(gun?30*RUNGUN:30):p.st===1?8.5:CRAWL;const back=mag>.1?Math.cos(adiff(Math.atan2(c.my,c.mx),p.a)):1;if(c.fire&&back<-.3)v*=.8;
+  if(!(p.cut>0&&popUp(p,c.mx,c.my,mag,dt)))run(p,c.mx,c.my,v,mag,dt,p.st===0&&gun?p.ai?BOT.gun:RUNGUN:1)}
  runHand(p,c.lean,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.stats.run+=hyp(p.vx,p.vy)*dt;p.step+=hyp(p.vx,p.vy)*dt;
  for(let n=0;n<2;n++)for(const b of B){if(hyp(p.x-b.x,p.y-b.y)>b.r+RAD+.2||p.over&&p.dive>0&&b.type==='snake')continue;const q=near(b.p,p.x,p.y),i=pip(b.p,p.x,p.y);if(i||q[0]<RAD+.05){let dx=p.x-q[1],dy=p.y-q[2];const l=hyp(dx,dy)||1,s=i?-1:1;p.x=q[1]+s*dx/l*(RAD+.06);p.y=q[2]+s*dy/l*(RAD+.06)}}
  p.x=clamp(p.x,1,149);p.y=clamp(p.y,1,119);
@@ -336,8 +343,8 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
    (Goldy, per AC, Jan 1: "if you can make their running routes a bit smoother and less jerky, that'd be cool too"). At a bunker they turn to shoot as fast as ever, on a small step too: slower there,
    Pro won 54% of one on ones instead of 58%. */
 const TURN={top:7,build:60,hang:.4};
-function turnTo(p,aim,sp,dt){const go=sp>4;if(aim!=null)p.hang=TURN.hang;else if(!go||(p.hang=(p.hang||0)-dt)>0||p.dive>0)return;
- const d=adiff(aim??Math.atan2(p.vy,p.vx),p.a);if(!go||aim!=null&&p.ai.state==='cover'){p.av=0;p.a+=clamp(d,-16*dt,16*dt);return}
+function turnTo(p,aim,sp,dt){const go=sp>(p.ai.state==='cover'&&aim!=null?10:4);if(aim!=null)p.hang=TURN.hang;else if(!go||(p.hang=(p.hang||0)-dt)>0||p.dive>0)return;
+ const d=adiff(aim??Math.atan2(p.vy,p.vx),p.a);if(!go){p.av=0;p.a+=clamp(d,-16*dt,16*dt);return}
  const v=p.av||0;p.av=v+clamp(clamp(d*9,-TURN.top,TURN.top)-v,-TURN.build*dt,TURN.build*dt);p.a+=Math.abs(p.av*dt)>Math.abs(d)&&p.av*d>0?d:p.av*dt}
 function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;if(!p.ai)pad.due.shift();
  // opponents and teammates allow for drop, and for some of their own running
@@ -887,7 +894,7 @@ $('card').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!
 function goLayout(i){loadLayout(i);save();if($('plan').hidden)spawn(true);else{planBg=null;planUI()}}
 // View: v4.72's four sliders (Goldy, Jan 1: "Clearer on what can be done"), along the bottom, clear of the crosshair, and along the top in first person, clear of your marker too. A finger on the field still drags and pinches
 function viewCard(){camF.clear();camG=null;clearTimeout(whyT);card('<div class="cv">'+viewSeg().replaceAll(' person','')+'<div class="done"><button class="rs" data-a="viewreset">Reset</button><button data-a="viewok">Done</button></div></div>'+shownSets().map(([k,n,a,b,f])=>`<label class="sl"><b>${n}</b><input type="range" data-r="${k}" min="${a}" max="${b}" step="${/^vw/.test(k)?1:b===1?.05:.1}"><output></output></label>`).join('')+'<output class="why" hidden>Lower the camera to get closer</output>','sheet game cam'+(opt.view3?'':' own'),'view');showSet();still3=0}
-function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:barrel(px(p),py(p),p.ez).pitch,st:k?0:p.st,tall:p.tall,sunk:p.sunk,lift:p.lift,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),cr:p.cr,tw:p.tw,sky:skyward(p),tk:k?0:p.tk||0,hk:p.hk,shot:T-p.lastFire,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({o:b.o,x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy,oz:b.oz}))}}
+function snap(){return{p:P.filter(p=>!p.gone).map(p=>{const w=p.out&&p.wk||p,k=w!==p;return{i:p.i,bid:p.bid,side:p.side,lead:p.lead&&{...p.lead},x:w.x,y:w.y,lx:k?0:p.lx,ly:k?0:p.ly,a:w.a,pi:p.ai?0:barrel(px(p),py(p),p.ez).pitch,st:k?0:p.st,tall:p.tall,sunk:p.sunk,lift:p.lift,out:p.out,step:w.step,dive:p.dive,slide:p.slide,glide:p.glide,sT:p.sT,rise:p.rise,l0:p.l0,air:p.air,arc:p.arc,over:p.over,rl:p.rl,hd:handOf(p),cr:p.cr,tw:p.tw,sky:skyward(p),tk:k?0:p.tk||0,hk:p.hk,shot:T-p.lastFire,gun:p.gun,full:p.full,up:gunUp(),vx:w.vx,vy:w.vy}}),b:balls.map(b=>({o:b.o,x:b.x,y:b.y,z:b.z,s:b.s,tr:b.tr,off:b.off,ox:b.ox,oy:b.oy,oz:b.oz}))}}
 let lastKill=[0,0],still=0;
 // short calls from teammates, shown under the score
 const NAME=[['You','Juno','Mako','Pepper','Dash'],['Blitz','Onyx','Rook','Viper','Zed']];let calls=[];
@@ -920,7 +927,7 @@ function tick(dt){toEye();
  for(const p of P)if(p.out&&!p.gone&&!(p.resp>0)&&T-p.outT>.7)walkOff(p,dt);if(big()&&(spotT-=dt)<=0){spotT=1;spot()}
  for(const p of P){p.x0=px(p);p.y0=py(p)}ride(0);
  tk++;for(const p of P)if(!p.out&&(tk+p.i)%2===0)for(const e of P)if(e.side!==p.side)p.eyes[e.i]=canSee(p,e);hearCalls();
- for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?LANE?null:think(p,dt):human(p));if(gunUp()<1)for(const c of cs)if(c)c.fire=false;if(offBreak())P.forEach((p,i)=>{if(p.ai&&cs[i]&&!p.out)passBy(p,cs[i])});P.forEach((p,i)=>cs[i]&&step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
+ for(const p of P)if(!p.ai)yours(p,dt);for(const p of P)if(p.ai)share(p,dt);const cs=P.map(p=>p.ai?LANE?null:think(p,dt):human(p));if(gunUp()<1)for(const c of cs)if(c){c.want=c.fire;c.fire=false}if(offBreak())P.forEach((p,i)=>{if(p.ai&&cs[i]&&!p.out)passBy(p,cs[i])});P.forEach((p,i)=>cs[i]&&step(p,cs[i],dt));for(const p of P)if(!p.out)tuck(p,dt);stepBalls(dt);
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
@@ -1023,7 +1030,7 @@ const LEANGO=.6;
 // how far a thumb can go that way before the screen ends. A touch near the side of the circle has less room than a full push takes, so there, all of it is a full push
 const toEdge=(o,x,y)=>Math.min(x<0?(o.ox-8)/-x:x>0?(W-8-o.ox)/x:1e9,y<0?(o.oy-8)/-y:y>0?(H-8-o.oy)/y:1e9);
 function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!p.low||p.can);const mv=up?null:S.move;if(!up)S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,pop:null,far:1,soft:false,tip:false},tapped=S.dive;S.dive=S.rel=false;
- if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
+ if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;c.on=!!S.m||keyWay().some(k=>k);return c}
  let r=0,f=0;const R=stickR;if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/Math.min(R*.85,Math.max(R*.3,toEdge(S.m,dx/d,dy/d))));r=dx/d*k;f=-dy/d*k}}
  // Leaned out, your feet stay put (Goldy, Dec 30: "if i’m leaning, i shouldn’t move around either"), until you push the stick past LEANGO. That's a run, and it ends the lean.
  // Shooting leans you out too, but there a push you'd already begun keeps you moving.
@@ -1046,7 +1053,7 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;const up=p.slide>0&&(!
 // You got hit: you carry on as the closest teammate, and they take your place on the sideline
 function takeOver(e){let m=null,bd=1e9;for(const p of P)if(!p.side&&!p.out){const d=hyp(p.x-e.x,p.y-e.y);if(d<bd){bd=d;m=p}}S.lens=1;S.peek=S.zoom=false;S.lt=null;S.hold=null;if(!m)return e;
  S.from={x:px(e),y:py(e),z:e.ez,yaw:view.yaw,pitch:view.pitch};
- for(const k of new Set([...Object.keys(e),...Object.keys(m)]))if(!['i','ai','stats','side'].includes(k))[e[k],m[k]]=[m[k],e[k]];
+ for(const k of new Set([...Object.keys(e),...Object.keys(m)]))if(!['i','ai','stats','side','gun','full','idle'].includes(k))[e[k],m[k]]=[m[k],e[k]];
  e.safe=2.2;S.fly=1.25;e.ez=tallAt(e,CE);e.pst=null;view.yaw=view.pitch=0;return m}
 
 /* Tilt: turning the device turns your aim by the same amount, on top of your thumb.
@@ -1398,8 +1405,8 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  // On your feet, the hips, legs, and collar are recorded steps (gait.ts), and `on` is how much of them shows. A new move eases out of them, and they rise and fall with it (dy).
  const S1=f.run??=stride(),up=st===0&&!air&&!sl,cut=p.rise>0&&!f.rose,gone=cut?0:p.step-S1.last;S1.last=p.step;f.rose=p.rise>0;if(up||fresh){f.gv=sp;f.gw=way;f.gr=run}if(cut)plant(S1,handOf(p)>0,sp);
  const on0=up?ease(sp/2.5)*(1-out)*(1-Math.min(1,Math.abs(lean)*1.25)):0;S1.on=fresh?on0:S1.on+clamp(on0-S1.on,-dt/.24,dt/.14);const on=ease(S1.on),R=on>0?take(S1,f.gv,adiff(f.gw,a),gone>0&&gone<6?gone:0,dt):null,dy=f.h-3.02+.1*f.gr,mix=(v,q,k=on)=>[0,1,2].map(i=>lerp(v[i],q[i],k));
- // At a full sprint both arms pump, with the marker in one hand. It comes back up to shoot or load, and to look anywhere but where you're running (Goldy, Dec 30)
- const pump0=up&&!p.out&&!(p.rl>0)&&(p.shot??T-p.lastFire)>.6&&Math.abs(md)<.9?clamp((sp-20)/5,0,1):0;S1.pump=fresh?pump0:S1.pump+(pump0-S1.pump)*(1-Math.exp(-dt*(up&&pump0<S1.pump?16:8)));
+ // At a full sprint both arms pump, with the marker in one hand: yours from your first steps (Goldy, Jan 1). It comes back up to shoot or load, and to look anywhere but where you're running (Goldy, Dec 30)
+ const pump0=up&&!p.out&&!p.gun&&!(p.rl>0)&&(p.shot??T-p.lastFire)>.6&&Math.abs(md)<.9?clamp(p.full?(sp-5)/6:(sp-20)/5,0,1):0;S1.pump=fresh||p.gun&&!o.line&&(p.shot??T-p.lastFire)<.05/* in a replay your marker is up for the first ball, as it is while you play (onLine) */?pump0:S1.pump+(pump0-S1.pump)*(1-Math.exp(-dt*(up&&pump0<S1.pump?16:8)));
  const ph=p.step*.62,am=sl||air?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
  f.hd=(f.hd??1)+(handOf(p)-(f.hd??1))*(1-Math.exp(-dt*13));
  // hips turn part of the way toward where they're running, and the chest a little away from the marker
@@ -1802,7 +1809,7 @@ function letGo(e){const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;ctl.drag
   const q=findRoom({...D.s,x:D.x,y:D.y},runClear(D.id,taken),D.room),k=tall?'up':'side';BT={...BT,[k]:{...BT[k],[D.id]:toPlace(...q,D.room)}}}ctlDid()}
 for(const t of['pointerup','pointercancel'])$('ctl').addEventListener(t,letGo);
 const KN=Object.values(KITS),kitSeg=()=>{const k=LAYOUTS[opt.layout].kit;return seg('kit','Bunkers',[1,2,0].map(i=>[i,KN[i]]))+(k==null?'':'<p class="nt">This field is set to '+KN[k]+' in Build.</p>')};
-const setSegs=()=>kitSeg()+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('xh','Crosshair',[[0,'Cross'],[1,'Dot'],[2,'Circle'],[3,'Off']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('lit','Where opps can’t see you',[[0,'Off'],[1,'Lit']])+`<div data-wall${opt.lit?'':' hidden'}>${seg('wall','Wall where danger starts',[[0,'Off'],[1,'Light'],[2,'Stripes']])}</div>`,setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+(hasMouse()?line('keys','Mouse and keyboard','data-a="keys"'):'')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('')+seg('tall','Your height',TALLS.map(n=>[n,feet(n)]));
+const setSegs=()=>kitSeg()+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('gunrun','Start running with',[[0,'Gun down'],[1,'Gun up']])+seg('xh','Crosshair',[[0,'Cross'],[1,'Dot'],[2,'Circle'],[3,'Off']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('lit','Where opps can’t see you',[[0,'Off'],[1,'Lit']])+`<div data-wall${opt.lit?'':' hidden'}>${seg('wall','Wall where danger starts',[[0,'Off'],[1,'Light'],[2,'Stripes']])}</div>`,setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+(hasMouse()?line('keys','Mouse and keyboard','data-a="keys"'):'')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('')+seg('tall','Your height',TALLS.map(n=>[n,feet(n)]));
 // Race to goes up by one with each tap, and after 11 starts again at 1 (Goldy, Jan 1). Coming back from Unlimited, the first tap keeps your number.
 const raceSeg=()=>{const n=opt.raceTo;return`<div class="row"><b>Length</b><div class="seg"><button data-k="race" data-v="${opt.race?n%11+1:n}" aria-pressed="${!!opt.race}">Race to ${n}</button><button data-k="race" data-v="0" aria-pressed="${!opt.race}">Unlimited</button></div></div>`};
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');

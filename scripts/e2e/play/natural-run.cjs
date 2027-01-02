@@ -1,7 +1,7 @@
 // how everyone runs (gait.ts): real steps at every speed and any way at all, with the head, chest, and marker still downfield
 const F=s=>`(()=>{${s}})()`;
 const SETUP=`opt.view3=0;opt.size=1;opt.mode='practice';loadLayout(0);startMatch();while(phase!=='live')tick(1/60);pointT=9;B.length=0;occ.fill(0);const p=P[0],r={},bad=[];
-const fresh=o=>{if(figs[p.bid]){scene.remove(figs[p.bid].g);figs[p.bid]=null}Object.assign(p,{x:75,y:60,vx:0,vy:0,a:0,low:false,prone:false,auto:false,stay:false,dive:0,slide:0,glide:0,rise:0,cut:0,st:0,rest:0,lx:0,ly:0,rl:0,out:false,hd:1,step:0,lastFire:-9,...o})};
+const fresh=o=>{if(figs[p.bid]){scene.remove(figs[p.bid].g);figs[p.bid]=null}Object.assign(p,{x:75,y:60,vx:0,vy:0,a:0,low:false,prone:false,auto:false,stay:false,dive:0,slide:0,glide:0,rise:0,cut:0,st:0,rest:0,lx:0,ly:0,rl:0,out:false,gun:false,idle:9,hd:1,step:0,lastFire:-9,...o})};
 const bone=(f,b)=>new THREE.Vector3().setFromMatrixPosition(f.who.mesh.skeleton.bones[b].matrix).applyMatrix4(f.g.matrixWorld);`;
 module.exports=[
 // Goldy, Dec 30: "jogging is far too bouncy.  we try to not be bouncy at all." The head stays within an inch, and a planted foot holds still.
