@@ -650,7 +650,7 @@ const LANEARC=22*DEG,DRAWNARC=8*DEG;
 function swing(p,l,dt,arc=LANEARC){const A=p.ai,at=Math.atan2(l.y-p.y,l.x-p.x),off=q=>Math.abs(adiff(Math.atan2(q.y-p.y,q.x-p.x),at)),rank=q=>off(q)+(A.press&&A.state==='lane'&&mates(p).some(m=>m.ai&&m.ai.state==='lane'&&m.ai.saw===q)?PRESS.spread:0)-(A.press&&A.state==='lane'&&q===A.saw?.1:0),r=foes(p).filter(q=>p.eyes[q.i]&&breaking(q)&&off(q)<arc).sort((a,b)=>rank(a)-rank(b))[0]||null;
  A.sawT=r&&r===A.saw?A.sawT+dt:0;A.saw=r;return A.sawT>A.react*.5?r:null}
 // somewhere worth shooting with nobody in sight: the last place they knew of, a gap the other team runs through, or the edge of a bunker on the other half. Only what they can get paint to, never where anyone really is
-function fill(p,A){if(A.way==='hold'){const L=A.gaps||(A.gaps=gapsHere(p));if(L.length){let q=L[Math.random()*L.length|0];if(A.mem)for(let i=0;i<2;i++){const r=L[Math.random()*L.length|0];if(hyp(r.x-A.mem.x,r.y-A.mem.y)<hyp(q.x-A.mem.x,q.y-A.mem.y))q=r}return{x:q.x,y:q.y,z:3.4,t:rnd(1.4,1.2),quiet:Math.random()<WAY.quiet}}}
+function fill(p,A){if(A.way==='hold'&&A.state==='cover'){const L=A.gaps||(A.gaps=gapsHere(p));if(L.length){let q=L[Math.random()*L.length|0];if(A.mem)for(let i=0;i<2;i++){const r=L[Math.random()*L.length|0];if(hyp(r.x-A.mem.x,r.y-A.mem.y)<hyp(q.x-A.mem.x,q.y-A.mem.y))q=r}return{x:q.x,y:q.y,z:3.4,t:rnd(1.4,1.2),quiet:Math.random()<WAY.quiet}}}
  const m=A.mem,s=p.side,L=gaps(s);for(const b of B)if(b.type!=='start'&&(s?b.x<70:b.x>80))for(const k of[-1,1])L.push({x:b.x,y:b.y+k*(b.r+.8)});
  const clear=q=>{const d=hyp(q.x-p.x,q.y-p.y)||1,nx=-(q.y-p.y)/d*3,ny=(q.x-p.x)/d*3;return d>20&&[-1,1].some(k=>sees(p.x+nx*k,p.y+ny*k,4.9,q.x,q.y,3.4))};
  if(m&&Math.random()<.4&&clear(m))return{x:m.x,y:m.y,z:3.4,t:rnd(1.4,1.2)};
