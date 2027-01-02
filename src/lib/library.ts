@@ -40,8 +40,8 @@ export function modelOf(t: BunkerType): ModelInfo | undefined {
 
 // Bunker library. Goldy's names first. Numbers marked in `guesses` are estimates from the
 // reference photos and can be corrected on the Bunker library screen.
-// The typed sizes are Goldy's, Dec 22, and the Dorito's tip Dec 29. Strangers read the notes in Field Day, so those say
-// only what the bunker is like.
+// The typed sizes are Goldy's, Dec 22, the Dorito's tip Dec 29, and the mini wedge's length Jan 1. Strangers read the
+// notes in Field Day, so those say only what the bunker is like.
 const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of side
 
 export const DEFAULT_LIBRARY: BunkerType[] = [
@@ -49,7 +49,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright'], color: '#d8432f', ...fromModel('can-full') },
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, orientations: ['upright'], color: '#e48a2a', ...fromModel('pin-full'), length: 35 / 12, width: 35 / 12, height: 65 / 12, note: '35 in across, 5 ft 5 in tall' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
-  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full'), width: 4, belly: { width: 1 }, note: 'Real shape, 4 ft thick at its fattest spot' },
+  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full'), length: 4.5, width: 4, belly: { width: 1 }, note: 'Real shape, 4 ft 6 in front to back and 4 ft thick at its fattest spot' },
   { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Brick', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full'), length: 4, width: 3, height: 74 / 12, note: 'Real shape, 6 ft 2 in x 4 ft x 3 ft' },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full'), length: 124 / 12, width: 6, belly: { length: 4 / 12, width: 0.5 }, note: 'Real shape, 10 ft 4 in long and 6 ft thick at its fattest spots' },
   { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2c3e8f', ...fromModel('giant-wedge-full'), width: 6, height: 95 / 12, belly: { width: 1.4 }, note: 'Real shape, 7 ft 11 in tall and 6 ft thick at its fattest spot' },

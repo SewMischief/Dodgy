@@ -8,6 +8,8 @@
 // (length, height, width). library.ts holds the same numbers (`belly` = to - body).
 // `rise` makes a bunker taller in its straight part only: the extra height goes in between those two heights, and
 // everything above moves up unchanged, so the wedge's slant keeps its shape (Goldy, Dec 22). outlines.json follows.
+// `longer` does the same front to back: the extra length goes in between those two spots, measured from the middle, so
+// only the box behind the mini wedge's slant gets longer (Goldy, Jan 1).
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -16,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const SOURCE = 'd7936eb'; // the last commit before the swell
 const JOBS = {
   'giant-wedge-full': { body: [5.6, 7.7, 4.6], to: [5.6, 95 / 12, 6], rise: [1, 3.9] },
-  'mini-wedge-full': { body: [3.5, 6, 3], to: [3.5, 6, 4] },
+  'mini-wedge-full': { body: [3.5, 6, 3], to: [4.5, 6, 4], longer: [0.16, 1.31] },
   'giant-brick-full': { body: [10, 5.2, 5.5], to: [124 / 12, 5.2, 6] },
   'mini-wall-full': { body: [7.9, 5, 2.7], to: [7.9, 5, 3] },
 };
@@ -77,13 +79,13 @@ const atSource = (file) => JSON.parse(execFileSync('git', ['show', `${SOURCE}:${
 const outlineFile = 'src/lib/shapes/outlines.json';
 const outlines = JSON.parse(readFileSync(resolve(root, outlineFile), 'utf8'));
 
-for (const [id, { body, to, rise }] of Object.entries(JOBS)) {
+for (const [id, { body, to, rise, longer }] of Object.entries(JOBS)) {
   const file = `src/lib/shapes/${id}.json`;
   const shape = atSource(file);
   const q = shape.q;
   const P = [];
   for (let i = 0; i < shape.position.length; i += 3) P.push([0, 1, 2].map((k) => (shape.position[i + k] / q) * body[k]));
-  for (const axis of [0, 2]) if (to[axis] > body[axis]) swell(P, axis, to[axis] - body[axis]);
+  for (const axis of longer ? [2] : [0, 2]) if (to[axis] > body[axis]) swell(P, axis, to[axis] - body[axis]);
   if (rise) {
     const lift = (y) => {
       const u = Math.min(1, Math.max(0, (y - rise[0]) / (rise[1] - rise[0])));
@@ -95,6 +97,17 @@ for (const [id, { body, to, rise }] of Object.entries(JOBS)) {
     const { side, end } = atSource(outlineFile)[id];
     outlines[id].side = side.map((v, i) => (i % 2 ? h(v) : v));
     outlines[id].end = end.map((v, i) => (i % 2 ? v : h(v)));
+  }
+  if (longer) {
+    const more = to[0] - body[0];
+    const out = (x) => {
+      const u = Math.min(1, Math.max(0, (x - longer[0]) / (longer[1] - longer[0])));
+      return x + more * u * u * (3 - 2 * u) - more / 2;
+    };
+    for (const p of P) p[0] = out(p[0]);
+    // These outlines run along the length, in a box 1 long.
+    const src = atSource(outlineFile)[id];
+    for (const key of ['outline', 'top', 'peak', 'side']) outlines[id][key] = src[key].map((v, i) => (i % 2 ? v : Math.round((out(v * body[0]) / to[0]) * 1000) / 1000));
   }
   shape.position = P.flatMap((p) => p.map((v, k) => Math.round((v / to[k]) * q)));
   writeFileSync(resolve(root, file), JSON.stringify(shape));

@@ -195,7 +195,7 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
 .foot{left:128px;right:128px;top:962px;font-size:22px;line-height:1.36;color:#b9c4bd}.flat .foot{top:978px}
 .cap{position:absolute;left:40px;top:1144px;display:flex;align-items:center;gap:28px;font-size:52px;font-weight:700;color:#fff}.cap u{min-width:82px;height:82px;padding:0 18px;border-radius:41px;background:#f2eee6;color:#0e2818;display:grid;place-items:center;text-decoration:none}
 </style><div class="s ${s.flat ? 'flat' : 'deep'}"><div class="over">Off the break · Midwest Open, Cincinnati · 3 v 3</div><h1>${s.title}</h1><img src="${img}">
-<div class="lead">${s.lead}</div>${key(s.key[way])}${s.flat ? '<div class="big">29% of their half is safe</div><div class="sub">About 2,390 sq ft. After one 2.5 ft step each: 24%.</div><div class="note">Note: These bunkers are not modeled accurately. Everything is approximate. For now.</div>' : ''}
+<div class="lead">${s.lead}</div>${key(s.key[way])}${s.flat ? '<div class="big">29% of their half is safe</div><div class="sub">About 2,430 sq ft. After one 2.5 ft step each: 24%.</div><div class="note">Note: These bunkers are not modeled accurately. Everything is approximate. For now.</div>' : ''}
 <div class="foot">${s.foot}</div></div><div class="cap"><u>${s.pic}</u>Slide ${s.n}${way === 'safe' ? ', dark = safe' : ''}: ${s.title}</div>`;
 
 (async () => {
@@ -216,7 +216,8 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
     window.requestAnimationFrame = (f) => (k++ < 1 ? raf(f) : 0);
   });
   await page.open();
-  await page.evaluate(`loadLayout(LAYOUTS.findIndex((l) => /Midwest/.test(l.name))); buildField(); 0`);
+  // Clean bunkers: Play's wear the worn kit unless told not to.
+  await page.evaluate(`opt.kit = 0; loadLayout(LAYOUTS.findIndex((l) => /Midwest/.test(l.name))); buildField(); 0`);
   // Straight into the slides through one page of its own, at the size the package's pictures are.
   const paper = await (await page.context().browser().newContext({ viewport: { width: 2000, height: 1250 } })).newPage();
   for (const s of SLIDES.filter((s) => !process.env.ONLY || s.n === +process.env.ONLY))
