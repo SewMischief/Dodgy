@@ -1,4 +1,5 @@
 // The layout's breakouts: both teams run them in turns, in the drawn order, shoot the drawn lanes, and do their own thing without any. You can pick ours, and your position in it.
+// The first one is on Pro, who runs it as drawn: Rec often drops the gun on the run (bot-levels.cjs).
 const {teach:teachAll}=require('../../../src/play/lessons.ts');
 const teach=(l,on=()=>true)=>teachAll(l.map(b=>({b,name:b.name,on:on(b)})));
 const S=(beat,x,y,shots,path)=>({beat,x,y,...(shots&&{shots}),...(path&&{path})}),still=(tx,ty,fan)=>({a:1,b:1,tx,ty,still:true,...(fan&&{fan})}),on=(a,b,tx,ty)=>({a,b,tx,ty});
@@ -11,14 +12,14 @@ const B4=['a','b','c','d'].map((id,k)=>mk5(id,[0,1,2,3,4].map(i=>i===k?[]:i===1?
 const TWO=mk5('two',[[S(1,22,20)],[S(1,22,23)],[S(1,8,60)],[],[S(1,21,99)]],{own:true});
 const F=s=>`(async()=>{const TWO=${JSON.stringify(teach([TWO]))},B4=${JSON.stringify(teach(B4))},B3=${JSON.stringify(teach(B4,b=>b.id!=='d'))};const must=(v,s)=>{if(!v)throw Error(s)},A=${JSON.stringify(teach([A]))};loadLayout(0);${s}})()`;
 module.exports=[
-['_both teams run it',F(`const play1=N=>{const c={led:[0,0],made:[0,0],bump:[0,0],onRun:0,runners:0,peeks:0,at:0,shots:0,inside:0,secs:0,ms:0,ticks:0};for(let n=0;n<N;n++){opt.size=5;opt.mode='match';startMatch();const L=P.filter(p=>p.ai&&p.todo&&(p.todo.length||p.ai.state==='lesson'));for(const s of[0,1])if(L.some(p=>p.side===s))c.led[s]++;
+['_both teams run it',F(`const play1=N=>{const c={led:[0,0],made:[0,0],bump:[0,0],onRun:0,runners:0,peeks:0,at:0,shots:0,inside:0,secs:0,ms:0,ticks:0};for(let n=0;n<N;n++){opt.size=5;opt.mode='match';opt.div=4;startMatch();const L=P.filter(p=>p.ai&&p.todo&&(p.todo.length||p.ai.state==='lesson'));for(const s of[0,1])if(L.some(p=>p.side===s))c.led[s]++;
   const X=p=>p.side?150-p.x:p.x,five=L.filter(p=>p.todo.some(d=>d.beat===2)),one=L.filter(p=>p.todo[0]&&p.todo[0].shots&&p.todo[0].shots[0]&&p.todo[0].shots[0].a<.2&&p.todo[0].shots[0].a>0);c.runners+=one.length;const shot=new Set(),got=new Set();let i=0;const t0=performance.now();
   while(phase!=='over'&&phase!=='done'&&i++<3600){const was=new Map(P.filter(p=>p.ai).map(p=>[p,[p.ai.peek,p.hop]]));tick(1/60);c.ticks++;if(phase!=='live')continue;
    for(const p of one)if(p.ai&&p.ai.state==='lesson'&&p.ai.path&&p.hop<was.get(p)?.[1])shot.add(p);
    for(const p of five)if(!p.out&&p.ai){if(hyp(X(p)-21,p.y-99)<7)got.add(p.i+'a');if(hyp(X(p)-50,p.y-104)<8&&got.has(p.i+'a'))got.add(p.i+'b')}
    for(const p of P)if(p.ai&&!p.out&&p.ai.state==='cover'&&p.ai.node){const w=was.get(p);if(!w)continue;const l=linesHere(p,'shoot');if(!l.length)continue;if(w[0]<=0&&p.ai.peek>0&&!(p.ai.sup>0)){c.peeks++;if(p.ai.at)c.at++}
     if(p.hop<w[1]&&!p.ai.at)c.all=(c.all||0)+1;if(p.hop<w[1]&&p.ai.at){c.shots++;c.all=(c.all||0)+1;const a=l.map(l=>Math.abs(adiff(p.a,Math.atan2(l.to[1]-p.y,l.to[0]-p.x)))/DEG-l.fan/2);if(Math.min(...a)<6)c.inside++}}}
-  c.ms+=performance.now()-t0;c.onRun+=shot.size;for(const g of got)c[g.endsWith('a')?'made':'bump'][P[+g.slice(0,-1)].side]++;c.secs+=matchT}c.secs=Math.round(c.secs/N);c.ms=+(c.ms/c.ticks).toFixed(3);toMenu();return c};
+  c.ms+=performance.now()-t0;c.onRun+=shot.size;for(const g of got)c[g.endsWith('a')?'made':'bump'][P[+g.slice(0,-1)].side]++;c.secs+=matchT}c.secs=Math.round(c.secs/N);c.ms=+(c.ms/c.ticks).toFixed(3);opt.div=0;toMenu();return c};
  delete TAUGHT[layoutKey];const none=play1(24);TAUGHT[layoutKey]=A;const r=play1(48),n=48;
  must(!none.led[0]&&!none.led[1]&&!none.at,'none '+JSON.stringify(none));for(const s of[0,1])must(r.led[s]===n,'every point '+JSON.stringify(r));
  must(r.onRun/r.runners>.7,'shoots on the run '+JSON.stringify(r));must(r.made[1]/r.led[1]>.5,'gets there '+JSON.stringify(r));must(r.bump[0]+r.bump[1]>4,'bumps on '+JSON.stringify(r));
