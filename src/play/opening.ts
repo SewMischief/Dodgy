@@ -1,45 +1,50 @@
-/* Where a team goes off the break (Goldy, Jan 1, 2027: "losing 1 is normal, and happens about half the time in real life… but we also don't go far").
-   Like the breakouts Goldy drew: somebody at home, somebody at God, somebody at Dallas or the first Dorito, most of them shooting, and nobody, one, or two who make a big run.
+/* Where a team goes off the break (Goldy, Jan 1, 2027: "losing 1 is normal, and happens about half the time in real life… but we also don't go far", and "try for a more even
+   spread across the field. no more than 2 players on a side"). The field is three avenues, snake, middle, and Dorito: "you can do 2-1-2, 2-2-1, 1-2-2", and "don't always have to
+   keep one at home". On a side, the first one goes to God or Dallas, and the second to the outside, at a corner, or now and then far up the field.
    Bunkers are seen from the team's own end, with its start box at x 4, y 60, and the snake side at y over 60. */
-import { isBack } from './back.ts';
 
-export type Spot = { x: number; y: number; h: number };
-/** One player's first run. big: far up the field or out to a corner, where the other team gets a long look at them. */
-export type Run<T> = { at: T; big: boolean };
+export type Spot = { x: number; y: number };
+/** One player's first run. out: to the outside, where the other team gets a long look at them. */
+export type Run<T> = { at: T; out: boolean };
+/** How many go down each avenue: snake, middle, and Dorito. */
+export type Split = [snake: number, middle: number, dorito: number];
+const SPLITS: Split[][] = [[[1, 1, 1]], [[2, 1, 1], [1, 2, 1], [1, 1, 2]], [[2, 1, 2], [2, 2, 1], [1, 2, 2]]];
 
-/** Feet up the field: a short first run ends before NEAR, and the longest one before FAR. WIDE: feet from the middle that count as out at a corner. */
-const NEAR = 34, FAR = 58, WIDE = 30;
+/** Feet up the field: a short first run ends before NEAR, and the longest one before FAR. */
+const NEAR = 34, FAR = 58;
+/** Which avenue a bunker is in: 0 snake, 1 middle, 2 Dorito. God and Dallas are on their sides, and home is always the middle. */
+export const avenue = (y: number, home = false) => (home || (y > 42 && y < 74) ? 1 : y < 60 ? 2 : 0);
 
-/**
- * The bunkers a team of `n` runs to, the ones that matter most first. `big` is how many make a big run on average, from 0 to 2.
- * Nobody shares one, except two at home. With fewer bunkers than players, the list is shorter.
- */
-export function opening<T extends Spot>(all: T[], home: T | undefined, n: number, big: number, random: () => number): Run<T>[] {
-  const out: Run<T>[] = [];
-  const add = (list: T[], big = false) => {
-    const L = list.filter((b) => b !== home && !out.some((o) => Math.hypot(o.at.x - b.x, o.at.y - b.y) < 8));
-    if (!L.length || out.length >= n) return false;
-    out.push({ at: L[Math.floor(random() * L.length)], big });
-    return true;
-  };
-  const wide = (b: T) => Math.abs(b.y - 60) > WIDE, snake = (b: T) => b.y > 66;
-  const near = all.filter((b) => b.x < NEAR), far = all.filter((b) => b.x >= NEAR && b.x <= FAR);
-  const safe = near.filter((b) => !wide(b)), corners = near.filter(wide);
-  const closest = (L: T[], y: number) => L.filter((b) => b.x < 21 && isBack(b.x, b.y, b.h)).sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y)).slice(0, 1);
-  let left = Math.min(2, Math.floor(big + random()));
-  add(closest(near.filter(snake), 80));
-  // Dallas, or the first Dorito, and then at most one more big run, to the snake side
-  const d1 = left > 0 && random() < 0.4 && add(corners.filter((b) => !snake(b)), true);
-  if (d1) left--;
-  else add(closest(near.filter((b) => b.y < 54), 37));
-  if (home && out.length < n) out.push({ at: home, big: false });
-  // one to each side, never two down the same one
-  const sides = d1 ? [true] : random() < 0.5 ? [true, false] : [false, true];
-  for (const s of sides.slice(0, left)) add((random() < 0.4 ? corners : far).filter((b) => snake(b) === s), true) || add([...corners, ...far].filter((b) => snake(b) === s), true);
-  // two at home, one out each side, until one of them leaves
-  if (home && out.length < n && random() < 0.6) out.push({ at: home, big: false });
-  while (add(safe));
-  if (home && out.length < n && out.filter((o) => o.at === home).length < 2) out.push({ at: home, big: false });
-  while (add(near, true));
-  return out;
+/** The split for a team of 3 to 5. `you`: if you're one of them, the avenue your spot on the box faces. From the middle, there's room left for you on both sides. */
+export function splitOf(n: number, you: number | null, random: () => number): Split {
+  if (you === 1) return [1, n - 3, 1];
+  const L = SPLITS[n - 3], s = [...L[Math.floor(random() * L.length)]] as Split;
+  if (you !== null) s[you]--;
+  return s;
+}
+
+/** The bunkers they run to. `far`: how often a run that could go far does. Nobody shares one, except at home. */
+export function opening<T extends Spot>(all: T[], home: T, split: Split, far: number, random: () => number): Run<T>[] {
+  const runs: Run<T>[] = [];
+  split.forEach((count, a) => {
+    const here = all.filter((b) => b !== home && b.x <= FAR && avenue(b.y) === a), end = runs.length + count;
+    const add = (list: T[], out: boolean) => {
+      const L = list.filter((b) => !runs.some((r) => Math.hypot(r.at.x - b.x, r.at.y - b.y) < 8));
+      if (L.length && runs.length < end) runs.push({ at: L[Math.floor(random() * L.length)], out });
+    };
+    const near = here.filter((b) => b.x < NEAR), up = here.filter((b) => b.x >= NEAR);
+    if (a === 1) {
+      const more = () => (random() < far ? [up, near] : [near, up]).forEach((L) => add(L, L === up));
+      if (random() < 0.3) more();
+      if (runs.length < end) runs.push({ at: home, out: false });
+      if (random() < 0.6) more();
+      while (runs.length < end) runs.push({ at: home, out: false });
+      return;
+    }
+    const inside = [...near].sort((b, c) => b.x + Math.abs(b.y - (a ? 37 : 80)) - c.x - Math.abs(c.y - (a ? 37 : 80))).slice(0, 1);
+    if (count > 1 || random() < 0.7) add(inside, false);
+    const outside = (L: T[]) => L.filter((b) => !inside.includes(b));
+    for (const L of random() < far ? [up, outside(near), near] : [outside(near), up, near]) add(L, true);
+  });
+  return runs;
 }

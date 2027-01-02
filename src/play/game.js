@@ -4,7 +4,7 @@
 // In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays; shooting a lane.
 import * as THREE from 'three';
 import { isBack } from './back';
-import { opening } from './opening';
+import { opening, splitOf } from './opening';
 import { plant, stride, take } from './gait';
 import { COUNT, countAt, fromOldRow, inOrder, INTO, spotAt, spotHere, spotsFor, STANCES } from './start';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
@@ -103,7 +103,7 @@ const DIVS=[ // react s, aim error deg, share of full fire rate, dodge, nerve, s
  {n:'Rookie',react:.6,err:3,rate:1,runRate:.45,pour:2,wide:[3.4,1.6],dodge:0,nerve:.5,sp:.84,run:.95,duel:.6,side:70,busy:38,tell:1.5,rough:5,look:0},
  {n:'D3',react:.4,err:2.2,rate:1,dodge:.3,nerve:.8,sp:.92,run:.62,runRate:.65,pour:1.6,duel:.95,wide:[3.4,1.6],side:75,busy:45,tell:1.1,rough:4,look:.2},
  {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98,run:.72,duel:.9,team:1.7,side:80,busy:55,tell:.8,rough:3,look:.4},
- {n:'Pro',big:1.1,react:.1,err:.25,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.84,duel:1,fight:true,press:true,team:3.3,side:80,busy:65,tell:.5,rough:2,look:.6}];
+ {n:'Pro',far:.3,react:.1,err:.25,rate:1,dodge:.9,nerve:1.05,sp:1.03,run:.84,duel:1,fight:true,press:true,team:3.3,side:80,busy:65,tell:.5,rough:2,look:.6}];
 DIVS.forEach((d,i)=>d.slip=SLIPS[i]);
 const MARK={electro:{n:'Electro',bps:10.5,spread:1.15,hop:200,pod:140,pods:3},semi:{n:'Semi',bps:6,spread:.95,hop:200,pod:140,pods:2},pump:{n:'Pump',bps:2.1,spread:.55,hop:50,pod:50,pods:3}};
 const TC=['#ffd21a','#ff3d9a','#ff8a1a','#36d64a','#a45bff','#2fc4ff','#f4f4f4'],TCD=['#1b1f22','#5a0f38','#4a2208','#0f3d1a','#2b1452','#0c3350','#2b3034'],TCN=['Yellow','Pink','Orange','Green','Purple','Sky blue','White'];
@@ -412,7 +412,7 @@ function linesHere(p,k){const L=TL[p.side].lines;if(!L.length)return L;const n=p
 const mates=p=>P.filter(q=>q!==p&&q.side===p.side&&!q.out);
 /* Teammates never go to the same bunker (Goldy, Dec 30). The one exception is home, "off the break. but they usually have one player leave pretty soon."
    Each snake beam counts as its own bunker. Two players put in one bunker by hand, in Plays, Practice, or a breakout, stay as they were put (asPut). */
-let asPut=[new Set(),new Set()],homes=[null,null];
+let asPut=[new Set(),new Set()],homes=[null,null],SPLIT=[null,null];
 // the bunkers your own part of the breakout runs to
 const yourRuns=q=>(q.steps||[]).filter(z=>z.k==='run').map(z=>bunkerBy({x:z.to[0],y:z.to[1]})).filter(Boolean);
 const offBreak=()=>pointT<8&&!(play&&play.kind!=='break'),atHome=(p,b)=>b===homes[p.side]&&offBreak();
@@ -592,10 +592,10 @@ function forBuzzer(p){const A=p.ai;if(mode!=='match'||play||!HS[1-p.side]||mates
 // where the other team has to cross, that they can shoot from here
 function gapsHere(p){const s=p.side,h=spotBy(s,p.x,p.y);if(!h)return[];const next=new Int32Array(HN).fill(-1),team=[p,...mates(p)].map(spotGoing).filter(Boolean),cost=waysIn(goalOf(s),walls(),together(team),next),L=[];
  for(const[a,b]of[[1,8],[8,16],[16,23]]){let c=-1;for(let y=a;y<b;y++){const i=entry[s][y];if(cost[i]<1e8&&(c<0||cost[i]<cost[c]))c=i}if(c>=0)for(const i of wayFrom(c,goalOf(s),next))if(h.sees[i]>.3){const[x,y]=middle(i);if(hyp(x-p.x,y-p.y)>12)L.push({x,y})}}return L}
-/* The first run of each point (opening.ts): who goes to which bunker. In the order they're on the box, so nobody crosses a teammate. Breakouts and lines that were drawn come first, and in a 1v1 or 2v2, or on a level with no `big`, everyone picks their own. */
-function setOpening(s,led){const big=DIVS[pointLv].big,T=P.filter(p=>p.side===s),Q=T.filter(p=>p.ai&&!p.ai.passive).sort((a,b)=>STY[a.ai.style].y-STY[b.ai.style].y);if(!big||T.length<3||!Q.length||T.some(p=>led.has(p)))return;
- const L=B.filter(b=>b.type!=='start'&&b.type!=='snake').map(b=>({x:s?150-b.x:b.x,y:b.y,h:b.h,b}));
- opening(L,L.find(o=>o.b===homes[s]),Q.length,big,Math.random).sort((a,b)=>a.at.y-b.at.y).forEach((o,i)=>Q[i].ai.open={b:o.at.b,big:o.big})}
+/* The first run of each point (opening.ts): who goes to which bunker. In the order they're on the box, so nobody crosses a teammate. Breakouts and lines that were drawn come first, and in a 1v1 or 2v2, or on a level with no `far`, everyone picks their own. */
+function setOpening(s,led){const far=DIVS[pointLv].far,T=P.filter(p=>p.side===s),Q=T.filter(p=>p.ai&&!p.ai.passive).sort((a,b)=>STY[a.ai.style].y-STY[b.ai.style].y);if(far==null||T.length<3||!Q.length||T.some(p=>led.has(p)))return;
+ const L=B.filter(b=>b.type!=='start'&&b.type!=='snake').map(b=>({x:s?150-b.x:b.x,y:b.y,b})),you=T.find(p=>!p.ai),k=you?1-Math.sign(you.spot-2):null;SPLIT[s]=splitOf(T.length,k,Math.random);
+ opening(L,L.find(o=>o.b===homes[s]),SPLIT[s],far,Math.random).sort((a,b)=>a.at.y-b.at.y).forEach((o,i)=>Q[i]&&(Q[i].ai.open={b:o.at.b,out:o.out}))}
 const openRun=p=>{const o=!p.ai.stage&&p.ai.open;return o&&!taken(p,o.b)?behind(p,o.b,o.b.x,o.b.y+(Math.random()<.5?3:-3)):null};
 function plan(p,e){const A=p.ai,adv=(alive(p.side)+1)/(alive(1-p.side)+1);
  let rushy=e&&A.mem&&A.stage>0&&e.rl>.5&&hyp(A.mem.x-p.x,A.mem.y-p.y)<55&&Math.random()<A.nerve*.5||(A.stage>3&&Math.random()<.22*A.nerve*adv)||Math.random()<late()*.6;
@@ -621,7 +621,7 @@ function backRun(p){const A=p.ai,n=A.node,s=p.side;A.gun=null;A.back=A.stage===1
 // a clear way to dive straight at a spot
 function clearTo(p,x,y){const d=hyp(x-p.x,y-p.y);for(let t=.5;t<d-.5;t+=.5){const X=p.x+(x-p.x)*t/d,Y=p.y+(y-p.y)*t/d;if(B.some(b=>hyp(X-b.x,Y-b.y)<b.r+RAD&&(pip(b.p,X,Y)||near(b.p,X,Y)[0]<RAD)))return false}return true}
 const stays=p=>p.ai.open?p.ai.open.b===homes[p.side]?2:0:p.ai.style==='back'||p.ai.style==='center'?1:0;
-function setLanes(led){for(const s of[0,1]){if(P.some(p=>p.side===s&&led.has(p)))continue;const q=P.filter(p=>p.side===s&&p.ai&&!p.ai.passive&&!(p.burnt>=BURNT)&&!(p.ai.open&&p.ai.open.big)).sort((a,b)=>rnd(2)+stays(b)-stays(a)-1),n=opt.size>1&&q.length&&q[0].ai.press?Math.max(1,Math.round(opt.size*(small()?PRESS.lanes3:PRESS.lanes)-.5+Math.random())):opt.size>1||brk?1+(Math.random()<.5):Math.random()<(q.length&&q[0].ai.press?PRESS.lane1:.3)?1:0;for(const p of q.slice(0,n)){const d=choose(linesHere(p,'shoot'),.34),l=laneFor(p);if(d&&l){const g=inFan(p,d);l.x=g.x;l.y=g.y}if(l&&!q.some(o=>o.ai.lane&&hyp(o.ai.lane.x-l.x,o.ai.lane.y-l.y)<14)){p.ai.lane=l;p.ai.state='lane';p.ai.stage=0;p.ai.stateT=0}}}}
+function setLanes(led){for(const s of[0,1]){if(P.some(p=>p.side===s&&led.has(p)))continue;const q=P.filter(p=>p.side===s&&p.ai&&!p.ai.passive&&!(p.burnt>=BURNT)&&!(p.ai.open&&p.ai.open.out)).sort((a,b)=>rnd(2)+stays(b)-stays(a)-1),n=opt.size>1&&q.length&&q[0].ai.press?Math.max(1,Math.round(opt.size*(small()?PRESS.lanes3:PRESS.lanes)-.5+Math.random())):opt.size>1||brk?1+(Math.random()<.5):Math.random()<(q.length&&q[0].ai.press?PRESS.lane1:.3)?1:0;for(const p of q.slice(0,n)){const d=choose(linesHere(p,'shoot'),.34),l=laneFor(p);if(d&&l){const g=inFan(p,d);l.x=g.x;l.y=g.y}if(l&&!q.some(o=>o.ai.lane&&hyp(o.ai.lane.x-l.x,o.ai.lane.y-l.y)<14)){p.ai.lane=l;p.ai.state='lane';p.ai.stage=0;p.ai.stateT=0}}}}
 /* The safer spot by a bunker: within HOME.far feet of where they shoot from, the place to crouch that the fewest bunkers on the other half can hit. They hide there, and come back out to shoot
    (Goldy, per AC, on the snake player who got behind the mini wall: "so they're protected from more shooters", "then they can move toward the middle of the field to shoot and stuff").
    Never instead of a spot that was drawn: they get there first, and it stays where they shoot from.
@@ -637,8 +637,10 @@ function findHomes(){let left=HOME.each;while(left-->0&&homeQ.length){const q=ho
   const c=q.C.pop();if(c){const k=s*GW*GH+cell(...c),h=hitAt[k]??(hitAt[k]=hitBy(s,...c));if(h<=q.was-HOME.less)q.L.push([h+hyp(c[0]-n.x,c[1]-n.y)*.1-.25*(Math.abs(c[1]-60)-Math.abs(n.y-60)),...c,h]);continue}
   homeQ.shift();q.L.sort((a,b)=>a[0]-b[0]);const g=q.L.slice(0,4).find(([,x,y])=>wayLeft(n,findPath(n.x,n.y,x,y))<HOME.far*1.5);homeAt.set(q.k,g?{x:g[1],y:g[2],hit:g[3],was:q.was}:null)}}
 // this player's, if they go for one from here, and no teammate is at that bunker
+// right behind the middle of it, where nothing sticks out either side
+function middleOf(s,b){const d=s?1:-1;for(let k=b.r+2.5;k>0;k-=.15){const x=b.x+d*k,y=b.y;if(near(b.p,x,y)[0]<1.2||pip(b.p,x,y))return x>2&&x<148&&reach[freeCell(cell(x,y))]&&!B.some(q=>q!==b&&hyp(x-q.x,y-q.y)<q.r+1.1&&near(q.p,x,y)[0]<1.02)?{x,y}:null}return null}
 function homeOf(p){const A=p.ai,n=A.node;if(!n||A.post||A.passive||alive(0)+alive(1)<3)return null;if(A.homey!==n.b){A.homey=n.b;A.safe=Math.random()<A.slip.home}
- const h=A.safe?homeFor(p.side,n):null;return h&&!allBy(h).some(b=>b!==n.b&&taken(p,b))?h:null}
+ const o=A.open,h=o&&o.b===n.b&&A.stage===1&&pointT<7?homeFor(p.side,n)||(o.in??(o.in=middleOf(p.side,n.b))):A.safe?homeFor(p.side,n):null;return h&&!allBy(h).some(b=>b!==n.b&&taken(p,b))?h:null}
 // there, or back out again, unless it's a long way around: then they stay, or think again
 const walkTo=(p,n)=>{const w=findPath(p.x,p.y,n.x,n.y);if(wayLeft(p,w)>HOME.far*2)return false;p.ai.slide=w;p.ai.walkT=0;return true};
 const INSIDE=.35; // how often they go back in after a look with no paint coming. With paint coming, they always do, and with few players left, only then
@@ -713,7 +715,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
   // at the safer spot they stay while paint is landing, and then work their way back out to shoot
   if(A.in&&(!h||A.sup>0)){A.in=false;if(A.node&&!walkTo(p,A.node))A.state='think'}
   p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck||A.in);p.auto=true;
-  const goIn=()=>{if(h&&!A.in&&!(A.sup>0))A.in=walkTo(p,h)},walking=!!A.slide&&A.walkT!=null;if(walking&&((A.walkT+=dt)>3||!A.slide.length))A.slide=null;if(!A.slide)A.walkT=null;
+  const goIn=()=>{if(h&&!A.in&&!(A.sup>0))A.in=walkTo(p,h)},first=A.open&&A.stage===1&&!A.open.got;if(first){A.open.got=true;goIn();A.hide=Math.max(A.hide,rnd(1.4,.8))}const walking=!!A.slide&&A.walkT!=null;if(walking&&((A.walkT+=dt)>3||!A.slide.length))A.slide=null;if(!A.slide)A.walkT=null;
   // keep the bunker between you as the opponent moves. Where other bunkers block the way, like along the snake, the other side can be a long walk past teammates: then they stay, and leave if they're in the open
   if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=[1,-1].map(k=>coverPos(A.node.b,A.mem,k*A.node.e)).find(n=>n&&!allBy(n).some(b=>b!==A.node.b&&taken(p,b))&&!(team&&foes(p).some(q=>{const k=tm[q.i];return q!==e&&k&&T-k.t<5&&sees(k.x,k.y,5.2,n.x,n.y,tallAt(p,HT)*.85)})));if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(wayLeft(p,w)<A.node.b.r*2.5+6&&(!H||hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1))){A.node=n;if(!A.in&&!walking)A.slide=w}}}
   // slower while they're leaned out, so a step around the bunker doesn't pull them back in
