@@ -526,7 +526,7 @@ function noPlans(){HS=[null,null];SET=new Map();shut=job=null}
 const goalOf=s=>cellAt(s?147:3,60),entry=[17,12].map(x=>Array.from({length:HN/HW},(_,y)=>y*HW+x));
 const wayFor=s=>{if(mode!=='match'||play||LANE)return null;const w=opt['way'+s];if(w!=='auto')return w;const d=opt.race?score[s]-score[1-s]:0;return d>0?'hold':d<0?'push':null};
 // somebody has to go in the end: with both teams holding, right when they all would, and otherwise after two and a half minutes
-const waits=p=>p.ai.way==='hold'&&pointT<150&&!P.every(q=>!q.ai||q.ai.way==='hold');
+const waits=p=>p.ai.way==='hold'&&pointT<150&&![0,1].every(s=>P.some(q=>q.ai&&q.side===s)&&P.every(q=>!q.ai||q.side!==s||q.ai.way==='hold'));
 const walls=()=>shut||(shut=Uint8Array.from({length:HN},(_,c)=>{const[x,y]=middle(c);let n=0;for(const a of[-1.6,0,1.6])for(const b of[-1.6,0,1.6])n+=grid[cell(x+a,y+b)];return n>5?1:0}));
 // the square someone is on, or the closest open one when a bunker fills most of it
 const squareOf=(x,y)=>{const c=cellAt(x,y),w=walls();if(!w[c])return c;let best=c,m=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const k=cellAt(x+u*HC,y+v*HC),[a,b]=middle(k),d=hyp(a-x,b-y);if(!w[k]&&d<m){m=d;best=k}}return best};
@@ -538,8 +538,10 @@ function*lookOver(s){const L=[],m={x:s?4:146,y:60};for(const b of B){if(b.type==
   // a long run off the box is a risk of its own
   L.push({...c,risk:risk+Math.max(0,hyp(c.x-(s?146:4),c.y-60)-WAY.near)*WAY.run,sees:see})}}return L}
 const planKey=(s,n,k)=>s+' '+n+' '+k,holders=s=>opt.size-(s?0:1)||1;
-function*planning(){for(const s of[0,1])HS[s]||(HS[s]=yield*lookOver(s));for(;;){let did=false;for(const k of[pts,pts+1])for(const s of[0,1]){const n=holders(s),K=planKey(s,n,k);if(SET.has(K))continue;SET.set(K,yield*setUp(HS[s],n,k+1+luck,goalOf(s),walls(),entry[s]));did=true;if(k===pts)late0(s)}if(!did)yield}}
-function prepare(){if(phase==='demo'||mode!=='match'&&!placed()||play&&!placed()||LANE||paused)return;if(mode==='match'&&!opt.race&&opt.way0==='auto'&&opt.way1==='auto')return;job||(job=planning());for(let i=0;i<WAY.steps;i++)job.next()}
+const looked=function*(s){return HS[s]||(HS[s]=yield*lookOver(s))};
+// a team holding this point first, then the rest, and the next point's while this one is played
+function*planning(){for(;;){let did=false;for(const k of[pts,pts+1])for(const s of[0,1].sort((a,b)=>(wayFor(b)==='hold')-(wayFor(a)==='hold'))){const n=holders(s),K=planKey(s,n,k);if(SET.has(K))continue;SET.set(K,yield*setUp(yield*looked(s),n,k+1+luck,goalOf(s),walls(),entry[s]));did=true;if(k===pts)late0(s)}if(!did)yield}}
+function prepare(){if(phase==='demo'||mode!=='match'&&!placed()||play&&!placed()||LANE||paused)return;if(mode==='match'&&!opt.race&&opt.way0==='auto'&&opt.way1==='auto')return;job||(job=planning());for(let i=phase==='live'?1:WAY.steps;i-->0;)job.next()}
 // hands this point's spots out, each to whoever plays closest to that side of the field
 function handOut(s){const S=SET.get(planKey(s,holders(s),pts));if(!S)return false;const Q=P.filter(p=>p.side===s&&p.ai&&p.ai.way==='hold');for(const n of[...S].sort((a,b)=>Math.abs(b.y-60)-Math.abs(a.y-60))){if(!Q.length)break;Q.sort((a,b)=>Math.abs(STY[a.ai.style].y-n.y)-Math.abs(STY[b.ai.style].y-n.y));Q.shift().ai.spot=n}return true}
 // the first time on a layout the spots are ready a moment after everyone's on the box
@@ -704,7 +706,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    const L=H||D||A.sup>0||last?[]:linesHere(p,'shoot'),l=L.length&&Math.random()>(A.mem&&T-A.mem.t<2.5?.35:.1)?choose(L,0):null;A.at=l&&{...inFan(p,l),l,drawn:true};if(l)A.peek=Math.max(A.peek,rnd(1.9,1))}}
   // a pro in a gunfight holds out through more paint, and shoots tighter than on the move. It makes up for the time a snap takes to come out and back
   else{A.peek-=dt;if(danger&&!(A.sup>0)&&Math.random()<(F?team?TEAMPLAY.duck:.12:D?.03+A.dodge*.06:A.dodge*.09+(A.pin>.6?.06:0)))A.peek=-1;if(A.peek<=0&&(A.peek<=-1||Math.random()<INSIDE))goIn();if(A.peek<=0)A.hide=D?rnd(.4,.15)/A.nerve:free?rnd(...PRESS.hide):F?team?rnd(...TEAMPLAY[rich?'hide':'low']):rich?rnd(.4,.15):rnd(1.3,.6):rnd(.35,1.3)/Math.sqrt(A.nerve)}
-  if(A.peek>0&&A.at&&!last&&!D&&!(A.sup>0)){if((A.at.t-=dt)<=0)A.at={...inFan(p,A.at.l),l:A.at.l,drawn:true};target=A.at}else if(A.watch&&A.peek>0&&!see&&!last&&!D&&!(A.sup>0)&&p.hop>0&&p.rl<=0&&T-(A.saw1??-9)>WAY.fresh){ // holding gaps: with nobody in sight, more than half the time they watch a place the other team has to cross, and not where somebody was
+  if(A.peek>0&&A.at&&!last&&!D&&!(A.sup>0)){if((A.at.t-=dt)<=0)A.at={...inFan(p,A.at.l),l:A.at.l,drawn:true};target=A.at}else if(A.watch&&A.peek>0&&!see&&!last&&!D&&!(A.sup>0)&&p.hop>0&&p.rl<=0&&T-(A.saw1??-9)>WAY.fresh){ // holding gaps: with nobody in sight, a good part of the time they watch a place the other team has to cross, and not where somebody was
    if(!A.fill||(A.fill.t-=dt)<=0)A.fill=fill(p,A);target=A.fill}
   else if(A.peek>0&&A.mem&&!last&&(D||T-A.mem.t<(A.press?PRESS.keep:7)||A.style==='back'))target=(D||A.press)&&!see?around(p,A,dt):A.mem;
   else if((A.pour||A.press||A.way==='hold')&&A.peek>0&&!A.passive&&p.hop>0&&p.rl<=0){if(!A.fill||(A.fill.t-=dt)<=0)A.fill=fill(p,A);target=A.fill}}
