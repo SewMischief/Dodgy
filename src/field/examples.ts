@@ -10,10 +10,10 @@ import worldCup2026 from './examples/world-cup-2026.json' with { type: 'json' };
 
 /** `at`: when this version was made. Raise it when the bunkers change, so copies nobody touched get the new one. */
 const FIRST_AT = Date.UTC(2027, 0, 2);
-const AT: Record<string, number> = {};
+const AT: Record<string, number> = { 'worldcup-2026': Date.UTC(2026, 11, 22) };
 
 const EXAMPLES = [
-  { id: 'example-world-cup-2026', name: 'World Cup 2026', at: Date.UTC(2026, 11, 22), bunkers: trueBunkers('worldcup-2026', worldCup2026 as PlacedBunker[]), event: { name: 'NXL World Cup', place: 'Kissimmee, FL', start: '2026-11-11', end: '2026-11-15' } },
+  { id: 'example-world-cup-2026', name: 'World Cup 2026', at: AT['worldcup-2026'], bunkers: trueBunkers('worldcup-2026', worldCup2026 as PlacedBunker[]), event: { name: 'NXL World Cup', place: 'Kissimmee, FL', start: '2026-11-11', end: '2026-11-15' } },
   ...[...NXL_2026_LAYOUTS].reverse().map(({ id, name, half, event: { notes: _n, ...event } }) => ({
     id: 'example-' + id,
     name,

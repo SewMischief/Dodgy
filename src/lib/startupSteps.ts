@@ -148,14 +148,15 @@ export const STARTUP_STEPS: StartupStep[] = [
     once: 'nxl-2026-layouts',
     run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1')),
   },
-  // Goldy's true 2026 NXL layouts, on copies whose bunkers nobody changed. Breakouts and lanes stay at their bunkers.
+  // Closing a tournament keeps its layouts in Fields now (Goldy, Dec 28): the ones closed before come back too.
+  { label: 'Bringing back closed tournaments’ layouts', once: 'closed-layouts-out', run: async () => (await import('../archive/store')).closedLayoutsOut() },
+  // Goldy's true 2026 NXL layouts, on copies whose bunkers nobody changed. Breakouts and lanes stay at their bunkers. After
+  // the closed tournaments' layouts are back, or theirs would be missed.
   {
     label: 'Updating the 2026 NXL layouts',
     once: `true-layouts-${TRUE_LAYOUTS}`,
-    after: ['nxl-2026-layouts', 'worldcup-2026-goldy-build'],
+    after: ['nxl-2026-layouts', 'worldcup-2026-goldy-build', 'closed-layouts-out'],
     when: () => TRUE_LAYOUTS > 0,
     run: async ({ library }) => (await import('./trueLayoutsStep')).trueLayouts(library),
   },
-  // Closing a tournament keeps its layouts in Fields now (Goldy, Dec 28): the ones closed before come back too.
-  { label: 'Bringing back closed tournaments’ layouts', once: 'closed-layouts-out', run: async () => (await import('../archive/store')).closedLayoutsOut() },
 ];

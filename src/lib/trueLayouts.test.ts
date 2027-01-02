@@ -7,7 +7,7 @@ import type { Breakout } from '../track/types.ts';
 
 const { FIXED, settle, toTrue, untouched, versionsOf } = await import('./trueLayouts.ts');
 const { trueLayouts } = await import('./trueLayoutsStep.ts');
-const { TRUE_LAYOUTS } = await import('./startupSteps.ts');
+const { STARTUP_STEPS, TRUE_LAYOUTS } = await import('./startupSteps.ts');
 const { DEFAULT_LIBRARY, footprintRadius, typeById } = await import('./library.ts');
 const { loadLayout, saveLayout } = await import('./store.ts');
 const { loadBreakouts, saveBreakouts } = await import('../track/store.ts');
@@ -118,4 +118,10 @@ test('every fix reaches devices once, and carries only bunkers', () => {
   try { files = readdirSync(dir); } catch { /* none yet */ }
   const ok = ['id', 'typeId', 'x', 'y', 'rot', 'orientation', 'flip', 'over', 'twinId', 'set'];
   for (const f of files) for (const b of JSON.parse(readFileSync(new URL(f, dir), 'utf8'))) assert.deepEqual(Object.keys(b).filter((k) => !ok.includes(k)), [], f);
+});
+
+test('fixes go in after closed tournaments’ layouts are back, so a device away for long gets them too', () => {
+  const at = (once: string) => STARTUP_STEPS.findIndex((s) => s.once?.startsWith(once));
+  assert.ok(at('closed-layouts-out') >= 0 && at('closed-layouts-out') < at('true-layouts-'));
+  assert.ok(STARTUP_STEPS[at('true-layouts-')].after?.includes('closed-layouts-out'));
 });
