@@ -1055,7 +1055,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </div>
       )}
       <label className="menu-row">
-        <span>Delete underlay after layout is saved</span>
+        <span>{SOLO ? 'Delete the photo after saving' : 'Delete underlay after layout is saved'}</span>
         <input type="checkbox" checked={settings.keepPhotoAfterSave !== true} onChange={(e) => onSettings({ keepPhotoAfterSave: !e.target.checked })} />
       </label>
     </div>
@@ -1480,7 +1480,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       {menu === 'saved' && (
         <Sheet title="Saved fields" onClose={() => setMenu(null)}>
-          <p className="muted small">Photos uploaded and set under a layout, in Build or Fields. Each lands where it was set.</p>
+          <p className="muted small">{SOLO ? 'Photos you traced before.' : 'Photos uploaded and set under a layout, in Build or Fields.'} Each lands where it was set.</p>
           <SavedFields match={layout.name} onPick={(p) => void placePic(p)} />
         </Sheet>
       )}

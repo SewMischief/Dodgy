@@ -10,6 +10,7 @@ import { arrangeMenu, type ArrangedMenu } from './arrangeMenu';
 import { mergeAdds } from '../lib/walkGrow';
 import { PageUp } from '../components/PageHead';
 import { ModeBubbles, UndoCircles, type FieldList } from './FieldChips';
+import { SOLO } from '../lib/solo';
 
 export { makeFieldMenuStore } from './fieldMenuStore';
 
@@ -207,7 +208,7 @@ function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSe
 
         <ArrangedSections menu={menu} fold={fold} onFold={setFold} onClose={onClose} />
 
-        {underlay && row('underlay', 'Underlay', underlay)}
+        {underlay && row('underlay', SOLO ? 'Trace a picture' : 'Underlay', underlay)}
         {mode === 'make' && row('settings', 'Field settings', (
           <>
             {settings}

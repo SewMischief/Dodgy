@@ -121,6 +121,10 @@ async function menus(device) {
   await wait(900);
   is(await tiles('Options'), 'Minimap, Take a picture, Logos', 'Build’s Options');
   await shot('build');
+  say((await page.locator('.fm-fold').allInnerTexts()).some((t) => t.startsWith('Trace a picture')) && !(await page.getByText('Underlay').count()), 'the underlay is Trace a picture');
+  await page.locator('.fm-fold', { hasText: 'Trace a picture' }).click();
+  await wait();
+  await shot('trace');
 
   await mode('Walk');
   say((await page.locator('.view3d-canvas canvas').count()) === 1, 'Walk opens in 3D');
