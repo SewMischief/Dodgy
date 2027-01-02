@@ -42,6 +42,18 @@ test('stopping halfway to shoot splits the run in two', () => {
   assert.deepEqual(L.map((d) => d.k), ['run', 'shoot', 'run']);
 });
 
+test('a delay lasts as long as it says, and each part of a run has its own marks', () => {
+  const still = { a: 0.5, b: 0.5, tx: 100, ty: 90, still: true };
+  const go = (shots: object[], marks?: object[]) => teach([b({ slots: five([{ ...corner, shots, ...(marks && { marks }) } as never]) })]).lessons[0].slots[0];
+  assert.deepEqual(go([still]).map((d) => d.k === 'shoot' && d.t), [false, 0.8, false], 'as it was before they could be picked');
+  assert.ok(go([still]).every((d) => !('marks' in d)));
+  const [run, shoot, on] = go([{ ...still, secs: 1.5 }], [{ k: 'dive', at: 0.25 }, { k: 'run', at: 0.75 }, { k: 'slide', at: 1 }]);
+  assert.ok(run.k === 'run' && shoot.k === 'shoot' && on.k === 'run');
+  assert.equal(shoot.t, 1.5);
+  assert.deepEqual(run.marks, [{ k: 'dive', at: 0.5 }]);
+  assert.deepEqual(on.marks, [{ k: 'crawl', at: 0 }, { k: 'run', at: 0.5 }, { k: 'slide', at: 1 }]);
+});
+
 test('the second run is one they take after the break too, and a shot from the box isn’t a fan from anywhere', () => {
   const t = teach([b({ own: false, slots: five([corner, { beat: 2, x: 53, y: 104, path: [22, 98, 53, 104] }], [{ beat: 1, x: 3.2, y: 53, shots: [{ a: 0, b: 0, tx: 104, ty: 88, still: true }] }]) })]);
   assert.deepEqual(t.lines, [{ k: 'run', from: [22, 98], to: [53, 104] }]);

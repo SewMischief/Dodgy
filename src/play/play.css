@@ -52,7 +52,7 @@ details{border-top:2px solid var(--line)}
 body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u))}body.swap #bP{right:auto;left:calc(132*var(--u))}body.swap #bL{right:auto;left:calc(126*var(--u))}body.swap #bZ{right:auto;left:calc(64*var(--u))}body.swap #bD{right:auto;left:calc(204*var(--u))}body.swap #bG{left:auto;right:18px}
 @media(orientation:portrait){#mini{top:62px;width:84px;height:105px}#bR{top:72px;left:10px}#msg{top:22%}}
 @media(max-height:460px) and (orientation:landscape){.row{margin-bottom:7px}.row>b{margin-bottom:2px;font-size:13px}.seg{padding:3px}.seg button{min-height:38px}.step button{height:38px}.go{min-height:46px;margin:6px 12px 10px}}
-@media(min-width:700px) and (min-height:600px){.btns{--u:1.28px;right:20px;bottom:44px}body.swap .btns{left:20px}.btns button{font-size:15px}#bG{--u:1.28px;left:44px;bottom:230px}#mini{width:136px;height:170px}}
+@media(min-width:700px) and (min-height:600px){.btns{--u:1.28px;right:20px;bottom:44px}body.swap .btns{left:20px}.btns button{font-size:15px}#bG{--u:1.28px;left:44px;bottom:242px}#mini{width:136px;height:170px}}
 /* planner */
 .two{display:flex;gap:8px;align-items:stretch}.two>*{flex:1}.two .go{margin:0}
 #plan{position:absolute;inset:0;background:#fff;display:flex;touch-action:none}#pc{flex:1 1 0;height:100%;background:#173b23;touch-action:none}
