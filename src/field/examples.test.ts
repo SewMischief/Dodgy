@@ -17,6 +17,17 @@ test('Field Day comes with World Cup 2026, fully built', () => {
   }
 });
 
+test('every 2026 NXL event is there, World Cup first, with nothing but the bunkers and the event', () => {
+  const all = exampleLayouts();
+  assert.deepEqual(all.map((l) => l.name), ['World Cup 2026', 'Lonestar Open 2026', 'European Championships 2026', 'Midwest Open 2026', 'Mid-Atlantic Open 2026', 'Tampa Bay 2026']);
+  for (const l of all) {
+    assert.ok(l.bunkers.length > 50 && l.bunkers.every((b) => b.set), l.name);
+    // Field Day is for anyone: none of our names for bunkers, and no notes.
+    for (const b of l.bunkers) assert.ok(!b.name && !b.name2 && !b.pub, `${l.name}: ${b.id}`);
+    assert.deepEqual(Object.keys(l.event!).sort(), ['end', 'name', 'place', 'start']);
+  }
+});
+
 test('an example someone changed is never replaced; a missing or untouched older one is', () => {
   const fresh = { createdAt: 200 };
   assert.equal(needsExample(undefined, fresh), true);
