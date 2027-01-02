@@ -1,16 +1,16 @@
 // Drawn breakouts: no slowing at the bends of a line, at any level. On Pro, who gets it right, a dive leaves at a sprint and turns into a crawl without stopping, a crawl lasts until
 // a run mark or the end, a slide ends where the run does, behind the bunker, and after a longer stop they shoot through their first steps. On the open field it's the run where they don't
-// come up to shoot partway down. That, and what the other levels make of it, is in bot-levels.cjs.
+// come up to shoot partway down. That, finishing at a safer spot by the end, and what the other levels make of it, is in bot-levels.cjs.
 const {teach}=require('../../../src/play/lessons.ts');
 const S=(x,y,path,o={})=>({beat:1,x,y,path:path.flat(),...o}),mk=(...steps)=>teach([{b:{id:'m',layoutId:'l',name:'m',own:true,updatedAt:1,slots:[0,1,2,3,4].map(i=>({label:'P'+i,steps:steps[i]?[steps[i]]:[]}))},name:'m',on:true}]);
 // an open field, and one line of 59 ft with a bend every 3, drawn from the first spot on the box
 const Y=55,wavy=Array.from({length:20},(_,i)=>[1.05+i*59.15/19,Y+(i?Math.sin(i*.9)*1.1:0)]),flat=[wavy[0],wavy.at(-1)],one=o=>JSON.stringify(mk(S(...flat[1],flat,o))),M=(...L)=>({marks:L.map(([k,at])=>({k,at}))});
-const F=s=>`(()=>{const must=(v,s)=>{if(!v)throw Error(s)},keep=B;opt.size=5;opt.mode='match';opt.recap=false;const sp=opt.spot5;opt.spot5=4;
+const F=s=>`(()=>{const must=(v,s)=>{if(!v)throw Error(s)},keep=B,home=DIVS[4].slip.home;DIVS[4].slip.home=0;opt.size=5;opt.mode='match';opt.recap=false;const sp=opt.spot5;opt.spot5=4;
 // plays the break with nobody getting hit, and gives back what the one with a part did, tick by tick, until it's over and a second more
 const play1=(t,o={})=>{opt.div=o.div??4;loadLayout(o.layout??0);if(!o.bunkers)B=B.filter(b=>b.type==='start');TAUGHT[layoutKey]=t;startMatch();const p=P.find(p=>p.side===(o.side??0)&&p.ai&&p.todo&&p.todo.length);must(p,'a part');if(!o.bunkers)p.ai.early=false;while(phase!=='live')tick(1/60);const L=[],z=p.todo.find(d=>d.k==='run');L.end=z&&(z.n?[z.n.x,z.n.y]:z.path.at(-1));let i=0,after=0;
  while(after<(o.after??0)+1&&i++<1500){for(const q of P){q.safe=9;q.hop=200;if(q!==p){q.cd=9;if(!o.stay){q.x=q.side?149:1;q.y=119;q.vx=q.vy=0}}}const h=p.hop;tick(1/60);if(!p.todo.length)after++;L.push({t:+(i/60).toFixed(2),x:+p.x.toFixed(1),y:+p.y.toFixed(1),v:+hyp(p.vx,p.vy).toFixed(1),st:p.st,low:p.low,dive:p.dive>0,slide:p.slide>0,shot:p.hop<h,on:!!p.todo.length})}L.p=p;return L},
  at=(L,n=12)=>L.filter((_,i)=>i%n===0).map(q=>[q.t,q.x,q.v,q.st,q.slide?'s':q.dive?'d':'',q.shot?1:0].join(' ')),low=q=>q.st===2;
-try{${s}}finally{B=keep;opt.div=0;opt.recap=true;opt.spot5=sp;toMenu();delete TAUGHT[layoutKey]}})()`;
+try{${s}}finally{DIVS[4].slip.home=home;B=keep;opt.div=0;opt.recap=true;opt.spot5=sp;toMenu();delete TAUGHT[layoutKey]}})()`;
 // runs with marks to eight bunkers on every layout, and a second and a half more
 const REAL=`const went=(k,marks,secs)=>{const o={runs:0,got:0,down:0,slid:0,late:0,shot:0,stuck:0};for(let l=0;l<6;l++){loadLayout(l);const at=B.filter(b=>b.type!=='start'&&b.x>14&&b.x<62&&!isBack(b.x,b.y,b.h)).slice(0,8);for(const b of at){const y0=spotAt(0,0)[1],path=[1.05,y0,b.x,b.y];
  const t={lessons:[{id:'r',name:'r',on:true,waits:false,slots:[[...(secs?[{k:'shoot',beat:1,t:secs,to:[120,60],fan:0}]:[]),{k:'run',beat:1,path:[[b.x,b.y]],shots:[],marks}],[],[],[],[]]}],lines:[]};
