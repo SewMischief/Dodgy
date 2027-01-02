@@ -638,6 +638,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (!point?.started || point.done) return;
+    // While an Apple Pencil is down, touches are the hand holding it: only the Pencil counts. A palm that landed first is dropped.
+    if (e.pointerType === 'touch' && [...gestures.current.values()].some((g) => g.type === 'pen')) return;
+    if (e.pointerType === 'pen') {
+      gestures.current.clear();
+      pinch.current = null;
+    }
     (e.target as Element).setPointerCapture?.(e.pointerId);
     if (pinch.current) return;
     const [x, y] = toField(e.clientX, e.clientY);
